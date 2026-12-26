@@ -1,0 +1,292 @@
+name: NYC project-subpath genuine return QA (isolated)
+on:
+  push:
+    branches: ["qa/nyc-combined-reverse-only"]
+permissions:
+  contents: read
+concurrency:
+  group: nyc-combined-reverse-only-qa
+  cancel-in-progress: false
+jobs:
+  visual:
+    if: github.ref == 'refs/heads/qa/nyc-combined-reverse-only'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - name: Checkout exact reviewed candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 94ebc169a426228bc879fb6944af181053694aeb
+          persist-credentials: false
+      - name: Verify existing runner tools and build
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 94ebc169a426228bc879fb6944af181053694aeb
+          command -v google-chrome
+          google-chrome --version
+          if ! command -v chromedriver; then
+            test -x "${CHROMEWEBDRIVER:-/nonexistent}/chromedriver"
+            echo "$CHROMEWEBDRIVER" >> "$GITHUB_PATH"
+          fi
+          node --version
+          npm ci
+          npm run build -- --base=./
+      - name: Bounded local-only visual verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/nyc-qa-artifacts"
+          chromedriver --version
+          timeout --kill-after=5s 420s python -u - <<'PY'
+          import base64, hashlib, json, math, os, pathlib, re, secrets, shutil, subprocess, time, urllib.error, urllib.request
+          from contextlib import ExitStack
+          root=pathlib.Path.cwd()
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"nyc-qa-artifacts"
+          result={"candidate":"94ebc169a426228bc879fb6944af181053694aeb","route":{},"note":"Public synthetic QA; draw submissions are not GPU-completed FPS."}
+          def save():
+              (out/"qa-result.json").write_text(json.dumps(result,indent=2)+"\n")
+          class QAHTTPError(RuntimeError):
+              def __init__(self,status,code,network):
+                  super().__init__("WebDriver HTTP failure")
+                  self.status=status;self.code=code;self.network=network
+          def record_error(target,e):
+              target["errorType"]=type(e).__name__
+              if isinstance(e,QAHTTPError):
+                  target["httpStatus"]=e.status;target["webdriverCode"]=e.code;target["networkCode"]=e.network
+          def request(method,path,body=None,deadline=20):
+              payload=None if body is None else json.dumps(body).encode()
+              req=urllib.request.Request("http://127.0.0.1:9515"+path,data=payload,method=method,headers={"Content-Type":"application/json"})
+              try:
+                  with urllib.request.urlopen(req,timeout=deadline) as r:
+                      value=json.load(r).get("value")
+              except urllib.error.HTTPError as exc:
+                  code=None;network=None
+                  try:
+                      details=json.loads(exc.read(8192)).get("value",{})
+                      raw_code=details.get("error","")
+                      if isinstance(raw_code,str) and re.fullmatch(r"[a-z ]{1,48}",raw_code):code=raw_code
+                      raw_message=details.get("message","")
+                      match=re.search(r"net::ERR_[A-Z0-9_]{1,60}",raw_message) if isinstance(raw_message,str) else None
+                      if match:network=match.group(0)
+                  except Exception:pass
+                  raise QAHTTPError(exc.code,code,network) from None
+              if isinstance(value,dict) and value.get("error"):
+                  raise RuntimeError("WebDriver error")
+              return value
+          def wait_http(url,seconds=12):
+              end=time.monotonic()+seconds
+              while time.monotonic()<end:
+                  try:
+                      with urllib.request.urlopen(url,timeout=2) as r:
+                          if r.status==200:return
+                  except Exception:pass
+                  time.sleep(.3)
+              raise TimeoutError("local service unavailable")
+          def wait_value(eval_,expr,seconds):
+              end=time.monotonic()+seconds
+              while time.monotonic()<end:
+                  try:
+                      if eval_(expr):return
+                  except QAHTTPError:pass
+                  time.sleep(.35)
+              raise TimeoutError("render phase exceeded bounded wait")
+          def sanitized(s):
+              keys=("loaded","pending","total","facadeCells","detailTiles","closePBR","realism","quality","reduced","backend","drawSerial","drawCalls","triangles","mansionPreview","sky","skyPhoto","skyEnvironment","position","sidecarReady","sidecarTiles","sidecarPending","sidecarFailed","sidecarRecipeEdges","sidecarQualifiedEdges","sidecarFallbacks","sidecarPackBytes","weather","skyHDR","postEffects")
+              return {k:s[k] for k in keys if k in s}
+          def write_png(value,name):
+              b=base64.b64decode(value,validate=True)
+              if len(b)>5_000_000 or not b.startswith(b"\x89PNG\r\n\x1a\n"):raise RuntimeError("invalid screenshot")
+              (out/name).write_bytes(b)
+          def start(stack,args):
+              p=subprocess.Popen(args,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+              def stop():
+                  p.terminate()
+                  try:p.wait(timeout=4)
+                  except subprocess.TimeoutExpired:p.kill();p.wait()
+              stack.callback(stop)
+          # Build a disposable, localhost-only test site. Never modify source/dist,
+          # use actual user credentials, seed a verified login, or upload this copy.
+          site=pathlib.Path(os.environ["RUNNER_TEMP"])/"nyc-route-test-site"
+          assert not site.exists()
+          shutil.copytree(root/"dist",site/"birthday")
+          source=(root/"src/setup.ts").read_text()
+          matches=re.findall(r"const PIN_HASH\s*=\s*['\"]([a-f0-9]{64})['\"]",source)
+          assert len(matches)==1
+          fixture=matches[0].encode()
+          while True:
+              test_pin=f"{secrets.randbelow(1_000_000):06d}"
+              replacement=hashlib.sha256(test_pin.encode()).hexdigest().encode()
+              if replacement!=fixture:break
+          changed=[]
+          for js in (site/"birthday/assets").glob("*.js"):
+              data=js.read_bytes()
+              if fixture in data:
+                  assert data.count(fixture)==1
+                  js.write_bytes(data.replace(fixture,replacement,1));changed.append(js.name)
+          assert len(changed)==1
+          del fixture,replacement,matches,source
+          game="http://127.0.0.1:8765/birthday/"
+          city=game+"nyc.html?from=estate"
+          fixture_script=r'''if(location.origin==='http://127.0.0.1:8765'){
+            try{if(!sessionStorage.getItem('__nyc_route_qa_seeded')){sessionStorage.setItem('__nyc_route_qa_seeded','1');
+              localStorage.setItem('birthday-save1',JSON.stringify({v:1,avConfigured:true,st:{a:{k:'stereo'},d:{k:'sdr'}},room:{version:5,x:18,z:27.64,floor:0,yaw:0,wing:false}}));
+              localStorage.setItem('birthday-gfx5',JSON.stringify({scaleVersion:1,q:'low',res:'0.75',an:'2',reflections:'off',md:0,fps:'0',meter:0,drs:1}));
+              sessionStorage.setItem('manhattan-weather-profile-v1',JSON.stringify({condition:'clear',time:'day'}));}
+            }catch{}}
+            if(location.origin==='http://127.0.0.1:8765'&&location.pathname==='/birthday/'&&new URLSearchParams(location.search).get('from')==='nyc'){
+              try{window.qaReturnEntry={pathname:location.pathname,query:location.search,marker:sessionStorage.getItem('birthday-nyc-gate-entry-v1')==='entered'}}catch{window.qaReturnEntry={pathname:location.pathname,marker:null}}}
+            if(location.hostname==='127.0.0.1'){window.qaErrors=0;window.qaEntryComplete=false;window.qaInput={down:0,up:0,lastCode:null};window.qaFrames={count:0,fast:0,lastMs:null,maxMs:0};
+              window.addEventListener('keydown',e=>{if(['KeyW','KeyS','ShiftLeft','ShiftRight'].includes(e.code)){window.qaInput.down++;window.qaInput.lastCode=e.code}},true);
+              window.addEventListener('keyup',e=>{if(['KeyW','KeyS','ShiftLeft','ShiftRight'].includes(e.code))window.qaInput.up++},true);
+              let prev=0;function qaFrame(t){if(prev){let dt=t-prev;window.qaFrames.count++;window.qaFrames.fast+=Number(dt<250);window.qaFrames.lastMs=Math.round(dt);window.qaFrames.maxMs=Math.max(window.qaFrames.maxMs,Math.round(dt))}prev=t;requestAnimationFrame(qaFrame)}requestAnimationFrame(qaFrame);
+              window.addEventListener('error',()=>window.qaErrors++);window.addEventListener('unhandledrejection',()=>window.qaErrors++);
+              window.addEventListener('mansion:entry-complete',()=>window.qaEntryComplete=true);}
+          '''
+          def session_api(stack,gpu=False,sign=False):
+              args=["--headless=new","--no-sandbox","--disable-dev-shm-usage","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-background-networking","--disable-sync","--no-first-run","--disable-default-apps","--window-size=360,280","--no-proxy-server","--host-resolver-rules=MAP * ^NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1"]
+              args+=["--enable-unsafe-webgpu"] if gpu else ["--disable-webgpu"]
+              caps={"browserName":"chrome","pageLoadStrategy":"eager","goog:chromeOptions":{"binary":shutil.which("google-chrome"),"args":args}}
+              session=request("POST","/session",{"capabilities":{"alwaysMatch":caps}})
+              sid=session["sessionId"];base="/session/"+sid
+              def call(method,path,body=None,deadline=60):return request(method,base+path,body,deadline)
+              def close():
+                  try:call("DELETE","",deadline=4)
+                  except Exception:pass
+              stack.callback(close)
+              call("POST","/timeouts",{"pageLoad":30000,"script":15000,"implicit":0})
+              def eval_(expr):return call("POST","/execute/sync",{"script":"return ("+expr+")","args":[]},deadline=60)
+              def action(expr):return call("POST","/execute/sync",{"script":expr,"args":[]},deadline=60)
+              def cdp(cmd,params):return call("POST","/goog/cdp/execute",{"cmd":cmd,"params":params},deadline=60)
+              seed=fixture_script
+              if sign:
+                  # Actual valid saved camera facing the real sign; not teleporting after launch.
+                  seed=seed.replace("x:18,z:27.64,floor:0,yaw:0","x:19.8,z:26.2,floor:0,yaw:-2.504")
+              cdp("Page.addScriptToEvaluateOnNewDocument",{"source":seed})
+              cdp("Network.enable",{});cdp("Network.setCacheDisabled",{"cacheDisabled":True})
+              cdp("Emulation.setDeviceMetricsOverride",{"width":360,"height":280,"deviceScaleFactor":1,"mobile":False})
+              return call,eval_,action,cdp
+          def navigate(call,url):
+              call("POST","/url",{"url":url},deadline=35)
+          def current(eval_):
+              return eval_("location.pathname")
+          def wait_gate(eval_):
+              wait_value(eval_,"location.pathname==='/birthday/' && document.querySelector('#party-gate') && !document.querySelector('#party-gate').hidden",25)
+          def type_input(call,selector,value):
+              e=call("POST","/element",{"using":"css selector","value":selector})
+              eid=e["element-6066-11e4-a52e-4f735466cecf"]
+              call("POST","/element/"+eid+"/value",{"text":value,"value":list(value)})
+          def room_pose(eval_):
+              return eval_("(()=>{const p=Room.camera.position,d=Room.graphicsDiagnostics();return {x:p.x,y:p.y,z:p.z,yaw:Room.camera.rotation.y,floor:Room.rooms.floor(),backend:d.backend,drawSerial:d.drawSerial,fps:d.fps??null,activity:Room.partyPose().activity,focus:document.activeElement?.tagName??null,input:window.qaInput,frames:window.qaFrames}})()")
+          def wait_room(eval_):
+              wait_value(eval_,"window.qaEntryComplete===true && !!window.Room && Room.graphicsDiagnostics().drawSerial>0",110)
+          def key_walk(call,key,ms=1500,shift=False):
+              steps=([{"type":"keyDown","value":"\ue008"}] if shift else [])+[{"type":"keyDown","value":key},{"type":"pause","duration":ms},{"type":"keyUp","value":key}]+([{"type":"keyUp","value":"\ue008"}] if shift else [])
+              try:call("POST","/actions",{"actions":[{"type":"key","id":"walk","actions":steps}]},deadline=20)
+              finally:
+                  try:call("DELETE","/actions",deadline=5)
+                  except Exception:pass
+          def city_ready(eval_):
+              wait_value(eval_,"location.pathname==='/birthday/nyc.html' && location.search==='?from=estate' && window.NYC?.stats().drawSerial>0 && !document.querySelector('#start-walk').disabled",90)
+          def sign_forward(target,call,eval_,action,cdp):
+              navigate(call,game);wait_gate(eval_)
+              assert not eval_("!!localStorage.getItem('birthday-party')") and not eval_("!!sessionStorage.getItem('birthday-nyc-gate-entry-v1')")
+              type_input(call,"#party-user","qa_guest");type_input(call,"#party-pin",test_pin);wait_room(eval_)
+              target["mansionBefore"]=room_pose(eval_);target["phase"]="actual_sign_visible";save()
+              assert eval_("JSON.parse(localStorage.getItem('birthday-party')).verified===true")
+              assert not eval_("!!sessionStorage.getItem('birthday-nyc-gate-entry-v1')")
+              geometry=eval_("(()=>{const o=Room.scene.getObjectByName('Manhattan front gate sign');if(!o)return null;const p=o.getWorldPosition(o.position.clone()),distance=Room.camera.position.distanceTo(p),v=p.clone().project(Room.camera),b=document.querySelector('#stage').getBoundingClientRect();return {distance,ndcX:v.x,ndcY:v.y,x:b.left+(v.x+1)*b.width/2,y:b.top+(1-v.y)*b.height/2,centerX:b.left+b.width/2,centerY:b.top+b.height/2}})()")
+              target["signGeometry"]=geometry;save()
+              assert geometry and geometry["distance"]<=3.4 and abs(geometry["ndcX"])<.4 and abs(geometry["ndcY"])<.4
+              # Desktop pointer lock takes one genuine click; the next clicks the
+              # center ray. If pointer lock is unavailable the normal tap path uses
+              # the projected sign coordinates. No game callback is invoked directly.
+              target["phase"]="actual_sign_click";target["clicks"]=[];save()
+              for i in range(3):
+                  if current(eval_)=="/birthday/nyc.html":break
+                  locked=eval_("document.pointerLockElement===document.querySelector('#stage')")
+                  x,y=(geometry["centerX"],geometry["centerY"]) if locked else (geometry["x"],geometry["y"])
+                  cdp("Input.dispatchMouseEvent",{"type":"mousePressed","x":x,"y":y,"button":"left","clickCount":1})
+                  cdp("Input.dispatchMouseEvent",{"type":"mouseReleased","x":x,"y":y,"button":"left","clickCount":1})
+                  target["clicks"].append({"attempt":i+1,"pointerLockedBefore":bool(locked)});save()
+                  try:wait_value(eval_,"location.pathname==='/birthday/nyc.html'",8);break
+                  except TimeoutError:pass
+              assert current(eval_)=="/birthday/nyc.html"
+              city_ready(eval_)
+              assert eval_("sessionStorage.getItem('birthday-nyc-gate-entry-v1')==='entered'")
+              target["phase"]="city_first_draw";target["forward"]={"mode":"actual_in_world_sign","pathname":current(eval_),"realGateMarker":True,"city":sanitized(eval_("NYC.stats()"))};save()
+
+          def reverse_only(target,call,eval_,cdp):
+              target["phase"]="inspect_visible_return_control";save()
+              link=eval_("(()=>{const e=document.querySelector('#estate-return');if(!e)return null;const b=e.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2,s=getComputedStyle(e),hit=document.elementFromPoint(x,y);return {href:e.href,label:e.textContent.trim(),x,y,width:b.width,height:b.height,visible:!e.hidden&&s.display!=='none'&&s.visibility!=='hidden'&&b.width>0&&b.height>0,hit:!!hit&&e.contains(hit),marker:sessionStorage.getItem('birthday-nyc-gate-entry-v1')==='entered'}})()")
+              target["returnControl"]=link;save()
+              assert link and link["href"]==game+"?from=nyc" and link["visible"] and link["hit"] and link["marker"]
+              target["phase"]="return_click_press";save()
+              cdp("Input.dispatchMouseEvent",{"type":"mousePressed","x":link["x"],"y":link["y"],"button":"left","clickCount":1})
+              target["returnPressAcknowledged"]=True;target["phase"]="return_click_release";save()
+              cdp("Input.dispatchMouseEvent",{"type":"mouseReleased","x":link["x"],"y":link["y"],"button":"left","clickCount":1})
+              target["returnReleaseAcknowledged"]=True;target["phase"]="observe_return_url";target["urlSamples"]=[];save()
+              end=time.monotonic()+80
+              while time.monotonic()<end:
+                  try:
+                      url=call("GET","/url",deadline=35)
+                      from urllib.parse import urlsplit
+                      u=urlsplit(url)
+                      assert u.scheme=="http" and u.netloc=="127.0.0.1:8765"
+                      target["urlSamples"].append({"pathname":u.path,"query":u.query});save()
+                      if u.path=="/birthday/":break
+                  except (QAHTTPError,TimeoutError) as e:
+                      target["lastUrlProbeError"]=type(e).__name__;save()
+                  time.sleep(.3)
+              else:raise TimeoutError("real return URL did not arrive")
+              target["phase"]="observe_return_marker";save()
+              # This is a read-only browser-state observation, captured before source
+              # startup may remove the transient ?from=nyc query; no marker is set by QA.
+              wait_value(eval_,"location.pathname==='/birthday/' && !!window.qaReturnEntry",60)
+              entry=eval_("window.qaReturnEntry")
+              target["returnEntry"]=entry;save()
+              assert entry["pathname"]=="/birthday/" and entry["query"]=="?from=nyc" and entry["marker"] is False
+              assert not eval_("!!sessionStorage.getItem('birthday-nyc-gate-entry-v1')")
+              target["reverseRouteVerified"]=True;target["phase"]="return_mansion_or_pin";save()
+              wait_value(eval_,"(window.qaEntryComplete===true&&!!window.Room&&Room.graphicsDiagnostics().drawSerial>0)||!!(document.querySelector('#party-gate')&&!document.querySelector('#party-gate').hidden)",110)
+              if eval_("!!window.Room&&window.qaEntryComplete===true"):
+                  p=room_pose(eval_)
+                  assert abs(p["x"]-18)<.8 and abs(p["z"]-25)<.8
+                  target["returnedMansion"]=p
+              else:target["returnedPinGate"]=True
+              target["pageErrors"]=eval_("window.qaErrors??0");assert target["pageErrors"]==0
+              target["passed"]=True;target["phase"]="complete";save()
+          save()
+          ok=True
+          with ExitStack() as stack:
+              try:
+                  start(stack,[shutil.which("chromedriver"),"--port=9515","--allowed-ips=127.0.0.1"])
+                  wait_http("http://127.0.0.1:9515/status")
+                  start(stack,["python","-m","http.server","8765","--bind","127.0.0.1","--directory",str(site)])
+                  wait_http(game)
+                  target=result["route"]
+                  with ExitStack() as browser:
+                      call,eval_,action,cdp=session_api(browser,False,True)
+                      sign_forward(target,call,eval_,action,cdp)
+                      try:reverse_only(target,call,eval_,cdp)
+                      except Exception as e:
+                          target["passed"]=False;record_error(target,e);ok=False
+                          try:
+                              from urllib.parse import urlsplit
+                              u=urlsplit(call("GET","/url",deadline=20))
+                              if u.scheme=="http" and u.netloc=="127.0.0.1:8765":target["finalObservedUrl"]={"pathname":u.path,"query":u.query}
+                          except Exception as probe:target["finalUrlProbeError"]=type(probe).__name__
+                          save()
+              except Exception as e:
+                  target=result["route"];target["passed"]=False;record_error(target,e);ok=False;save()
+          print(json.dumps(result))
+          if not ok:raise SystemExit(1)
+          PY
+      - name: Upload only local public QA images and metrics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: nyc-combined-reverse-only-qa
+          path: ${{ runner.temp }}/nyc-qa-artifacts/
+          retention-days: 1
+          if-no-files-found: warn
