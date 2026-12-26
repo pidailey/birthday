@@ -1,0 +1,119 @@
+{
+  "revision": "bf0ead4b1171834dcc65f8614f4284aa3c3ad4f6",
+  "tree": "37f5a3d6d68b067a57cb1d1e88fd1052f76313b8",
+  "sha256": "9242b7db871099d2f2a4ee8f0c4c9c09494c40b6fafdc6c1bed7d55478539983",
+  "node": "v24.24.0",
+  "count": 155,
+  "totalBytes": 17022623,
+  "groups": {
+    "root": 24635,
+    "assets": 10643634,
+    "img": 87097,
+    "nyc-data": 6267257
+  },
+  "preloads": {
+    "index.html": [
+      "./assets/preload-helper-DRvfxHwN.js"
+    ],
+    "nyc.html": [
+      "./assets/preload-helper-DRvfxHwN.js",
+      "./assets/gate-route-B9azfu0B.js"
+    ]
+  },
+  "duplicates": [],
+  "totals": {
+    "js": {
+      "count": 55,
+      "bytes": 2166053,
+      "gzip": 724672,
+      "largestGzip": 184736
+    },
+    "css": {
+      "count": 10,
+      "bytes": 81893,
+      "gzip": 23898,
+      "largestGzip": 4653
+    }
+  },
+  "largestCode": [
+    {
+      "path": "assets/runtime-z3C3xscU.js",
+      "kind": "js",
+      "bytes": 468271,
+      "gzip": 184736
+    },
+    {
+      "path": "assets/weather-BrxKM92M.js",
+      "kind": "js",
+      "bytes": 604111,
+      "gzip": 180868
+    },
+    {
+      "path": "assets/graphics-settings-BzJzz1ys.js",
+      "kind": "js",
+      "bytes": 229881,
+      "gzip": 69067
+    },
+    {
+      "path": "assets/three.core-C6EHVbDv.js",
+      "kind": "js",
+      "bytes": 260613,
+      "gzip": 68353
+    },
+    {
+      "path": "assets/phoneos-C3ehkqNY.js",
+      "kind": "js",
+      "bytes": 142479,
+      "gzip": 42787
+    },
+    {
+      "path": "assets/speaker-gallery-CWT5CHI7.js",
+      "kind": "js",
+      "bytes": 73274,
+      "gzip": 30467
+    }
+  ],
+  "largestAssets": [
+    {
+      "path": "assets/mansion-lighting-DHU2wtXC.bin",
+      "bytes": 1186502
+    },
+    {
+      "path": "assets/detail-row-_01-00-CQhDojy8.bin",
+      "bytes": 592082
+    },
+    {
+      "path": "assets/detail-row-_00-00-D_uuiUjG.bin",
+      "bytes": 513137
+    },
+    {
+      "path": "assets/detail-row--01-00-Bte7mzjv.bin",
+      "bytes": 504758
+    },
+    {
+      "path": "assets/detail-row--02-00-BJDoWiI8.bin",
+      "bytes": 454819
+    },
+    {
+      "path": "nyc-data/row--03-00.bin",
+      "bytes": 449396
+    },
+    {
+      "path": "nyc-data/row--01-00.bin",
+      "bytes": 448951
+    },
+    {
+      "path": "nyc-data/row--02-00.bin",
+      "bytes": 432999
+    },
+    {
+      "path": "assets/detail-row--03-00-BWPsdbQg.bin",
+      "bytes": 432764
+    },
+    {
+      "path": "nyc-data/row-+01-00.bin",
+      "bytes": 428754
+    }
+  ],
+  "suspect": []
+}
