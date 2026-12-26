@@ -1,5 +1,6 @@
 """Run only against a local production build in a disposable context."""
 import argparse, hashlib, json, os, re, threading, time
+from collections import Counter
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -15,19 +16,27 @@ parser.add_argument("--hardware",action="store_true")
 parser.add_argument("--build",type=Path,required=True)
 parser.add_argument("--walk-clock",action="store_true",help="Limit Mansion tick deltas during the gate step only")
 parser.add_argument("--loops",type=int,default=2)
+parser.add_argument("--stage-timeout",type=int,default=120,help="Bound each readiness stage in seconds")
+parser.add_argument("--width",type=int,default=640)
+parser.add_argument("--height",type=int,default=360)
 args = parser.parse_args()
 build=json.loads(args.build.read_text())
 digest=hashlib.sha256()
 for path in sorted(args.dist.rglob('*'),key=lambda q:q.as_posix()):
     if path.is_file():
         digest.update((path.relative_to(args.dist).as_posix()+'\0'+hashlib.sha256(path.read_bytes()).hexdigest()+'\n').encode())
-if digest.hexdigest()!=build['sha256'] or not 1<=args.loops<=10:
+if digest.hexdigest()!=build['sha256'] or not 1<=args.loops<=10 or not 20<=args.stage_timeout<=180 or not 240<=args.width<=1280 or not 180<=args.height<=960:
     raise ValueError('Unexpected build or loop count')
 args.out.mkdir(parents=True,exist_ok=True)
 assert (args.dist/"nyc.html").is_file()
 report = dict(revision=build["revision"],distSha256=digest.hexdigest(),walkClock=args.walk_clock,mode=args.mode,ranges=args.ranges,hardwareRequested=args.hardware,
-              stages={},errors=[],shots={},checks={},complete=False)
+              stages={},errors=[],shots={},checks={},complete=False,probeVersion=2,viewport=[args.width,args.height],stageTimeoutSeconds=args.stage_timeout)
+ledger_lock=threading.Lock()
+ledger=Counter()
+def server_counts():
+    with ledger_lock:return dict(ledger)
 def save():
+    report["served"]=server_counts()
     (args.out/"results.json").write_text(json.dumps(report,sort_keys=True,indent=1)+'\n')
 def check(key, condition):
     report["checks"][key]=bool(condition)
@@ -37,8 +46,27 @@ class Local(SimpleHTTPRequestHandler):
     def __init__(self,*a,**kw):
         super().__init__(*a,directory=str(args.dist),**kw)
     def log_message(self,*a):pass
+    def send_response(self,code,message=None):
+        self.response_status=code
+        return super().send_response(code,message)
+    def copyfile(self,source,outputfile):
+        while True:
+            data=source.read(65536)
+            if not data:break
+            self.written+=outputfile.write(data)
     def do_GET(self):
+        self.written=0
+        self.response_status=0
         path=urlsplit(self.path).path
+        try:self._get(path)
+        finally:
+            kind="row" if path.startswith("/nyc-data/row-") else "detail" if "detail-row-" in path else "other"
+            with ledger_lock:
+                ledger["requests"]+=1;ledger["bodyBytes"]+=self.written
+                ledger[kind+"Requests"]+=1;ledger[kind+"BodyBytes"]+=self.written
+                ledger[kind+"Status"+str(self.response_status)]+=1
+                if kind in ("row","detail"):ledger[kind+":url:"+path]+=1
+    def _get(self,path):
         if path.endswith(".bin") and "row-" in path:
             time.sleep(.06)
             span=re.fullmatch(r"bytes=(\d+)-(\d+)",self.headers.get("Range",""))
@@ -50,14 +78,14 @@ class Local(SimpleHTTPRequestHandler):
                 self.send_header("Content-Range",f"bytes {i}-{j}/{len(data)}")
                 self.send_header("Content-Length",str(j-i+1))
                 self.end_headers()
-                self.wfile.write(data[i:j+1])
+                self.written+=self.wfile.write(data[i:j+1])
                 return
         super().do_GET()
 
 def run(browser,url):
     touch=args.mode=='touch'
     report["browser"]=browser.version
-    ctx=browser.new_context(viewport=dict(width=480 if touch else 640,height=360),device_scale_factor=1,
+    ctx=browser.new_context(viewport=dict(width=480 if touch else args.width,height=args.height),device_scale_factor=1,
         has_touch=touch,is_mobile=touch,timezone_id="UTC",reduced_motion="reduce",service_workers="block")
     ctx.add_init_script("window.WebSocket=class extends WebSocket{constructor(){throw new DOMException('isolated','SecurityError')}}")
     fault=None
@@ -112,16 +140,17 @@ def run(browser,url):
     if args.mode!="estate": p.add_init_script("const NativeDate=Date, start=Date.now();window.Date=class extends NativeDate{constructor(...a){super(...(a.length?a:[Date.now()]))}static now(){return 1781524800000+NativeDate.now()-start}}")
     p.on("framenavigated",lambda f:print("navigation",urlsplit(f.url).path[:35],flush=True) if f==p.main_frame else None)
     p.on("pageerror",lambda e:report["errors"].append(e.name))
-    p.set_default_timeout(90000)
+    p.set_default_timeout(args.stage_timeout*1000)
     def wait(expr):p.wait_for_function(expr,polling=200)
     def stage(name,shot=False):
-        result=p.evaluate("measureGame()")
+        result=p.evaluate("measureGame(true)")
+        result["served"]=server_counts()
         result["workers"]=len(workers)
         report["stages"][name]=result
         print(name,result['now'],(result.get('city') or {}).get('drawSerial'),result['rows'],result['live'],flush=True)
         save()
         if shot:
-            data=p.screenshot(path=args.out/(name+'.png'),animations="disabled",timeout=90000)
+            data=p.screenshot(path=args.out/(name+'.png'),animations="disabled",timeout=args.stage_timeout*1000)
             report["shots"][name]=hashlib.sha256(data).hexdigest()
             save()
         return result
@@ -247,6 +276,9 @@ with ThreadingHTTPServer(("127.0.0.1",0),Local) as server,sync_playwright() as p
         run(b,"http://127.0.0.1:%d/"%server.server_port)
         check("no_page_errors",not report["errors"])
         report["complete"]=True
+    except Exception as exc:
+        report["failureType"]=type(exc).__name__
+        raise
     finally:
         save()
         b.close()

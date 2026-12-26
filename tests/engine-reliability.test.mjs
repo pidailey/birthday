@@ -155,3 +155,51 @@ test('shared shader handoff retains one detached binding and drains on replaceme
   material.dispose();
   assert.deepEqual(retired,[2,1,3]);
 });
+
+test('known range capability coalesces simultaneous identical members with independent output',async()=>{
+  let gets=0,release;
+  const cache=new PackCache(async(_,o)=>{
+    gets++;
+    const [,a,b]=/bytes=(\d+)-(\d+)/.exec(o.headers.Range);
+    if(+a===2)await new Promise(r=>{release=r});
+    return partial(+a,+b);
+  });
+  await cache.member('a',6,0,2);
+  const one=cache.member('a',6,2,2),two=cache.member('a',6,2,2);
+  assert.equal(gets,2);
+  release();
+  const [a,b]=await Promise.all([one,two]);
+  new Uint8Array(a).fill(0);
+  assert.deepEqual(bytes(b),[4,1]);
+  assert.deepEqual(bytes(await cache.member('a',6,2,2)),[4,1]);
+  assert.equal(gets,2);
+});
+
+test('a full-row response supersedes cached and concurrent range slices',async()=>{
+  let gets=0,release;
+  const cache=new PackCache(async(_,o)=>{
+    gets++;
+    const [,a,b]=/bytes=(\d+)-(\d+)/.exec(o.headers.Range);
+    if(+a===2){await new Promise(r=>{release=r});return partial(+a,+b)}
+    if(+a===4)return new Response(row);
+    return partial(+a,+b);
+  },6);
+  await cache.member('a',6,0,2);
+  const slow=cache.member('a',6,2,2);
+  assert.deepEqual(bytes(await cache.member('a',6,4,2)),[5,9]);
+  release();
+  assert.deepEqual(bytes(await slow),[4,1]);
+  assert.deepEqual(cache.stats(),{bytes:6,entries:1,probing:0});
+  assert.deepEqual(bytes(await cache.member('a',6,0,2)),[3,1]);
+  assert.equal(gets,3);
+});
+
+test('invalidated decoded member reloads once instead of trusting stale browser HTTP cache',async()=>{
+ const modes=[];
+ const cache=new PackCache(async(_,o)=>{modes.push(o.cache);return new Response(row)});
+ await cache.member('a',6,0,2);
+ cache.invalidate('a',0);
+ await cache.member('a',6,0,2);
+ await cache.member('a',6,2,2);
+ assert.deepEqual(modes,['force-cache','reload']);
+});
