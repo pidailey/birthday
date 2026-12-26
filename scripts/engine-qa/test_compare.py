@@ -1,3 +1,4 @@
+import copy
 import json
 from pathlib import Path
 import tempfile
@@ -26,6 +27,18 @@ class CompareTests(unittest.TestCase):
     def test_bounds_and_failure_surface(self):
         d=fixture("a",5);d["stages"]["back"]["city"]["loaded"]=8;d["checks"]["movement"]=False
         self.assertEqual(assess(d),["movement","back: residency exceeded"])
+    def test_warm_route_regression_budgets(self):
+        d=fixture("a",9)
+        a=copy.deepcopy(d["stages"]["back"]);b=copy.deepcopy(a)
+        a.update(served={"rowRequests":23},live={"buffers":363})
+        b.update(served={"rowRequests":37},live={"buffers":501})
+        d["stages"].update(repeat0=a,repeat1=b)
+        self.assertEqual(assess(d),["warm route re-download: +14","repeated route buffer growth: +138"])
+        b.update(served={"rowRequests":24},live={"buffers":400})
+        self.assertEqual(assess(d),[])
+        b.update(served={"rowRequests":50},live={"buffers":900})
+        b["city"]["position"]["x"]+=1
+        self.assertEqual(assess(d),[])
     def test_camera_mismatch(self):
         a=fixture("a",8)["stages"]["back"];b=fixture("b",4)["stages"]["back"]
         b["city"]["position"]["x"]=1.2

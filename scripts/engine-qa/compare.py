@@ -79,6 +79,21 @@ def assess(report):
             if c.get("loaded",0)>limit:failures.append(name+": residency exceeded")
             if c.get("sidecarPackBytes",0)>4*1024*1024:failures.append(name+": detail cache exceeded")
             if get(c,"mapCache.bytes") not in (None,) and get(c,"mapCache.bytes")>4*1024*1024:failures.append(name+": row cache exceeded")
+    # A fixed two-or-more-return loop should not download the same warm rows
+    # repeatedly or retain more objects each visit. These conservative bounds
+    # come from the measured repeat0/repeat1 deltas (baseline +14 requests /
+    # +138 objects, candidate +0/+0), not software frame rates.
+    if report.get("mode")=="soak" and report.get("probeVersion",0)>=2:
+        repeats=sorted(((int(k[6:]),v) for k,v in report.get("stages",{}).items()
+                        if k.startswith("repeat") and k[6:].isdigit()),key=lambda a:a[0])
+        if len(repeats)>=2:
+            first,last=repeats[0][1],repeats[-1][1]
+            if matched_camera(first,last) and all(get(first,p)==get(last,p) for p in ("city.drawCalls","city.triangles","city.loaded")):
+                for path,limit,label in (("served.rowRequests",2,"warm route re-download"),
+                                         ("live.buffers",64,"repeated route buffer growth")):
+                    a,b=get(first,path),get(last,path)
+                    if isinstance(a,int) and isinstance(b,int) and b-a>limit:
+                        failures.append(label+": +"+str(b-a))
     return failures
 
 
@@ -86,6 +101,7 @@ def compare(before,after):
     a=json.loads((before/"results.json").read_bytes());b=json.loads((after/"results.json").read_bytes())
     for k in ("mode","ranges","hardwareRequested","browser","walkClock","probeVersion","viewport"):
         if a.get(k)!=b.get(k):raise ValueError("incomparable runs: "+k)
+    if bool(a.get("estateShotSkipped"))!=bool(b.get("estateShotSkipped")):raise ValueError("incomparable runs: estate screenshot policy")
     stages={}
     for name in a["stages"]:
         if name not in b["stages"]:continue

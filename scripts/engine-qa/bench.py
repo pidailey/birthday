@@ -14,12 +14,14 @@ parser.add_argument("--mode",choices=["city","estate","failure","touch","soak"],
 parser.add_argument("--ranges",action="store_true")
 parser.add_argument("--hardware",action="store_true")
 parser.add_argument("--build",type=Path,required=True)
+parser.add_argument("--skip-estate-shot",action="store_true",help="Skip only the Mansion screenshot on a constrained test renderer; record this limitation")
 parser.add_argument("--walk-clock",action="store_true",help="Limit Mansion tick deltas during the gate step only")
 parser.add_argument("--loops",type=int,default=2)
 parser.add_argument("--stage-timeout",type=int,default=120,help="Bound each readiness stage in seconds")
 parser.add_argument("--width",type=int,default=640)
 parser.add_argument("--height",type=int,default=360)
 args = parser.parse_args()
+if args.skip_estate_shot and args.mode!="estate":parser.error("--skip-estate-shot is estate-only")
 build=json.loads(args.build.read_text())
 digest=hashlib.sha256()
 for path in sorted(args.dist.rglob('*'),key=lambda q:q.as_posix()):
@@ -30,7 +32,7 @@ if digest.hexdigest()!=build['sha256'] or not 1<=args.loops<=10 or not 20<=args.
 args.out.mkdir(parents=True,exist_ok=True)
 assert (args.dist/"nyc.html").is_file()
 report = dict(revision=build["revision"],distSha256=digest.hexdigest(),walkClock=args.walk_clock,mode=args.mode,ranges=args.ranges,hardwareRequested=args.hardware,
-              stages={},errors=[],shots={},checks={},complete=False,probeVersion=2,viewport=[args.width,args.height],stageTimeoutSeconds=args.stage_timeout)
+              stages={},errors=[],shots={},checks={},complete=False,probeVersion=2,estateShotSkipped=args.skip_estate_shot,viewport=[args.width,args.height],stageTimeoutSeconds=args.stage_timeout)
 ledger_lock=threading.Lock()
 ledger=Counter()
 def server_counts():
@@ -120,12 +122,11 @@ def run(browser,url):
     if args.walk_clock and args.mode=="estate":
         ctx.add_init_script("""if(location.pathname==='/'){
           const raf=requestAnimationFrame.bind(window);
-          let previous=0;
+          const previous=new WeakMap();
           window.requestAnimationFrame=cb=>raf(t=>{
-            if(cb.name==='tick'||window.gateStep){
-              if(window.gateStep && previous)t=Math.min(t,previous+100);
-              previous=t;
-            }
+            const last=previous.get(cb);
+            if(window.gateStep && last!==undefined)t=Math.min(t,last+100);
+            previous.set(cb,t);
             cb(t)
           });
         }""")
@@ -166,7 +167,7 @@ def run(browser,url):
     if args.mode=="estate":
         p.goto(url,wait_until="domcontentloaded")
         wait("window.Room?.camera && document.querySelector('#black')?.style.opacity==='0'")
-        stage('mansion',True)
+        stage('mansion',not args.skip_estate_shot)
         if args.walk_clock:p.evaluate("window.gateStep=true")
         p.keyboard.down("s")
         p.wait_for_url('**/nyc.html?from=estate',wait_until='domcontentloaded')
