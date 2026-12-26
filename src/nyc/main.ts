@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import {CityWorld} from "./world.ts";
-import {clearCityGate} from "./gate-route.ts";
+import {clearCityGate,gameRouteURL} from "./gate-route.ts";
 import {openRoomRenderer,roomEffects} from "../rooms/renderer.ts";
 import {createCityWeather} from "./weather.ts";
 import {matches,weatherPresets} from "./weather-state.ts";
@@ -37,7 +37,7 @@ const keys=new Set<string>();
 let joy={x:0,z:0},fast=false,lastLook:{x:number;y:number}|null=null,overview:MapOverview|null=null;
 const points=[["Charles Street · mansion",cityStart.x,cityStart.z],["Times Square",5633,-388],["Central Park South",6680,-1133],["Financial District",3518,5253],["Harlem",8829,-6344],["Inwood",10843,-12630],["Brooklyn Bridge",4737,5384],["Hudson riverfront",3528,2311]] as const;
 for(let i=0;i<points.length;i++){const o=document.createElement("option");o.value=String(i);o.textContent=points[i][0];place.append(o)}
-const estateURL=new URL(import.meta.env.BASE_URL,location.origin);estateURL.searchParams.set("from","nyc");ret.href=estateURL.href;
+const estateURL=gameRouteURL(location.href,import.meta.env.BASE_URL,"return");ret.href=estateURL.href;
 function resize(){if(!renderer)return;const w=innerWidth,h=innerHeight;renderer.setPixelRatio(pixelRatioFor(w,h,devicePixelRatio,mobile,reduced?.65:1));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 function setStatus(s:string){status.textContent=s}
 function applyDetailPolicy(){const p=startupDetail.policy(quality,reduced);world?.setDetailPolicy(p.low,p.realism,p.near)}

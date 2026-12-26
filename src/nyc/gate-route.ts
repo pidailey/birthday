@@ -12,3 +12,13 @@ export function allowCityRoute(search:string,storage:GateStorage|null){
 export function markCityGate(){try{sessionStorage.setItem(CITY_GATE_KEY,"entered")}catch{/* storage-disabled browser */}}
 export function clearCityGate(){try{sessionStorage.removeItem(CITY_GATE_KEY)}catch{/* storage-disabled browser */}}
 export function canOpenCityRoute(search:string){try{return allowCityRoute(search,sessionStorage)}catch{return allowCityRoute(search,null)}}
+
+// Vite's production base can be relative ("./"). Resolve against the current
+// document rather than the origin, so project Pages keeps its path prefix.
+export function gameRouteURL(currentHref:string,base:string,route:"city"|"return"|"landing"){
+  const root=new URL(base,currentHref);
+  const target=new URL(route==="city"?"nyc.html":"./",root);
+  if(route==="city")target.searchParams.set("from","estate");
+  else if(route==="return")target.searchParams.set("from","nyc");
+  return target;
+}
