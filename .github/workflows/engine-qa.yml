@@ -1,0 +1,69 @@
+name: Engine reliability review
+# Deliberately opt-in; no deployment, secrets, or production users.
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: Full immutable baseline commit SHA
+        required: true
+        default: bf0ead4b1171834dcc65f8614f4284aa3c3ad4f6
+      modes:
+        description: Space-separated scenario names (city estate touch failure soak)
+        required: true
+        default: city estate touch failure soak
+permissions:
+  contents: read
+concurrency:
+  group: engine-qa-review-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Prepare exact local snapshots
+        env:
+          BASE: ${{ inputs.baseline }}
+        run: |
+          [[ "$BASE" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags --depth 1 origin "$BASE"
+          git worktree add --detach "$RUNNER_TEMP/base" "$BASE"
+          npm ci --no-audit --no-fund
+          if cmp package-lock.json "$RUNNER_TEMP/base/package-lock.json"; then
+            ln -s "$PWD/node_modules" "$RUNNER_TEMP/base/node_modules"
+          else
+            (cd "$RUNNER_TEMP/base" && npm ci --no-audit --no-fund)
+          fi
+          mkdir "$RUNNER_TEMP/engine-evidence"
+          node scripts/engine-qa/build.mjs "$RUNNER_TEMP/base" "$BASE" "$RUNNER_TEMP/engine-evidence/base-build.json"
+          node scripts/engine-qa/build.mjs "$PWD" "$GITHUB_SHA" "$RUNNER_TEMP/engine-evidence/candidate-build.json"
+      - name: Tests and browser setup
+        run: |
+          npm test
+          python -m unittest discover -s scripts/engine-qa -p test_compare.py -v
+          python -m pip install playwright==1.62.0 Pillow==13.0.0
+          python -m playwright install --with-deps chromium
+      - name: Compare loopback browser scenarios
+        env:
+          MODES: ${{ inputs.modes }}
+        run: |
+          read -r -a SCENARIOS <<< "$MODES"
+          python scripts/engine-qa/run_suite.py --baseline-dist "$RUNNER_TEMP/base/dist" --baseline-build "$RUNNER_TEMP/engine-evidence/base-build.json" --candidate-dist "$PWD/dist" --candidate-build "$RUNNER_TEMP/engine-evidence/candidate-build.json" --output "$RUNNER_TEMP/engine-evidence/runs" --modes "${SCENARIOS[@]}" --ranges --loops 2 --timeout 480
+      - name: Preserve synthetic QA evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: engine-review-evidence
+          path: ${{ runner.temp }}/engine-evidence/
+          retention-days: 7
