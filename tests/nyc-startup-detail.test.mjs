@@ -23,7 +23,7 @@ test("active quality after release preserves Auto, Detail and Performance/fallba
 test("boot and manual quality share one gate; street and estate retain unchanged collision policy",()=>{
  const main=readFileSync(new URL("../src/nyc/main.ts",import.meta.url),"utf8");
  const world=readFileSync(new URL("../src/nyc/world.ts",import.meta.url),"utf8");
- assert.match(main,/applyDetailPolicy\(\);await world\.initialize\(\);await world\.waitAt/);
+ assert.match(main,/applyDetailPolicy\(\);await world\.initialize\(\);if\(!await world\.waitAt/);
  assert.match(main,/startupDetail\.tryRelease\(output\.drawMetrics\.read\(\)\.drawSerial,\(\)=>output\.backlog\.ready&&fallbackReady\(\)\)/);
  assert.match(main,/reduced=low;applyDetailPolicy\(\);resize\(\)/);
  assert.match(world,/private nearDetailsEnabled=true/);

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { CityMaterials } from "./materials.ts";
 import { CITY_SITE, MANSION_LOT } from "./site.ts";
+import {createGateApproachMesh} from "./gate-approach-mesh.ts";
 import { Batch } from "../rooms/auditorium/prop";
 import { buildKit, finishes } from "../rooms/mansion/kit";
 import { mansionShell } from "../rooms/mansion/architecture";
@@ -20,8 +21,7 @@ export function createPropertyGround(m:CityMaterials){
   foundation.position.set(0,-.16,2.5);foundation.name="Custom parcel continuous foundation";g.add(foundation);
   const land=new THREE.Mesh(new THREE.BoxGeometry(MANSION_LOT.x2-MANSION_LOT.x1+.22,1.5,MANSION_LOT.z2-MANSION_LOT.z1+.22),m.driveway);
   land.position.set(0,-.75,2);land.name="Custom urban parcel paving";g.add(land);
-  const approach=new THREE.Mesh(new THREE.BoxGeometry(4.6,1.5,5.4),m.walkway);
-  approach.position.set(0,-.75,25.55);g.add(approach);
+  const approach=createGateApproachMesh(m.walkway);g.add(approach);
   for(const x of [-2.68,2.68]){
     const pier=new THREE.Mesh(new THREE.BoxGeometry(.5,1.8,.5),m.curb);
     pier.position.set(x,.9,22.6);g.add(pier);
@@ -37,8 +37,10 @@ export function createPropertyGround(m:CityMaterials){
   const metal=new Batch(),unit=new THREE.BoxGeometry();
   for(const side of [-1,1]){
     const x=side*2.09;
-    metal.add(unit,m.darkTrim,[x,.004,21.6],[0,0,0],[.135,.008,12.8]);
-    for(let i=0;i<80;i++)metal.add(unit,m.railing,[x,.012,15.3+i*.16],[0,0,0],[.145,.01,.034]);
+    // Keep original drains on the flat parcel; the raised ramp is a
+    // continuous pedestrian surface rather than submerged flat grates.
+    metal.add(unit,m.darkTrim,[x,.004,19.05],[0,0,0],[.135,.008,7.5]);
+    for(let i=0;i<47;i++)metal.add(unit,m.railing,[x,.012,15.3+i*.16],[0,0,0],[.145,.01,.034]);
     for(let i=0;i<4;i++)metal.add(unit,m.darkTrim,[side*2.68,1.37+i*.085,22.6],[0,0,0],[.512,.017,.512]);
   }
   unit.dispose();metal.flush(g,"Slotted approach drains");

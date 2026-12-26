@@ -1,5 +1,6 @@
 // @ts-nocheck
-import {MANSION_ENTRY} from "../nyc/site.ts";
+import {defaultGatePose} from "../nyc/gate-transition.ts";
+import {takeEstateGatePose} from "../nyc/gate-route.ts";
 import {quietDeckSurface} from "./mansion/quiet-garden-layout.ts";
 import {installHousePuzzle} from "../house-puzzle.ts";
 import {installPartyCountdown} from "../party-countdown.ts";
@@ -851,7 +852,7 @@ flushViewport(now);
 updateSky(day,now);
 atmosphere.draw(day.sky);
 
-home.view(camera,zone,day);
+home.view(camera,zone,day,!!(awake&&!photoMode?.active&&!tw&&!echoOpen&&!studioFocus&&!PHN.held));
 estateWeather.draw(camera,G.q,home.estate.visible,now);
 updateFixtures();
 setBedroomProbeStrength(bedroomStrength);
@@ -860,7 +861,7 @@ roomReflections.update(camera.position.y,camera.position.x,camera.position.z,zon
   output.gpuTiming.draw(now,!!G.meter,()=>{
     output.drawMetrics.draw(()=>{
       const draw=()=>effects.draw(postEffectsEnabled(),G.q==="ultra");
-      if(photoMode?.active)photoMode.render(renderer,glEl,()=>{home.updateCityExterior?.(camera);return draw();});
+      if(photoMode?.active)photoMode.render(renderer,glEl,()=>{home.updateCityExterior?.(camera,false);return draw();});
       else draw();
     },()=>glEl.dataset.postEffects);
   });
@@ -1079,11 +1080,12 @@ async function resumeRoom(r){
   // The explicit city Return link selects the native front approach. It
   // still passes normal collision validation and falls back to the foyer.
   const returning=new URLSearchParams(location.search).get("from")==="nyc";
-  const pose=returning?{version:5,x:MANSION_ENTRY.x,z:MANSION_ENTRY.z,floor:0,yaw:0,wing:false}:r;
+  const arrival=returning?(takeEstateGatePose()??defaultGatePose("estate")):null;
+  const pose=arrival?{version:5,x:arrival.x,z:arrival.z,floor:0,yaw:arrival.yaw,wing:false}:r;
   const restored=await home.restoreSavedPosition(pose,runtimeSignal);
   if(runtimeSignal.aborted)return false;
   if(!restored)throw Error("No clear native standing location for the saved room");
-  yaw=restored.yaw;pitch=0;roll=0;pvx=pvz=0;fz=1;setFov();
+  yaw=restored.yaw;pitch=arrival&&!restored.recovered&&restored.zone==="estate"?arrival.pitch:0;roll=0;pvx=pvz=0;fz=1;setFov();
   visualFloor=restored.floor;
   camera.position.set(restored.x,EYE+restored.floor,restored.z);
   camera.rotation.y=yaw;

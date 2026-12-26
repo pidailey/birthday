@@ -3,6 +3,7 @@ import * as THREE from "three";
 import type { CityMaterials } from "./materials.ts";
 import {roofPatchFor} from "./roof-patches.ts";
 import {buildContactShading} from "./contact-shading.ts";
+import {cutGateApproach} from "./estate-seam.ts";
 import { appearance, GRID, TILE, tileHeight, type Poly, type Ring, type Tile } from "./model.ts";
 type Point=[number,number,number];
 const WHITE=new THREE.Color(0xffffff);
@@ -34,7 +35,10 @@ class Batch {
   }
 }
 function points(r:Ring){const out:THREE.Vector2[]=[];for(let i=0;i<r.length;i+=2)out.push(new THREE.Vector2(r[i]/10,r[i+1]/10));return out}
-function flatPoly(batch:Batch,poly:Poly,y:(x:number,z:number)=>number,scale=4,tint=WHITE,tessellate=false){
+function groundFlat(batch:Batch,tile:Tile,a:Point,b:Point,c:Point,scale:number,tint=WHITE){
+  for(const [x,y,z] of cutGateApproach(tile.id,[a,b,c]))batch.flat(x,y,z,scale,tint);
+}
+function flatPoly(batch:Batch,poly:Poly,y:(x:number,z:number)=>number,scale=4,tint=WHITE,tessellate=false,groundTile?:Tile){
   const rings=poly.map(points);if(!rings[0]||rings[0].length<3)return;
   const triangles=THREE.ShapeUtils.triangulateShape(rings[0],rings.slice(1)),all=rings.flat();
   const add=(a:THREE.Vector2,b:THREE.Vector2,c:THREE.Vector2,depth=0)=>{
@@ -48,7 +52,8 @@ function flatPoly(batch:Batch,poly:Poly,y:(x:number,z:number)=>number,scale=4,ti
         return;
       }
     }
-    batch.flat([a.x,y(a.x,a.y),a.y],[b.x,y(b.x,b.y),b.y],[c.x,y(c.x,c.y),c.y],scale,tint);
+    const pa:Point=[a.x,y(a.x,a.y),a.y],pb:Point=[b.x,y(b.x,b.y),b.y],pc:Point=[c.x,y(c.x,c.y),c.y];
+    if(groundTile)groundFlat(batch,groundTile,pa,pb,pc,scale,tint);else batch.flat(pa,pb,pc,scale,tint);
   };
   for(const t of triangles){const [a,b,c]=t.map(i=>all[i]);add(a,b,c)}
 }
@@ -74,7 +79,7 @@ function lineRibbon(batch:Batch,r:Ring,width:number,y:(x:number,z:number)=>numbe
     }
   }
 }
-export function buildTileGeometry(tile:Tile,m:CityMaterials,mobile:boolean){
+export function buildTileGeometry(tile:Tile,m:CityMaterials,mobile:boolean,sourceTile=tile){
   const g=new THREE.Group();g.name="Manhattan chunk "+tile.id;
   const height=(x:number,z:number)=>tileHeight(tile,x,z);
   const land=new Batch();
@@ -82,9 +87,9 @@ export function buildTileGeometry(tile:Tile,m:CityMaterials,mobile:boolean){
   for(const i of tile.land){
     const ax=(i%n)*GRID,az=Math.floor(i/n)*GRID,bx=ax+GRID,bz=az+GRID;
     const p=(x:number,z:number):Point=>[x,height(x,z),z];
-    land.flat(p(ax,az),p(bx,az),p(bx,bz),5);land.flat(p(ax,az),p(bx,bz),p(ax,bz),5);
+    groundFlat(land,tile,p(ax,az),p(bx,az),p(bx,bz),5);groundFlat(land,tile,p(ax,az),p(bx,bz),p(ax,bz),5);
   }
-  for(const poly of tile.coast)flatPoly(land,poly,height,5);
+  for(const poly of tile.coast)flatPoly(land,poly,height,5,WHITE,false,tile);
   attach(g,land,m.ground,"Actual borough land terrain");
   const surfaces:[Poly[],number,THREE.Material,string,number][]=[
     [tile.parks,.025,m.park,"Mapped parks",6],
@@ -93,7 +98,7 @@ export function buildTileGeometry(tile:Tile,m:CityMaterials,mobile:boolean){
     [tile.walk,.22,m.walkway,"Illustrative sidewalk strips",2.5],
   ];
   for(const [polys,offset,mat,name,scale] of surfaces){
-    const batch=new Batch();for(const p of polys)flatPoly(batch,p,(x,z)=>height(x,z)+offset,scale,WHITE,true);attach(g,batch,mat,name);
+    const batch=new Batch();for(const p of polys)flatPoly(batch,p,(x,z)=>height(x,z)+offset,scale,WHITE,true,tile);attach(g,batch,mat,name);
   }
   const roof=new Batch(),cornice=new Batch(),walls={brick:new Batch(),brick2:new Batch(),stone:new Batch(),stone2:new Batch(),glass:new Batch(),glass2:new Batch()};
   let surveyedBuildings=0,measuredTriangles=0,fallbackTriangles=0;
@@ -106,7 +111,7 @@ export function buildTileGeometry(tile:Tile,m:CityMaterials,mobile:boolean){
     if(y1>plinth)edgeWall(walls[tone],poly,plinth,y1,c);
     if(y1-y0>5){edgeWall(cornice,poly,y1-.24,y1+.08,c.clone().multiplyScalar(.72));}
     const tint=new THREE.Color(approx ? .68 : look.tint,approx ? .68 : look.tint,approx ? .68 : look.tint);
-    const patch=roofPatchFor(tile,b);
+    const patch=roofPatchFor(sourceTile,b);
     if(patch){
       // Replace exactly this matched cap, never draw the original full cap
       // under measured triangles. Retain original shared material/UV batch.

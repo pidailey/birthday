@@ -9,9 +9,12 @@ import {buildTreeDetail} from "./tree-detail.ts";
 import {buildStreetDetail} from "./street-detail.ts";
 import { createCityMaterials,disposeMaterials,prepareRealismMaterials } from "./materials.ts";
 import { createPropertyGround } from "./property.ts";
+import {shapeGateApproach} from "./gate-approach-mesh.ts";
+import {seamSurfaceAt} from "./gate-transition.ts";
+import {projectEstateSeam} from "./estate-seam.ts";
 import { CITY_SITE } from "./site.ts";
-import { TILE,tileHeight,buildingBounds,insideMansionShell,intersectsBuilding,nearbyTiles,nearestStreet,surfaceAt,tileID,tileOrigin,type Manifest,type Tile,type BuildingCollision } from "./model.ts";
-type Entry={tile:Tile;mesh:THREE.Group;collision:Map<string,BuildingCollision[]>;detail?:THREE.Group;detailKey?:string;sidecar?:TileDetail;sidecarState?:"pending"|"ready"|"failed"};
+import { TILE,tileHeight,buildingBounds,insideMansionShell,intersectsBuilding,nearbyTiles,nearestStreet,tileID,tileOrigin,type Manifest,type Tile,type BuildingCollision } from "./model.ts";
+type Entry={tile:Tile;projected:Tile;mesh:THREE.Group;collision:Map<string,BuildingCollision[]>;detail?:THREE.Group;detailKey?:string;sidecar?:TileDetail;sidecarState?:"pending"|"ready"|"failed"};
 const COLLISION_CELL=24;
 function collisionGrid(tile:Tile){
   const map=new Map<string,BuildingCollision[]>();
@@ -120,8 +123,8 @@ export class CityWorld {
       this.removeDetail(e);
       const detail=new THREE.Group();detail.name="Bounded detailed street geometry";
       const height=(u:number,v:number)=>tileHeight(e.tile,u,v);
-      const facade=this.realismDetail?buildNearFacade(e.tile,this.materials,this.mobile,focus,e.sidecar):buildFacadeDetail(e.tile,this.materials,this.mobile,focus);
-      detail.add(facade,buildTreeDetail(e.tile,this.materials,this.mobile,height,focus,this.realismDetail),buildStreetDetail(e.tile,this.materials,this.mobile,height,focus));
+      const facade=this.realismDetail?buildNearFacade(e.projected,this.materials,this.mobile,focus,e.sidecar):buildFacadeDetail(e.projected,this.materials,this.mobile,focus);
+      detail.add(facade,buildTreeDetail(e.projected,this.materials,this.mobile,height,focus,this.realismDetail),buildStreetDetail(e.projected,this.materials,this.mobile,height,focus));
       e.mesh.add(detail);
       // Narrow shadow receivers and casters; only the detailed nearby tile is
       // considered when a desktop user explicitly enables Detail shadows.
@@ -160,9 +163,10 @@ export class CityWorld {
       if(this.disposed||!this.wanted.has(id)){evictTile(id);return}
       await nextFrame();
       if(this.disposed||!this.wanted.has(id)){evictTile(id);return}
-      const mesh=buildTileGeometry(tile,this.materials,this.mobile);
+      const projected=projectEstateSeam(tile),mesh=buildTileGeometry(projected,this.materials,this.mobile,tile);
       const o=tileOrigin(id);mesh.position.set(o.x,0,o.z);
-      this.root.add(mesh);this.entries.set(id,{tile,mesh,collision:collisionGrid(tile)});this.tiles.set(id,tile);
+      this.root.add(mesh);this.entries.set(id,{tile,projected,mesh,collision:collisionGrid(projected)});this.tiles.set(id,tile);
+      if(id==="7,4")shapeGateApproach(this.property,(x,z)=>this.height(x,z));
       this.skylineResidency?.setLoaded(id,true);this.failed.delete(id);this.error="";
     }catch(e){
       this.error=e instanceof Error?e.message:"Could not prepare city chunk.";
@@ -180,7 +184,7 @@ export class CityWorld {
     }
     return this.entries.has(id);
   }
-  height(x:number,z:number){return surfaceAt(this.tiles,x,z)}
+  height(x:number,z:number){return seamSurfaceAt(this.tiles,x,z)}
   walkable(x:number,z:number){
     if(this.height(x,z)===null||insideMansionShell(x,z))return false;
     for(const [id,e] of this.entries){

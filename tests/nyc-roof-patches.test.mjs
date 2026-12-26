@@ -1,3 +1,4 @@
+import {projectEstateSeam} from "../src/nyc/estate-seam.ts";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -98,4 +99,12 @@ test("production tile loader verifies only already-fetched bytes, not a separate
  const patches=readFileSync(new URL("../src/nyc/roof-patches.ts",import.meta.url),"utf8");
  assert.match(data,/await prepareRoofPatches\(t,bytes,m\)/);
  assert.match(patches,/roof-runtime-patch-preview\.json/);assert.doesNotMatch(patches,/\bfetch\s*\(/);
+});
+
+test("projected gate seam preserves all three accepted measured roof batches",async()=>{
+ const t=tile();await prepareRoofPatches(t,bytes(),manifest);
+ const projected=projectEstateSeam(t),g=buildTileGeometry(projected,mats,false,t);
+ assert.notEqual(projected,t);
+ assert.deepEqual(g.userData.surveyRoof,{surveyYear:2017,buildings:3,measuredTriangles:376,fallbackTriangles:141});
+ disposeGroup(g);
 });

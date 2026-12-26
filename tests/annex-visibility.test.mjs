@@ -66,7 +66,7 @@ test("The live mansion mounts one real city exterior, no retired garden/annex su
  assert.doesNotMatch(mansion,/buildGrounds|buildGardenDetails|annexStep|buildScreening|buildCinemaTerrace/);
  for(const builder of ["mansionShell","buildStairs","dressMansion","buildKitchen","buildBathroom","buildBilliards","buildTableTennis","buildBalcony","buildRotunda"])assert.ok(mansion.includes(builder),builder);
  assert.match(house,/buildAuditorium\(cinema,/);assert.match(house,/createArchive\(root,/);assert.match(house,/buildElevator\(liftShaft,/);
- assert.match(house,/mansion.updateCityExterior\(camera\)/);
+ assert.match(house,/mansion.updateCityExterior\(camera,allowCityTransition\)/);
 });
 
 import {CAMPUS_PLOTS,CAMPUS_GROUNDS} from "../src/rooms/mansion/campus-layout.ts";

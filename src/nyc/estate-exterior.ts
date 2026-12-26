@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { CITY_SITE,estateToCity,MANSION_ENTRY,estateGateExit } from "./site.ts";
+import { CITY_SITE,estateToCity,MANSION_ENTRY } from "./site.ts";
+import {EstateGateTracker,gatePose,defaultGatePose,type GatePose} from "./gate-transition.ts";
 import { CityWorld } from "./world.ts";
 import {createDaylight} from "../rooms/mansion/daylight.ts";
 import {createWeatherDaylight,readWeather} from "./weather-state.ts";
@@ -9,12 +10,12 @@ import {easeWetness} from "../rooms/mansion/wet-model.ts";
 import {gameRouteURL,markCityGate} from "./gate-route.ts";
 import {loadGraphics} from "../graphics-settings.ts";
 import type { Interact } from "../rooms/mansion/kit";
-export function enterCityFromMansion(){
+export function enterCityFromMansion(pose=defaultGatePose("city")){
   if(typeof location==="undefined")return;
   const target=gameRouteURL(location.href,import.meta.env.BASE_URL,"city");
-  markCityGate();location.assign(target.href);
+  markCityGate(gatePose("city",pose));location.assign(target.href);
 }
-export function mountCityExterior(root:THREE.Group,interact:Interact):{update(camera:THREE.Camera):void;dispose():void}{
+export function mountCityExterior(root:THREE.Group,interact:Interact):{update(camera:THREE.Camera,allowTransition?:boolean):void;dispose():void}{
   // Offline collision/light-bake tools must not allocate a DOM or read the map.
   if(typeof document==="undefined"||typeof location==="undefined"||typeof requestAnimationFrame==="undefined")return{update(){},dispose(){}};
   const frame=new THREE.Group();frame.name="Shared geographic Manhattan exterior";
@@ -29,6 +30,8 @@ export function mountCityExterior(root:THREE.Group,interact:Interact):{update(ca
   // Safe local parcel and building-interior renderer remain usable even during
   // a slow map download. No old garden geometry is substituted for the city.
   let started=false,failedAt=-Infinity,disposed=false,transitioning=false;
+  const crossing=new EstateGateTracker();let latestPose:GatePose=defaultGatePose("city");
+  function enterGate(){if(transitioning||disposed)return;transitioning=true;enterCityFromMansion(latestPose)}
   function begin(){
     if(started||disposed||performance.now()-failedAt<5000)return;
     started=true;void world.initialize().catch(()=>{started=false;failedAt=performance.now()});
@@ -39,19 +42,19 @@ export function mountCityExterior(root:THREE.Group,interact:Interact):{update(ca
   let sign:THREE.Mesh|undefined;
   if(ctx){
     ctx.fillStyle="#203b3b";ctx.fillRect(0,0,512,208);ctx.strokeStyle="#ded9c1";ctx.lineWidth=8;ctx.strokeRect(10,10,492,188);
-    ctx.fillStyle="#fff";ctx.textAlign="center";ctx.font="bold 50px Arial";ctx.fillText("CHARLES STREET",256,82);ctx.font="27px Arial";ctx.fillText("Walk Manhattan  →",256,139);ctx.font="20px Arial";ctx.fillText("Exit property",256,180);
+    ctx.fillStyle="#fff";ctx.textAlign="center";ctx.font="bold 46px Arial";ctx.fillText("CHARLES ST",256,112);
     const tex=new THREE.CanvasTexture(signCanvas);tex.colorSpace=THREE.SRGBColorSpace;
-    sign=new THREE.Mesh(new THREE.PlaneGeometry(1.7,.7),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));sign.name="Manhattan front gate sign";sign.position.set(MANSION_ENTRY.x+2.8,1.55,27.55);root.add(sign);
-    interact([1.8,.8,.45],{x:MANSION_ENTRY.x+2.8,y:1.55,z:27.55},"Walk onto Charles Street",3.4,p=>Math.abs(p.y-1.6)<.8,enterCityFromMansion);
+    sign=new THREE.Mesh(new THREE.PlaneGeometry(1.7,.7),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));sign.name="Charles Street gate sign";sign.position.set(MANSION_ENTRY.x+2.8,1.55,27.55);root.add(sign);
+    interact([1.8,.8,.45],{x:MANSION_ENTRY.x+2.8,y:1.55,z:27.55},"Exit gate",3.4,p=>Math.abs(p.y-1.6)<.8,enterGate);
   }
   return {
-    update(camera){
+    update(camera,allowTransition=false){
       if(disposed||transitioning)return;begin();
-      // Walk through the actual gate, with the sign as an accessible
-      // explicit alternative. Entry from Manhattan resumes inside at z25.
-      if(estateGateExit(camera.position.x,camera.position.y,camera.position.z)){
-        transitioning=true;enterCityFromMansion();return;
-      }
+      latestPose={x:camera.position.x,z:camera.position.z,yaw:camera.rotation.y,pitch:camera.rotation.x};
+      // Real outward movement crosses the gate. Warm-up, restore and photo
+      // camera updates still maintain exterior geometry but cannot navigate.
+      const crossed=crossing.update(camera.position,allowTransition);
+      if(crossed){enterGate();return;}
       const p=estateToCity(camera.position.x,camera.position.z);world.update(p.x,p.z);
       const now=performance.now();world.animate(now/1000);
       if(now-lastWeather>=200){const dt=Number.isFinite(lastWeather)?Math.min(.3,(now-lastWeather)/1000):.2;lastWeather=now;
