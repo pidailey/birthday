@@ -2,10 +2,10 @@ import * as THREE from "three";
 import {createDaylight} from "../rooms/mansion/daylight.ts";
 import {rainBudget} from "../rooms/mansion/rain-model.ts";
 import {celestialSample} from "../rooms/mansion/celestial.ts";
-import {installSky} from "../rooms/sky.ts";
+import {installCityCumulus} from "./cumulus-sky.ts";
 import {ClimateTrack,illumination} from "./solar.ts";
 import {readWeather,writeWeather,type WeatherProfile,type WeatherDay} from "./weather-state.ts";
-import {urbanEnvironment,clearSkySunDirection,releaseProbes} from "./sky.ts";
+import {urbanEnvironment,clearSkyProbeYaw,releaseProbes} from "./sky.ts";
 import {setWetness} from "./pavement.ts";
 import type {CityMaterials} from "./materials.ts";
 const white=new THREE.Color(0xffffff),asphalt=new THREE.Color(0x747f89);
@@ -14,12 +14,12 @@ export function applyCityAtmosphere(m:CityMaterials,profile:WeatherProfile,day:W
   const env=urbanEnvironment(profile,day);
   const night=1-Math.min(1,Math.max(0,day.strength/.45));
   const intensity=.12+.66*Math.min(1,day.strength);
-  const rotation=direction?new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(clearSkySunDirection(),direction)):null;
+  const yaw=direction?clearSkyProbeYaw(direction):0;
   for(const material of [m.brick,m.brick2,m.stone,m.stone2,m.glass,m.glass2,m.closeLit])material.emissiveIntensity=night*.53;
   m.streetLampGlow.visible=night>.25;m.streetLightPool.visible=night>.25;m.streetLightPool.opacity=.62*night;
   for(const material of [m.glass,m.glass2,m.closeGlass,m.closeLit,m.water,m.road,m.walkway,m.driveway]){
     if(material.envMap!==env){material.envMap=env;material.needsUpdate=true}
-    if(rotation&&profile.time!=="night"&&profile.condition==="clear")material.envMapRotation.copy(rotation);else material.envMapRotation.set(0,0,0);
+    material.envMapRotation.set(0,direction&&profile.time!=="night"&&profile.condition==="clear"?yaw:0,0);
     material.envMapIntensity=intensity*(material===m.road||material===m.walkway||material===m.driveway?.23+.92*wet:.75);
   }
   for(const material of [m.road,m.walkway,m.driveway]){
@@ -30,7 +30,7 @@ export function applyCityAtmosphere(m:CityMaterials,profile:WeatherProfile,day:W
 }
 export function createCityWeather(scene:THREE.Scene,m:CityMaterials,sun:THREE.DirectionalLight,hemi:THREE.HemisphereLight,mobile:boolean){
   const track=new ClimateTrack(readWeather(),performance.now()),sunDirection=new THREE.Vector3();
-  const sky=installSky(scene,sunDirection),currentDay=createDaylight()(0);
+  const sky=installCityCumulus(scene,sunDirection,mobile),currentDay=createDaylight()(0);
   const zenith=new THREE.Color(0xb8dafa),slate=new THREE.Color(0xabb8c1),amber=new THREE.Color(0xffae74);
   const plaster=new THREE.Color(0xe3c4a5),evening=new THREE.Color(0x566185),ivory=new THREE.Color(0xfff2d8);
   let exposure=1,probeProfile=track.profile;
@@ -61,13 +61,13 @@ export function createCityWeather(scene:THREE.Scene,m:CityMaterials,sun:THREE.Di
       d.celestial.sunVisible=light.beam;
       d.sky.setHex(0x273756).lerp(zenith,day).lerp(slate,c.cloud*day).lerp(amber,dusk*.88);
       d.sun.copy(ivory).lerp(amber,dusk).lerp(evening,night);
-      sky({...d,rain:c.cloud},now);
+      sky(d,now,c.cloud,amount,low);
       exposure=light.exposure;
       if(scene.fog instanceof THREE.FogExp2){scene.fog.color.copy(d.sky);scene.fog.density=light.density}
-      sun.color.copy(d.sun);sun.intensity=3.55*sunPower;
+      sun.color.copy(d.sun);sun.intensity=3.65*sunPower;
       hemi.color.copy(evening).lerp(zenith,day).lerp(white,c.cloud*day*.46);
-      hemi.groundColor.copy(evening).lerp(plaster,day).multiplyScalar(.68);
-      hemi.intensity=.79+day*(1.10+.6*c.cloud)+dusk*.32;
+      hemi.groundColor.copy(evening).lerp(plaster,day).multiplyScalar(light.groundBounce);
+      hemi.intensity=light.skyFill;
       const shadow=detailShadows&&sunPower>.065;
       sun.shadow.radius=1.6+c.cloud*2;
       sun.shadow.intensity=.87-.42*c.cloud;

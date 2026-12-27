@@ -1,7 +1,9 @@
 import * as THREE from "three";
 import type { CityMaterials } from "./materials.ts";
-import { insidePolygon, buildingBounds, tileOrigin, TILE, distanceToSegment, type Poly, type Tile } from "./model.ts";
-import { withinProperty, onApproach } from "./site.ts";
+import { tileOrigin, TILE, distanceToSegment, type Tile } from "./model.ts";
+import { CITY_SITE,withinProperty, onApproach } from "./site.ts";
+import {emitStreetSurfaceDetails,surfacePolygonFits} from "./street-surface-detail.ts";
+import {indexStreetPolygons} from "./street-surface-index.ts";
 
 type P=[number,number,number];
 type XZ={x:number;z:number};
@@ -12,9 +14,8 @@ const C=(hex:number)=>{let c=palette.get(hex);if(!c){c=new THREE.Color(hex);pale
 function hash(s:string){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0}
 function choose(seed:number,values:number[]){return values[seed%values.length]}
 function distance(a:XZ,b:XZ){return Math.hypot(a.x-b.x,a.z-b.z)}
-function indexed(polys:Poly[]){return polys.map(poly=>({poly,...buildingBounds(poly)}))}
-type PolyIndex=ReturnType<typeof indexed>;
-function contained(index:PolyIndex,x:number,z:number){return index.some(p=>x>=p.x1&&x<=p.x2&&z>=p.z1&&z<=p.z2&&insidePolygon(p.poly,x,z))}
+const indexed=indexStreetPolygons;
+function contained(index:ReturnType<typeof indexed>,x:number,z:number){return index(x,z)}
 function nearbySegment(s:Segment,focus:XZ,r:number){return distanceToSegment(focus.x,focus.z,s.ax,s.az,s.bx,s.bz).distance<=r}
 const p=(x:number,y:number,z:number):P=>[x,y,z];
 
@@ -128,12 +129,25 @@ function segments(tile:Tile):Segment[]{
     }
   }return out;
 }
+// The decoded/projected tile is immutable for its residency. Reuse the small
+// CPU-only spatial indices across successive near-detail focus rebuilds;
+// WeakMap ownership follows the retained tile and cannot retain evicted packs.
+const streetIndices=new WeakMap<Tile,ReturnType<typeof makeStreetIndex>>();
+function makeStreetIndex(tile:Tile){return {walk:indexed(tile.walk),road:indexed(tile.roads),parks:indexed(tile.parks),buildings:indexed(tile.b.map(x=>x[5])),street:segments(tile)}}
 export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,height:(x:number,z:number)=>number,focus:XZ={x:TILE/2,z:TILE/2}):THREE.Group{
   const group=new THREE.Group();group.name="Illustrative street detail";
   if(!tile.walk.length||!tile.centers.length)return group;
-  const b=new Detail(mobile?5200:10500),walk=indexed(tile.walk),road=indexed(tile.roads),parks=indexed(tile.parks),buildings=indexed(tile.b.map(x=>x[5])),o=tileOrigin(tile.id);
-  const radius=mobile?72:100,inside=(x:number,z:number,margin=.2)=>x>=margin&&z>=margin&&x<=TILE-margin&&z<=TILE-margin&&!withinProperty(o.x+x,o.z+z,.35)&&!onApproach(o.x+x,o.z+z);
-  const street=segments(tile).filter(s=>nearbySegment(s,focus,radius+15));
+  let indices=streetIndices.get(tile);if(!indices){indices=makeStreetIndex(tile);streetIndices.set(tile,indices)}
+  const b=new Detail(mobile?5200:10500),{walk,road,parks,buildings}=indices,o=tileOrigin(tile.id);
+  const radius=mobile?72:100,nearEstate=CITY_SITE.x>=o.x-100&&CITY_SITE.x<=o.x+TILE+100&&CITY_SITE.z>=o.z-100&&CITY_SITE.z<=o.z+TILE+100;
+  const inside=(x:number,z:number,margin=.2)=>x>=margin&&z>=margin&&x<=TILE-margin&&z<=TILE-margin&&(!nearEstate||(!withinProperty(o.x+x,o.z+z,.35)&&!onApproach(o.x+x,o.z+z)));
+  const street=indices.street.filter(s=>nearbySegment(s,focus,radius+15)).sort((a,b)=>
+    distanceToSegment(focus.x,focus.z,a.ax,a.az,a.bx,a.bz).distance-distanceToSegment(focus.x,focus.z,b.ax,b.az,b.bx,b.bz).distance||a.seed-b.seed);
+  const eligible=(kind:"road"|"walk",x:number,z:number)=>inside(x,z)&&
+    (kind==="road"?contained(road,x,z)&&!contained(walk,x,z):contained(walk,x,z))&&!contained(buildings,x,z);
+  // Share the existing triangle/draw cap, prioritising the real near-player
+  // pavement before ornamental objects. No new collision or surface layer.
+  group.userData.streetSurface=emitStreetSurfaceDetails({mobile,segments:street,focus,height,eligible,pen:b});
   // Recessed soil, iron edging and radial ribs only where the census
   // trunk and the entire rim fit the walk. Share the existing triangle cap.
   let pits=0;
@@ -171,10 +185,17 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
       if(distance(x,focus)<42&&b.room(10)){
         b.top(q(a,edge-.27,.156),q(d,edge-.27,.156),q(d,edge-.035,.156),q(a,edge-.035,.156),0x373634);
         b.top(q(a,edge-.065,.157),q(d,edge-.065,.157),q(d,edge-.036,.157),q(a,edge-.036,.157),0x242320);
-        b.top(q(a,edge+.14,.228),q(a+.016,edge+.14,.228),q(a+.016,edge+1.48,.228),q(a,edge+1.48,.228),0x696661);
+        const joint=[q(a,edge+.14,.228),q(a+.016,edge+.14,.228),q(a+.016,edge+1.48,.228),q(a,edge+1.48,.228)] as const;
+        if(surfacePolygonFits(joint.map(t=>({x:t[0],z:t[2]})),(u,v)=>eligible("walk",u,v)))b.top(...joint,0x696661);
       }
-      b.quad(c0,c1,c2,c3,choose(s.seed+i,[0x8c8c83,0x999a91,0x878a83]));
-      b.top(c3,c2,d2,d3,choose(s.seed+i,[0xb4b1a6,0xa9aaa0,0xbcb9ad]));
+      // A subtle 25mm top bevel breaks the perfectly square concrete
+      // edge without changing the existing road or pedestrian surface.
+      if(distance(x,focus)<42&&b.room(6)){
+        const f0=q(a,edge-.035,.256),f1=q(d,edge-.035,.256),f2=q(d,edge-.010,.281),f3=q(a,edge-.010,.281);
+        b.quad(c0,c1,f1,f0,choose(s.seed+i,[0x8c8c83,0x999a91,0x878a83]));
+        b.top(f0,f1,f2,f3,0xa8a69c);b.top(f3,f2,d2,d3,choose(s.seed+i,[0xb4b1a6,0xa9aaa0,0xbcb9ad]));
+      }else{b.quad(c0,c1,c2,c3,choose(s.seed+i,[0x8c8c83,0x999a91,0x878a83]));
+        b.top(c3,c2,d2,d3,choose(s.seed+i,[0xb4b1a6,0xa9aaa0,0xbcb9ad]));}
     }
     // Moderately spaced deterministic candidates; avoid invisible placement
     // outside sidewalks or within actual building footprints/tree trunks.
@@ -212,7 +233,7 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
     let painted=0;
     for(let v=-s.half+.65;v<s.half-.8;v+=1.12){
       const a=paint(-1.25,v),d=paint(1.25,v),e=paint(1.25,v+.47),f=paint(-1.25,v+.47);
-      if([a,d,e,f].every(q=>inside(q[0],q[2])&&contained(road,q[0],q[2]))){b.top(a,d,e,f,0xd7d5c8);painted++}
+      if(surfacePolygonFits([a,d,e,f].map(q=>({x:q[0],z:q[2]})),(u,v)=>eligible("road",u,v))){b.top(a,d,e,f,0xd7d5c8);painted++}
     }if(painted){placed.push({x,z});crossings++}
   }
   const mesh=b.finish(m);if(mesh)group.add(mesh);

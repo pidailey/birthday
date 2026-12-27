@@ -86,7 +86,7 @@ export function refreshCityGlass(root:THREE.Object3D,profile:WeatherProfile,day:
   const env=enabled?urbanEnvironment(profile,day):null;
   for(const m of materials){
     if(m.envMap!==env){m.envMap=env;m.needsUpdate=true}
-    if(direction&&profile.time!=="night"&&profile.condition==="clear")m.envMapRotation.setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(clearSkySunDirection(),direction));
+    if(direction&&profile.time!=="night"&&profile.condition==="clear")m.envMapRotation.set(0,clearSkyProbeYaw(direction),0);
     else m.envMapRotation.set(0,0,0);
     m.envMapIntensity=.13+.50*Math.min(1,day.strength);
   }
@@ -101,6 +101,13 @@ export const CLEAR_SKY_SUN_UV={u:.600586,v:.261350} as const;
 export function clearSkySunDirection(out=new THREE.Vector3()){
   const azimuth=(CLEAR_SKY_SUN_UV.u-.5)*Math.PI*2,elevation=(.5-CLEAR_SKY_SUN_UV.v)*Math.PI;
   return out.set(Math.cos(azimuth)*Math.cos(elevation),Math.sin(elevation),Math.sin(azimuth)*Math.cos(elevation));
+}
+// Match only the horizontal solar azimuth. Pitching an entire sky photo
+// would tilt its horizon and reflect imaginary ground in vertical glass.
+export function clearSkyProbeYaw(direction:THREE.Vector3){
+  const horizontal=Math.hypot(direction.x,direction.z);if(horizontal<1e-5)return 0;
+  const original=clearSkySunDirection(),yaw=Math.atan2(original.z,original.x)-Math.atan2(direction.z,direction.x);
+  return Math.atan2(Math.sin(yaw),Math.cos(yaw));
 }
 export function urbanLightDirection(day:Pick<WeatherDay,"angle"|"strength">&Partial<WeatherDay>,profile=readWeather(),out=new THREE.Vector3()){
   if(profile.condition==="clear"&&profile.time!=="night"&&(day.celestial?.sunVisible??Number(day.strength>.2))>.12&&assets.get("clear")?.photo)return clearSkySunDirection(out);

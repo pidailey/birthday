@@ -62,7 +62,11 @@ export function illumination(c:Climate){
   const day=ramp(-6,11,altitude),beam=ramp(-.7,2.2,altitude);
   const dusk=ramp(-9,.4,altitude)*(1-ramp(1,18,altitude))*(1-.72*c.cloud);
   const sunPower=beam*(.39+.61*Math.sqrt(Math.max(0,sun.y)))*(1-.985*ramp(.16,.96,c.cloud));
-  return {sun,altitude,day,beam,dusk,sunPower,
+  // Open sky illuminates the street indirectly; direct sun should remain
+  // clearly separated in a clear canyon, while overcast light is diffuse.
+  const diffuseCloud=ramp(.14,.89,c.cloud),skyFill=.72+day*(.57+1.12*diffuseCloud)+dusk*.28;
+  const groundBounce=.44+.22*diffuseCloud;
+  return {sun,altitude,day,beam,dusk,sunPower,skyFill,groundBounce,
     density:.00031+(.00014*(1-day))+.00025*c.cloud+.00135*c.rain+.00009*c.wet,
     exposure:1+.82*(1-day)+.08*c.cloud-.08*dusk,
     night:1-ramp(-5,6,altitude)};

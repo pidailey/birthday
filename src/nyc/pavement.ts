@@ -1,5 +1,6 @@
 import {DoubleSide,DataTexture,LinearFilter,LinearMipmapLinearFilter,RepeatWrapping,type Material,type Texture} from "three";
 import {MeshStandardNodeMaterial} from "three/webgpu";
+import {PAVEMENT_WEAR_METRES,PAVEMENT_WEAR_SIZE,pavementWearPixels} from "./pavement-field.ts";
 import {attribute,materialEmissive,materialColor,materialNormal,materialRoughness,mix,normalView,positionWorld,smoothstep,texture,uniform,uv,vec3} from "three/tsl";
 
 // A single seamless height field per world. Sample it again at a different
@@ -24,25 +25,40 @@ function asphaltField(){
   map.minFilter=LinearMipmapLinearFilter;map.generateMipmaps=map.needsUpdate=true;
   return map;
 }
+let agingPixels:Uint8Array|undefined;
+function pavementAging(){
+  const map=new DataTexture(agingPixels??=pavementWearPixels(),PAVEMENT_WEAR_SIZE,PAVEMENT_WEAR_SIZE);
+  map.wrapS=map.wrapT=RepeatWrapping;map.magFilter=LinearFilter;
+  map.minFilter=LinearMipmapLinearFilter;map.generateMipmaps=map.needsUpdate=true;
+  return map;
+}
 const controls=new WeakMap<Material,{value:number}>();
 export function setWetness(mat:Material,wet:number){
   const control=controls.get(mat);
   if(control)control.value=wet;
 }
 export function paving(){
-  const field=asphaltField(),wet=uniform(0);
+  const field=asphaltField(),aging=pavementAging(),wet=uniform(0);
   const ground=positionWorld.xz;
   const macro=texture(field,ground.mul(.064)),fine=texture(field,ground.mul(.357));
-  const height=macro.r.mul(.68).add(fine.r.mul(.24)).add(fine.b.mul(.08));
+  const damage=texture(aging,ground.mul(1/PAVEMENT_WEAR_METRES));
+  // Macro variation modulates the repeated fine field to suppress an obvious
+  // tiled pattern. Slightly depress fissures so dampness persists in lows.
+  const cracks=damage.r.mul(macro.g.mul(.6).add(.4));
+  const patch=damage.g.mul(macro.r.mul(.5).add(.5));
+  const stain=damage.b.mul(fine.g.mul(.55).add(.45));
+  const height=macro.r.mul(.68).add(fine.r.mul(.24)).add(fine.b.mul(.08)).sub(cracks.mul(.055));
   return (map:Texture,road=false)=>{
     const m=new MeshStandardNodeMaterial({map,side:DoubleSide});
-    if(road)m.addEventListener("dispose",()=>field.dispose());
+    if(road)m.addEventListener("dispose",()=>{field.dispose();aging.dispose()});
     controls.set(m,wet);
     const depth=wet.mul(road?.64:.57).sub(height);
     const puddle=smoothstep(.016,.105,depth);
     const wear=macro.g.mul(.29).add(fine.g.mul(.14)).add(.78);
-    m.colorNode=materialColor.rgb.mul(wear).mul(puddle.mul(-.36).add(1));
-    m.roughnessNode=mix(materialRoughness.mul(wear).clamp(.34,1),fine.r.mul(.055).add(.069),puddle);
+    const surfaceWear=cracks.mul(road?-.43:-.24).add(patch.mul(road?-.23:-.035)).add(stain.mul(-.20)).add(damage.a.mul(.045)).add(.98);
+    m.colorNode=materialColor.rgb.mul(wear).mul(surfaceWear).mul(puddle.mul(-.36).add(1));
+    const dryRoughness=materialRoughness.mul(wear).add(cracks.mul(.12)).sub(patch.mul(road?.14:.03)).clamp(.34,1);
+    m.roughnessNode=mix(dryRoughness,fine.r.mul(.055).add(.069),puddle);
     m.normalNode=mix(materialNormal,normalView,puddle.mul(.96)).normalize();
     return m;
   };
