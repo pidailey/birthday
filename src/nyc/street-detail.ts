@@ -4,11 +4,16 @@ import { tileOrigin, TILE, distanceToSegment, type Tile } from "./model.ts";
 import { CITY_SITE,withinProperty, onApproach } from "./site.ts";
 import {emitStreetSurfaceDetails,surfacePolygonFits} from "./street-surface-detail.ts";
 import {indexStreetPolygons} from "./street-surface-index.ts";
+import {furnitureRecipe,type FurnitureKind,type FurnitureLOD} from "./street-furniture/recipes.ts";
+import {createFurniturePlacement,placementBounds,recipePlacement,worldPoint,type Pose,type FurniturePlacement} from "./street-furniture/placement.ts";
+import {emitFurniture,type LampGlow} from "./street-furniture/adapter.ts";
 
 type P=[number,number,number];
 type XZ={x:number;z:number};
 type Segment={name:string;kind:number;half:number;ax:number;az:number;bx:number;bz:number;dx:number;dz:number;length:number;seed:number};
-type Candidate=XZ&{segment:Segment;side:number;distance:number;seed:number};
+type Intended=Exclude<FurnitureKind,"sign">|"street-name"|"grate";
+type Anchor=XZ&{segment:Segment;side:number;seed:number;intended:Intended};
+type Candidate=Anchor&{distance:number};
 const palette=new Map<number,THREE.Color>();
 const C=(hex:number)=>{let c=palette.get(hex);if(!c){c=new THREE.Color(hex);palette.set(hex,c)}return c};
 function hash(s:string){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0}
@@ -64,9 +69,16 @@ const FONT:Record<string,string[]>={
  "8":["01110","10001","10001","01110","10001","10001","01110"],"9":["01110","10001","10001","01111","00001","00001","01110"],
  ".":["0","0","0","0","0","0","1"],"-":["000","000","000","111","000","000","000"]
 };
-function streetBlade(b:Detail,c:Candidate,y:number){
-  const text=c.segment.name.toUpperCase().replace(/[^A-Z0-9 .-]/g,"").slice(0,22).trim();if(!text||!b.room(1200))return false;
-  const {x,z,segment:{dx,dz}}=c,chars=[...text],length=chars.reduce((n,v)=>n+(FONT[v]?.[0].length??3)+1,0)-1,width=Math.max(1.05,Math.min(1.9,length*.026+.14)),scale=Math.min(.025,(width-.14)/length);
+function bladeSpec(c:Candidate){
+  const text=c.segment.name.toUpperCase().replace(/[^A-Z0-9 .-]/g,"").slice(0,22).trim();if(!text)return null;
+  const chars=[...text],length=chars.reduce((n,v)=>n+(FONT[v]?.[0].length??3)+1,0)-1,width=Math.max(1.05,Math.min(1.9,length*.026+.14)),scale=Math.min(.025,(width-.14)/length);
+  const triangles=40+chars.reduce((n,ch)=>n+(FONT[ch]?.reduce((q,row)=>q+[...row].filter(v=>v==="1").length,0)??0),0)*2;
+  const center=-c.side*width*.37;
+  return {chars,length,width,scale,triangles,placement:placementBounds({x1:-.05,x2:.05,z1:-.05,z2:.05},{x1:Math.min(-.05,center-width/2),x2:Math.max(.05,center+width/2),z1:-.05,z2:.05})};
+}
+function streetBlade(b:Detail,c:Candidate,y:number,spec:NonNullable<ReturnType<typeof bladeSpec>>,reserve:number){
+  const {chars,length,width,scale,triangles}=spec;if(!b.room(triangles+reserve))return false;
+  const {x,z,segment:{dx,dz}}=c;
   b.tube(p(x,y,z),p(x,y+3.12,z),.037,.028,0x626862,7);
   // The name is the recorded centerline label; the blade and pole are illustrative.
   const sx=x+dx*width*.37,sz=z+dz*width*.37,sy=y+2.92;
@@ -79,37 +91,9 @@ function streetBlade(b:Detail,c:Candidate,y:number){
   }offset+=((glyph?.[0].length??3)+1)*scale}
   return true;
 }
-function lamp(b:Detail,c:Candidate,y:number){
-  const {x,z,segment:{dx,dz,half},side,seed}=c,lightHeight=half>=5?8.4:6.6,reach=half>=5?1.55:1.08;
-  const tx=dz*side,tz=-dx*side,metal=choose(seed,[0x424a4c,0x545b59,0x535754]),base=0x8a8c84;
-  b.tube(p(x,y,z),p(x,y+.23,z),.18,.115,base,8);
-  b.tube(p(x,y+.18,z),p(x,y+lightHeight-.5,z),.095,.047,metal,8);
-  const a=p(x,y+lightHeight-.58,z),elbow=p(x+tx*.52,y+lightHeight,z+tz*.52),end=p(x+tx*reach,y+lightHeight+.02,z+tz*reach);
-  b.tube(a,elbow,.048,.038,metal,7);b.tube(elbow,end,.038,.03,metal,7);
-  b.box(end[0]+tx*.16,end[1]-.06,end[2]+tz*.16,.54,.11,.22,tx,tz,0x464b4a,0x6c716b);
-  b.box(end[0]+tx*.16,end[1]-.12,end[2]+tz*.16,.37,.02,.15,tx,tz,0xd8d7c4);
-  return {x:end[0]+tx*.16,y:end[1]-.135,z:end[2]+tz*.16,angle:-Math.atan2(tz,tx),ground:y};
-}
-function hydrant(b:Detail,c:Candidate,y:number){
-  const {x,z,segment:{dx,dz}}=c;
-  b.tube(p(x,y,z),p(x,y+.08,z),.17,.145,0x777a76,8);
-  b.tube(p(x,y+.06,z),p(x,y+.67,z),.12,.112,0x383c3d,9);
-  b.tube(p(x,y+.64,z),p(x,y+.77,z),.15,.065,0xb0b2ae,9);
-  for(const side of [-1,1]){b.tube(p(x,y+.42,z),p(x+dx*.19*side,y+.42,z+dz*.19*side),.07,.075,0x686c69,7);b.tube(p(x+dx*.19*side,y+.42,z+dz*.19*side),p(x+dx*.22*side,y+.42,z+dz*.22*side),.075,.067,0xb6b7b1,7)}
-}
-function bin(b:Detail,c:Candidate,y:number){
-  const {x,z}=c,metal=0x3c584b,n=8;
-  b.tube(p(x,y+.02,z),p(x,y+.08,z),.22,.23,0x454b44,n);
-  b.tube(p(x,y+.08,z),p(x,y+.76,z),.21,.28,0x3d4941,n);
-  b.tube(p(x,y+.75,z),p(x,y+.82,z),.29,.29,metal,n);
-  b.tube(p(x,y+.821,z),p(x,y+.823,z),.225,.225,0x242b26,n);
-  for(let i=0;i<n;i++){const a=i*2*Math.PI/n;const ax=Math.cos(a),az=Math.sin(a);b.tube(p(x+ax*.216,y+.1,z+az*.216),p(x+ax*.285,y+.76,z+az*.285),.017,.017,0x60705d,5)}
-}
-function bench(b:Detail,c:Candidate,y:number){
-  const {x,z,segment:{dx,dz},side}=c,metal=0x454b47,wood=0x856d51;
-  for(const sign of [-1,1]){const px=x+dx*.63*sign,pz=z+dz*.63*sign;b.box(px,y+.25,pz,.07,.5,.34,dx,dz,metal);b.box(px-dz*.18*side,y+.65,pz+dx*.18*side,.06,.56,.06,dx,dz,metal)}
-  for(let i=0;i<3;i++){const off=(i-1)*.13;b.box(x-dz*off,y+.47,z+dx*off,1.56,.055,.115,dx,dz,wood)}
-  for(let i=0;i<2;i++)b.box(x-dz*.2*side,y+.71+i*.13,z+dx*.2*side,1.56,.105,.055,dx,dz,wood);
+function furniturePose(c:Candidate,forward:number):Pose{
+  const dx=-c.segment.dx*c.side,dz=-c.segment.dz*c.side;
+  return {x:c.x-dz*forward,z:c.z+dx*forward,dx,dz};
 }
 function grate(b:Detail,c:Candidate,y:(x:number,z:number)=>number){
   const s=c.segment,nx=-s.dz*c.side,nz=s.dx*c.side,x=c.x-nx*1.08,z=c.z-nz*1.08,cy=y(x,z)+.164;
@@ -133,12 +117,51 @@ function segments(tile:Tile):Segment[]{
 // CPU-only spatial indices across successive near-detail focus rebuilds;
 // WeakMap ownership follows the retained tile and cannot retain evicted packs.
 const streetIndices=new WeakMap<Tile,ReturnType<typeof makeStreetIndex>>();
-function makeStreetIndex(tile:Tile){return {walk:indexed(tile.walk),road:indexed(tile.roads),parks:indexed(tile.parks),buildings:indexed(tile.b.map(x=>x[5])),street:segments(tile)}}
+function makeStreetIndex(tile:Tile){return {walk:indexed(tile.walk),road:indexed(tile.roads),parks:indexed(tile.parks),buildings:indexed(tile.b.map(x=>x[5])),street:segments(tile),anchors:new Map<boolean,Anchor[]>()}}
+function junction(c:Pick<Anchor,"segment"|"x"|"z">,street:readonly Segment[]){
+ const s=c.segment;if(s.kind!==1)return false;
+ const endpoints=[{x:s.ax,z:s.az},{x:s.bx,z:s.bz}];
+ return endpoints.some(e=>distance(c,e)<8.2&&street.some(t=>t!==s&&t.kind===1&&t.name!==s.name&&Math.abs(t.dx*s.dx+t.dz*s.dz)<.86&&
+   (Math.hypot(t.ax-e.x,t.az-e.z)<4||Math.hypot(t.bx-e.x,t.bz-e.z)<4)));
+}
+function canonicalAnchors(tile:Tile,indices:ReturnType<typeof makeStreetIndex>,mobile:boolean,inside:(x:number,z:number,margin?:number)=>boolean){
+ const prior=indices.anchors.get(mobile);if(prior)return prior;
+ const {walk,parks,buildings,street}=indices,all:Anchor[]=[];
+ const step=mobile?25:19;
+ for(const s of street)for(const side of [-1,1]){
+   const nx=-s.dz*side,nz=s.dx*side,phase=3+(s.seed%13);
+   for(let at=phase;at<s.length-2;at+=step){
+     const x=s.ax+s.dx*at+nx*(s.half+.77),z=s.az+s.dz*at+nz*(s.half+.77),seed=hash(s.seed+":"+side+":"+Math.round(at));
+     if(!inside(x,z,1.2)||!contained(walk,x,z)||contained(buildings,x,z)||tile.trees.some(t=>Math.hypot(t[0]/10-x,t[1]/10-z)<.72))continue;
+     const kind=seed%8,where={x,z,segment:s};let intended:Intended="grate";
+     if(kind<3)intended="streetlight";else if(kind===3&&s.name.trim())intended="street-name";else if(kind===4)intended="hydrant";else if(kind===5)intended="bin";
+     else if(kind===6&&contained(parks,x-s.dz*side*1.4,z+s.dx*side*1.4))intended="bench";
+     else if(kind===6&&junction(where,street))intended="signal";else if(kind===7&&junction(where,street))intended="bollard";
+     all.push({x,z,seed,segment:s,side,intended});
+   }
+ }
+ // Deduplicate once in stable tile space, before proximity/LOD selection.
+ // Rare park benches and intersection landmarks take precedence over an
+ // overlapping generic drain. 6.2m covers two possible .31m curb shifts.
+ const priority:Record<Intended,number>={bench:0,signal:1,"street-name":2,streetlight:2,hydrant:3,bin:3,bollard:4,grate:5};
+ all.sort((a,b)=>priority[a.intended]-priority[b.intended]||a.seed-b.seed||a.x-b.x||a.z-b.z||a.side-b.side);
+ const gap=6.2,grid=new Map<string,Anchor[]>(),kept:Anchor[]=[];
+ for(const c of all){
+   const ix=Math.floor(c.x/gap),iz=Math.floor(c.z/gap);let overlap=false;
+   for(let z=iz-1;z<=iz+1&&!overlap;z++)for(let x=ix-1;x<=ix+1&&!overlap;x++)if(grid.get(x+","+z)?.some(a=>distance(a,c)<gap))overlap=true;
+   if(overlap)continue;kept.push(c);const key=ix+","+iz;let a=grid.get(key);if(!a){a=[];grid.set(key,a)}a.push(c);
+ }
+ indices.anchors.set(mobile,kept);return kept;
+}
+function unionPlacement(a:FurniturePlacement,b:FurniturePlacement):FurniturePlacement{
+ const bounds=(x:typeof a.ground,y:typeof b.ground)=>({x1:Math.min(x.x1,y.x1),x2:Math.max(x.x2,y.x2),z1:Math.min(x.z1,y.z1),z2:Math.max(x.z2,y.z2)});
+ return {ground:bounds(a.ground,b.ground),envelope:bounds(a.envelope,b.envelope),lane:bounds(a.lane,b.lane)};
+}
 export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,height:(x:number,z:number)=>number,focus:XZ={x:TILE/2,z:TILE/2}):THREE.Group{
   const group=new THREE.Group();group.name="Illustrative street detail";
   if(!tile.walk.length||!tile.centers.length)return group;
   let indices=streetIndices.get(tile);if(!indices){indices=makeStreetIndex(tile);streetIndices.set(tile,indices)}
-  const b=new Detail(mobile?5200:10500),{walk,road,parks,buildings}=indices,o=tileOrigin(tile.id);
+  const b=new Detail(mobile?5200:10500),{walk,road,buildings}=indices,o=tileOrigin(tile.id);
   const radius=mobile?72:100,nearEstate=CITY_SITE.x>=o.x-100&&CITY_SITE.x<=o.x+TILE+100&&CITY_SITE.z>=o.z-100&&CITY_SITE.z<=o.z+TILE+100;
   const inside=(x:number,z:number,margin=.2)=>x>=margin&&z>=margin&&x<=TILE-margin&&z<=TILE-margin&&(!nearEstate||(!withinProperty(o.x+x,o.z+z,.35)&&!onApproach(o.x+x,o.z+z)));
   const street=indices.street.filter(s=>nearbySegment(s,focus,radius+15)).sort((a,b)=>
@@ -168,7 +191,7 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
       b.top(corner(i,.27,.012),corner(i,.6,.012),corner(i+.13,.6,.012),corner(i+.13,.27,.012),0x343334);
     }
   }
-  const candidates:Candidate[]=[],curbSeen=new Set<string>();
+  const curbSeen=new Set<string>();
   // Sidewalk adjacency—not centerline guessing alone—validates every curb.
   // Gaps at junctions and tile boundaries follow the mapped pavement.
   for(const s of street)for(const side of [-1,1]){
@@ -197,31 +220,53 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
       }else{b.quad(c0,c1,c2,c3,choose(s.seed+i,[0x8c8c83,0x999a91,0x878a83]));
         b.top(c3,c2,d2,d3,choose(s.seed+i,[0xb4b1a6,0xa9aaa0,0xbcb9ad]));}
     }
-    // Moderately spaced deterministic candidates; avoid invisible placement
-    // outside sidewalks or within actual building footprints/tree trunks.
-    const step=mobile?25:19,phase=3+(s.seed%13);
-    for(let at=phase;at<s.length-2;at+=step){
-      const v=center(at,edge+.77),dist=distance(v,focus),seed=hash(s.seed+":"+side+":"+Math.round(at));
-      if(dist>radius||!inside(v.x,v.z,1.2)||!contained(walk,v.x,v.z)||contained(buildings,v.x,v.z))continue;
-      if(tile.trees.some(t=>Math.hypot(t[0]/10-v.x,t[1]/10-v.z)<.72))continue;
-      candidates.push({...v,segment:s,side,distance:dist,seed});
-    }
   }
+  const candidates:Candidate[]=canonicalAnchors(tile,indices,mobile,inside).map(c=>({...c,distance:distance(c,focus)})).filter(c=>c.distance<=radius);
   candidates.sort((a,z)=>a.distance-z.distance||a.seed-z.seed);
-  const placed:XZ[]=[];const glow:ReturnType<typeof lamp>[]=[];let signs=0,lamps=0,props=0;
-  for(const c of candidates){
-    if(props>=(mobile?17:30)||!b.room(500))break;
-    if(placed.some(x=>distance(x,c)<5.5))continue;
-    const y=height(c.x,c.z)+.24,kind=c.seed%8;
-    if(!Number.isFinite(y))continue;
-    if(kind<3&&lamps<(mobile?7:12)){glow.push(lamp(b,c,y));lamps++}
-    else if(kind===3&&signs<(mobile?3:6)&&streetBlade(b,c,y)){signs++}
-    else if(kind===4)hydrant(b,c,y);
-    else if(kind===5)bin(b,c,y);
-    else if(kind===6&&contained(parks,c.x-c.segment.dz*c.side*1.4,c.z+c.segment.dx*c.side*1.4))bench(b,c,y);
-    else {const nx=-c.segment.dz*c.side,nz=c.segment.dx*c.side;if(!contained(road,c.x-nx*1.08,c.z-nz*1.08))continue;grate(b,c,height)}
-    placed.push(c);props++;
+  const placed:XZ[]=[];const glow:LampGlow[]=[];let signs=0,lamps=0,props=0;
+  const validPlacement=createFurniturePlacement(tile,o,height),reserve=mobile?80:144;
+  type PlacedFurniture={kind:FurnitureKind|"street-name";lod:FurnitureLOD|"label";pose:Pose;placement:FurniturePlacement;triangles:number};
+  const records:PlacedFurniture[]=[];
+  function originFor(c:Candidate,f: FurniturePlacement){
+    // Shift only toward the road by a few centimetres if needed to keep the
+    // actual pedestrian lane behind the prop clear. The strict transformed
+    // footprint check rejects any intrusion into the roadway or estate.
+    for(const forward of [0,.17,.31]){const p=furniturePose(c,forward);if(validPlacement(p,f))return p}
+    return null;
   }
+  for(const c of candidates){
+    if(props>=(mobile?17:30)||!b.room(12+reserve))break;
+    const intended=c.intended;let selected:FurnitureKind|undefined,success=false;
+    if(intended==="streetlight"&&lamps<(mobile?7:12))selected="streetlight";
+    else if(intended==="street-name"&&signs<(mobile?3:6)){
+      const spec=bladeSpec(c),pose=spec&&originFor(c,spec.placement);
+      if(spec&&pose){const point={...c,x:pose.x,z:pose.z},y=height(pose.x,pose.z)+.24;
+        if(Number.isFinite(y)&&streetBlade(b,point,y,spec,reserve)){records.push({kind:"street-name",lod:"label",pose,placement:spec.placement,triangles:spec.triangles});signs++;placed.push(pose);success=true}}
+    }else if(intended!=="streetlight"&&intended!=="street-name"&&intended!=="grate")selected=intended;
+    if(selected){
+      // A single validated pose and conservative envelope for both LODs;
+      // a close-up can add detail without shifting the same physical prop.
+      const near=furnitureRecipe(selected,"near",c.seed),medium=furnitureRecipe(selected,"medium",c.seed),f=unionPlacement(recipePlacement(near),recipePlacement(medium));
+      const pose=originFor(c,f),lods=c.distance<(mobile?21:37)?[near,medium]:[medium];
+      if(pose)for(const recipe of lods){
+        if(!b.room(recipe.triangles+reserve))continue;
+        const y=height(pose.x,pose.z)+.24,result=emitFurniture(b,recipe,pose,y,reserve);if(!result)continue;
+        records.push({kind:selected,lod:recipe.lod,pose,placement:f,triangles:result.triangles});if(result.glow){glow.push(result.glow);lamps++}
+        placed.push(pose);success=true;break;
+      }
+    }
+    if(!success){
+      // Existing flush curb drain; retain only where the entire plate lies on
+      // the mapped road away from protected/occupied surface boundaries.
+      const s=c.segment,nx=-s.dz*c.side,nz=s.dx*c.side,x=c.x-nx*1.08,z=c.z-nz*1.08;
+      if(!b.room(72+reserve))continue;
+      const f=furniturePose(c,1.08),corners=[worldPoint(f,-.32,-.155),worldPoint(f,.32,-.155),worldPoint(f,.32,.155),worldPoint(f,-.32,.155)];
+      if(!surfacePolygonFits(corners,(u,v)=>eligible("road",u,v)))continue;
+      grate(b,c,height);placed.push({x,z});success=true;
+    }
+    if(success)props++;
+  }
+  group.userData.streetFurniture={props,lamps,signs,records};
   // Restrained ladder-style crosswalks only near connected, differently
   // oriented road endpoints. These are illustrative paint, not surveyed signs.
   let crossings=0;
@@ -238,11 +283,11 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
   }
   const mesh=b.finish(m);if(mesh)group.add(mesh);
   if(glow.length){
-    const light=new THREE.InstancedMesh(new THREE.BoxGeometry(.35,.027,.14),m.streetLampGlow,glow.length);
+    const light=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),m.streetLampGlow,glow.length);
     const pool=new THREE.InstancedMesh(new THREE.PlaneGeometry(5.4,5.4),m.streetLightPool,glow.length);
     const o=new THREE.Object3D();
-    for(let i=0;i<glow.length;i++){const l=glow[i];o.position.set(l.x,l.y,l.z);o.rotation.set(0,l.angle,0);o.updateMatrix();light.setMatrixAt(i,o.matrix);
-      o.position.set(l.x,height(l.x,l.z)+.27,l.z);o.rotation.set(-Math.PI/2,0,0);o.updateMatrix();pool.setMatrixAt(i,o.matrix);}
+    for(let i=0;i<glow.length;i++){const l=glow[i];o.position.set(l.x,l.y,l.z);o.rotation.set(0,l.angle,0);o.scale.set(l.width,.006,l.length);o.updateMatrix();light.setMatrixAt(i,o.matrix);
+      o.position.set(l.x,height(l.x,l.z)+.27,l.z);o.rotation.set(-Math.PI/2,0,0);o.scale.set(1,1,1);o.updateMatrix();pool.setMatrixAt(i,o.matrix);}
     light.instanceMatrix.needsUpdate=true;pool.instanceMatrix.needsUpdate=true;light.computeBoundingSphere();pool.computeBoundingSphere();
     light.name="Illustrative street lamp glow";pool.name="Illustrative near-street lamp pools";group.add(light,pool);
   }
