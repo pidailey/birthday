@@ -1,0 +1,606 @@
+name: Manhattan parked vehicles and PBR same-pose QA (isolated)
+on:
+  push:
+    branches: ["qa/game-b04-vehicle-pbr-qa"]
+permissions:
+  contents: read
+concurrency:
+  group: game-b04-vehicle-pbr-qa-qa
+  cancel-in-progress: false
+jobs:
+  visual:
+    if: github.ref == 'refs/heads/qa/game-b04-vehicle-pbr-qa'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - name: Checkout exact reviewed candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 4f5ca0576e1555605bb3241d6c476e86879ccf91
+          persist-credentials: false
+      - name: Checkout exact published baseline separately
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: f0baf02cc56b1a53eb2cd8653a74c4b63eacd92e
+          path: qa-baseline
+          persist-credentials: false
+      - name: Verify revisions and prepare disposable identical camera instrumentation
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 4f5ca0576e1555605bb3241d6c476e86879ccf91
+          test "$(git -C qa-baseline rev-parse HEAD)" = f0baf02cc56b1a53eb2cd8653a74c4b63eacd92e
+          command -v google-chrome
+          if ! command -v chromedriver; then
+            test -x "${CHROMEWEBDRIVER:-/nonexistent}/chromedriver"
+            echo "$CHROMEWEBDRIVER" >> "$GITHUB_PATH"
+          fi
+          cmp package-lock.json qa-baseline/package-lock.json
+          npm ci
+          mkdir -p "$RUNNER_TEMP/realism-baseline" "$RUNNER_TEMP/realism-candidateVisual"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/realism-candidateVisual"
+          git -C qa-baseline archive HEAD | tar -x -C "$RUNNER_TEMP/realism-baseline"
+          for label in baseline candidateVisual; do
+            ln -s "$PWD/node_modules" "$RUNNER_TEMP/realism-$label/node_modules"
+          done
+          python - <<'PY'
+          import pathlib,os
+          # Only these disposable runner copies are instrumented. The normal
+          # authenticated entry and gate marker are not modified. The hook is
+          # private, loopback-only, only installed after real gameplay startup,
+          # bounded to the local comparison scene and actual walkability.
+          anchor='  Object.defineProperty(window,"NYC",'
+          insert='''  // Hosted QA-only camera pose fixture (never part of reviewed source).
+            if(location.hostname==="127.0.0.1")Object.defineProperty(window,"__qaVisualPose",{value:(x:number,z:number,y:number,p:number)=>{
+              if(!ready||!walking||returning||![x,z,y,p].every(Number.isFinite)||Math.hypot(x-cityStart.x,z-cityStart.z)>90||Math.abs(p)>1.35||!world.walkable(x,z))return false;
+              const height=world.height(x,z);if(height===null)return false;
+              pos={x,z};yaw=y;pitch=p;camera.position.set(x,height+MANSION_ENTRY.y,z);updateCamera(1);world.update(x,z,true);return true;
+            }});
+            if(location.hostname==="127.0.0.1")Object.defineProperty(window,"__qaFacadeMetrics",{value:()=>{
+              const groups:unknown[]=[];
+              world.root.traverse(group=>{
+                if(group.name!=="High detail original recessed facades")return;
+                const d=group.userData;
+                let triangles=0,draws=0;
+                group.traverse(child=>{const m=child as THREE.Mesh;if(!m.isMesh)return;draws++;triangles+=(m.geometry.index?.count??m.geometry.attributes.position.count)/3;});
+                const pbr=group.children.flatMap(child=>{
+                  const mesh=child as THREE.Mesh,mat=mesh.material as THREE.MeshStandardMaterial;
+                  const key=mesh.name.endsWith("closeAshlar")?"closeAshlar":mesh.name.endsWith("closeConcrete")?"closeConcrete":null;
+                  if(!key||!mat)return [];
+                  const asset=key==="closeAshlar"?"sandstone_blocks_04":"concrete_wall_008",maps=[mat.map,mat.normalMap,mat.roughnessMap];
+                  const ready=mat.userData.cc0Source===asset;
+                  const correct=ready&&maps.every(t=>t&&(t.image as HTMLImageElement)?.width===512&&(t.image as HTMLImageElement)?.height===512)&&maps[0]?.colorSpace===THREE.SRGBColorSpace&&maps[1]?.colorSpace===THREE.NoColorSpace&&maps[2]?.colorSpace===THREE.NoColorSpace&&mat.bumpMap===null&&mat.roughness===1&&mat.metalness===0;
+                  return [{key,ready,correct}];
+                });
+                groups.push({triangles,draws,qualified:d.sidecarQualifiedEdges??0,reliefBoxes:d.reliefBoxes??0,families:d.architectureFamilies??[],pbr});
+              });return {mobile,groups};
+            }});
+            if(location.hostname==="127.0.0.1")Object.defineProperty(window,"__qaFurnitureMetrics",{value:()=>{
+              const groups:unknown[]=[];
+              world.root.traverse(group=>{
+                if(group.name!=="Illustrative street detail")return;
+                let draws=0,triangles=0,baseTriangles=0,auxTriangles=0,glowCount=0,poolCount=0;
+                group.traverse(child=>{
+                  const mesh=child as THREE.Mesh;
+                  if(!mesh.isMesh)return;
+                  draws++;const geom=mesh.geometry,inst=mesh as THREE.InstancedMesh;
+                  const n=(geom.index?.count??geom.attributes.position.count)/3*(inst.isInstancedMesh?inst.count:1);
+                  triangles+=n;
+                  if(mesh.name==="Illustrative street lamp glow"){glowCount=inst.count;auxTriangles+=n;}
+                  else if(mesh.name==="Illustrative near-street lamp pools"){poolCount=inst.count;auxTriangles+=n;}
+                  else baseTriangles+=n;
+                });
+                const f=group.userData.streetFurniture;
+                const origin=group.getWorldPosition(new THREE.Vector3());
+                // Conservative actual rendered-record bounding rectangle check
+                // for the fictional estate gate apron. No collision writes.
+                const gateClear=!f||f.records.every((record:{pose:{x:number;z:number;dx:number;dz:number};placement:{ground:{x1:number;x2:number;z1:number;z2:number};envelope:{x1:number;x2:number;z1:number;z2:number}}})=>{
+                  return [record.placement.ground,record.placement.envelope].every(r=>{
+                    const q=record.pose,pts=[[r.x1,r.z1],[r.x2,r.z1],[r.x2,r.z2],[r.x1,r.z2]].map(([u,v])=>cityToEstate(origin.x+q.x+q.dx*u-q.dz*v,origin.z+q.z+q.dz*u+q.dx*v));
+                    return Math.max(...pts.map(p=>p.x))<15.7||Math.min(...pts.map(p=>p.x))>20.3||Math.max(...pts.map(p=>p.z))<27.8||Math.min(...pts.map(p=>p.z))>34.5;
+                  });
+                });
+                groups.push({draws,triangles,baseTriangles,auxTriangles,glowCount,poolCount,props:f?.props??null,lamps:f?.lamps??null,signs:f?.signs??null,records:f?.records?.map((r:{kind:string;lod:string})=>({kind:r.kind,lod:r.lod}))??[],gateClear});
+              });return {mobile,groups};
+            }});
+          '''
+          vehicle_insert='''  // Candidate-only diagnostics, no scene/credential writes.
+            let qaVehicleTrace:Array<{x:number;z:number;legal:boolean}>|null=null;
+            qaCaptureVehicleFrame=()=>{if(qaVehicleTrace&&qaVehicleTrace.length<256)qaVehicleTrace.push({x:pos.x,z:pos.z,legal:world.walkable(pos.x,pos.z)})};
+            if(location.hostname==="127.0.0.1")Object.defineProperty(window,"__qaBeginVehicleTrace",{value:()=>{qaVehicleTrace=[];return true}});
+            if(location.hostname==="127.0.0.1")Object.defineProperty(window,"__qaReadVehicleTrace",{value:()=>{const a=qaVehicleTrace??[];qaVehicleTrace=null;return a}});
+            let qaAdmission:{occupiedAdmission:boolean;removedTogether:boolean}|null=null;
+            if(location.hostname==="127.0.0.1")Object.defineProperty(window,"__qaPlayerVehicleLegal",{value:()=>world.walkable(pos.x,pos.z)});
+            if(location.hostname==="127.0.0.1")Object.defineProperty(window,"__qaVehicleEvidence",{value:()=>{
+              if(!ready||!walking||returning)return null;
+              const fleet=(world as unknown as {vehicles:{mounted:Array<NonNullable<ReturnType<typeof chooseVehicle>>&{lod:string}>}}).vehicles;
+              const van=fleet.mounted.find(v=>Math.hypot(v.box.x-3834.8387266,v.box.z-2287.6639001)<.001);
+              const entry=world.entries.get("7,4");if(!van||!entry)return null;
+              const road=entry.mesh.getObjectByName("Recorded streets") as THREE.Mesh;if(!road?.isMesh)return null;
+              const ray=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(0,-1,0));
+              road.updateWorldMatrix(true,false);
+              const wheelErrors=wheelAnchors(spec(van.pose.kind)).map(a=>{
+                const p=new THREE.Vector3(a.x,0,a.z).applyMatrix4(van.matrix);
+                ray.ray.origin.set(p.x,p.y+10,p.z);const hit=ray.intersectObject(road,false)[0];return hit?hit.point.y-p.y:1e6;
+              });
+              const path=[{x:3835.4504113,z:2284.3397097},{x:3837.2305251,z:2284.6672687},{x:3836.0071556,z:2291.3156495},{x:3834.2270418,z:2290.9880905}];
+              const allowed=(x:number,z:number)=>world.walkable(x,z),sweep=(a:{x:number;z:number},b:{x:number;z:number})=>world.vehicleSweep(a,b);
+              const from=path[0],end=path[3],direct=moveWithVehicleCollision(from,end.x-from.x,end.z-from.z,allowed,sweep);
+              const bypassSweeps=path.slice(1).map((b,i)=>sweep(path[i],b));
+              const bypassWalkable=path.slice(1).map((b,i)=>Array.from({length:101},(_,j)=>j/100).every(t=>allowed(path[i].x+(b.x-path[i].x)*t,path[i].z+(b.z-path[i].z)*t)));
+              let bypassEnd=from;
+              for(const b of path.slice(1))bypassEnd=moveWithVehicleCollision(bypassEnd,b.x-bypassEnd.x,b.z-bypassEnd.z,allowed,sweep);
+              if(!qaAdmission){
+                // Independent unrendered fleet using this real resident tile; never modify production mounted entries.
+                const parent=new THREE.Group(),probe=new VehicleFleet(parent,mobile),one=new Map([["7,4",entry]]);
+                try{
+                  probe.sync(one,van.box,true,true);const occupied=probe.stats().vehicles===0&&probe.walkable(van.box);
+                  probe.sync(one,from,true,true);const admitted=probe.stats().vehicles===1&&probe.stats().vehicleDraws>0&&!probe.walkable(van.box);
+                  probe.sync(new Map(),from,true,false);const removed=probe.stats().vehicles===0&&probe.stats().vehicleDraws===0&&probe.walkable(van.box);
+                  qaAdmission={occupiedAdmission:occupied&&admitted,removedTogether:removed};
+                }finally{probe.dispose();}
+              }
+              const gatePoints=[estateToCity(18,27.8),estateToCity(18,34.5)];
+              return {van:{kind:van.pose.kind,box:van.box,lod:van.lod,matrix:van.matrix.toArray(),wheelErrors},stats:world.status(),centerWalkable:allowed(van.box.x,van.box.z),directSweep:sweep(from,end),directReached:Math.hypot(direct.x-end.x,direct.z-end.z)<.25,bypassSweeps,bypassWalkable,bypassEnd,path,gateClear:sweep(gatePoints[0],gatePoints[1]),...qaAdmission};
+            }});
+          '''
+          for label in ("baseline","candidateVisual"):
+              path=pathlib.Path(os.environ["RUNNER_TEMP"])/("realism-"+label)/"src/nyc/main.ts"
+              source=path.read_text()
+              assert source.count(anchor)==1
+              assert source.count("let last=performance.now(),nextHUD=0")==1
+              assert source.count("world.update(pos.x,pos.z);world.animate(now/1000)")==1
+              source=source.replace("let last=performance.now(),nextHUD=0","let qaBenchLoading=false;\nlet last=performance.now(),nextHUD=0",1)
+              source=source.replace("world.update(pos.x,pos.z);world.animate(now/1000)","if(!qaBenchLoading)world.update(pos.x,pos.z);world.animate(now/1000)",1)
+              if label=="candidateVisual":
+                  line='pos=moveWithVehicleCollision(pos,'
+                  assert source.count(line)==1
+                  trace_anchor='if(!returning&&cityGateReturn(before,pos))'
+                  assert source.count(trace_anchor)==1
+                  source=source.replace(trace_anchor,'qaCaptureVehicleFrame();'+trace_anchor,1)
+                  source=source.replace('function frame(now:number){','let qaCaptureVehicleFrame=()=>{};\nfunction frame(now:number){',1)
+                  source='import {VehicleFleet,chooseVehicle} from "./streetscape-vehicles/fleet.ts";\nimport {wheelAnchors,spec} from "./streetscape-vehicles/recipes.ts";\n'+source
+              path.write_text(source.replace(anchor,insert+(vehicle_insert if label=="candidateVisual" else "")+anchor,1))
+          PY
+          for label in baseline candidateVisual; do
+            (cd "$RUNNER_TEMP/realism-$label" && npm run build -- --base=./)
+          done
+      - name: Genuine gate and bounded local-only matched visual matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/nyc-qa-artifacts"
+          chromedriver --version
+          timeout --kill-after=5s 780s python -u - <<'PY'
+          import base64, hashlib, json, math, os, pathlib, re, secrets, shutil, subprocess, time, urllib.error, urllib.request
+          from contextlib import ExitStack
+          root=pathlib.Path.cwd()
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"nyc-qa-artifacts"
+          result={"candidate":"4f5ca0576e1555605bb3241d6c476e86879ccf91","baselineCommit":"f0baf02cc56b1a53eb2cd8653a74c4b63eacd92e","route":{},"note":"Public synthetic QA; draw submissions are not GPU-completed FPS."}
+          def save():
+              (out/"qa-result.json").write_text(json.dumps(result,indent=2)+"\n")
+          class QAHTTPError(RuntimeError):
+              def __init__(self,status,code,network):
+                  super().__init__("WebDriver HTTP failure")
+                  self.status=status;self.code=code;self.network=network
+          def record_error(target,e):
+              target["errorType"]=type(e).__name__
+              if isinstance(e,QAHTTPError):
+                  target["httpStatus"]=e.status;target["webdriverCode"]=e.code;target["networkCode"]=e.network
+          def request(method,path,body=None,deadline=20):
+              payload=None if body is None else json.dumps(body).encode()
+              req=urllib.request.Request("http://127.0.0.1:9515"+path,data=payload,method=method,headers={"Content-Type":"application/json"})
+              try:
+                  with urllib.request.urlopen(req,timeout=deadline) as r:
+                      value=json.load(r).get("value")
+              except urllib.error.HTTPError as exc:
+                  code=None;network=None
+                  try:
+                      details=json.loads(exc.read(8192)).get("value",{})
+                      raw_code=details.get("error","")
+                      if isinstance(raw_code,str) and re.fullmatch(r"[a-z ]{1,48}",raw_code):code=raw_code
+                      raw_message=details.get("message","")
+                      match=re.search(r"net::ERR_[A-Z0-9_]{1,60}",raw_message) if isinstance(raw_message,str) else None
+                      if match:network=match.group(0)
+                  except Exception:pass
+                  raise QAHTTPError(exc.code,code,network) from None
+              if isinstance(value,dict) and value.get("error"):
+                  raise RuntimeError("WebDriver error")
+              return value
+          def wait_http(url,seconds=12):
+              end=time.monotonic()+seconds
+              while time.monotonic()<end:
+                  try:
+                      with urllib.request.urlopen(url,timeout=2) as r:
+                          if r.status==200:return
+                  except Exception:pass
+                  time.sleep(.3)
+              raise TimeoutError("local service unavailable")
+          def wait_value(eval_,expr,seconds):
+              end=time.monotonic()+seconds
+              while time.monotonic()<end:
+                  try:
+                      if eval_(expr):return
+                  except QAHTTPError:pass
+                  time.sleep(.35)
+              raise TimeoutError("render phase exceeded bounded wait")
+          def sanitized(s):
+              keys=("loaded","pending","total","facadeCells","detailTiles","closePBR","realism","quality","reduced","backend","drawSerial","drawCalls","triangles","mansionPreview","sky","skyPhoto","skyEnvironment","position","sidecarReady","sidecarTiles","sidecarPending","sidecarFailed","sidecarRecipeEdges","sidecarQualifiedEdges","sidecarFallbacks","sidecarPackBytes","weather","skyHDR","postEffects")
+              return {k:s[k] for k in keys if k in s}
+          def write_png(value,name):
+              b=base64.b64decode(value,validate=True)
+              if len(b)>5_000_000 or not b.startswith(b"\x89PNG\r\n\x1a\n"):raise RuntimeError("invalid screenshot")
+              (out/name).write_bytes(b)
+          def start(stack,args):
+              p=subprocess.Popen(args,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+              def stop():
+                  p.terminate()
+                  try:p.wait(timeout=4)
+                  except subprocess.TimeoutExpired:p.kill();p.wait()
+              stack.callback(stop)
+          # Copy exact reviewed (QA-only camera instrumented) built versions to
+          # disposable localhost sites. Replace PIN verifier in those copies only.
+          test_pin=f"{secrets.randbelow(1_000_000):06d}"
+          def prepare_site(source,label):
+              site=pathlib.Path(os.environ["RUNNER_TEMP"])/("realism-"+label+"-site")
+              assert not site.exists()
+              shutil.copytree(source/"dist",site/"birthday")
+              match=re.findall(r"const PIN_HASH\s*=\s*['\"]([a-f0-9]{64})['\"]",(source/"src/setup.ts").read_text())
+              assert len(match)==1
+              old=match[0].encode();replacement=hashlib.sha256(test_pin.encode()).hexdigest().encode()
+              assert old!=replacement
+              count=0
+              for js in (site/"birthday/assets").glob("*.js"):
+                  data=js.read_bytes()
+                  if old in data:
+                      assert data.count(old)==1;js.write_bytes(data.replace(old,replacement,1));count+=1
+              assert count==1
+              return site
+          game="http://127.0.0.1:8765/birthday/"
+          city=game+"nyc.html?from=estate"
+          fixture_script=r'''if(location.origin==='http://127.0.0.1:8765'){
+            try{if(!sessionStorage.getItem('__nyc_route_qa_seeded')){sessionStorage.setItem('__nyc_route_qa_seeded','1');
+              localStorage.setItem('birthday-save1',JSON.stringify({v:1,avConfigured:true,st:{a:{k:'stereo'},d:{k:'sdr'}},room:{version:5,x:18,z:27.30,floor:0,yaw:Math.PI,wing:false}}));
+              localStorage.setItem('birthday-gfx5',JSON.stringify({scaleVersion:1,q:'low',res:'0.75',an:'2',reflections:'off',md:0,fps:'0',meter:0,drs:1}));
+              sessionStorage.setItem('manhattan-weather-profile-v1',JSON.stringify({condition:'clear',time:'day'}));}
+            }catch{}}
+            if(location.origin==='http://127.0.0.1:8765'&&location.pathname==='/birthday/'&&new URLSearchParams(location.search).get('from')==='nyc'){
+              try{window.qaReturnEntry={pathname:location.pathname,query:location.search,marker:sessionStorage.getItem('birthday-nyc-gate-entry-v1')==='entered'}}catch{window.qaReturnEntry={pathname:location.pathname,marker:null}}}
+            if(location.hostname==='127.0.0.1'){window.qaErrors=0;window.qaShaderErrors=0;const originalError=console.error.bind(console);console.error=(...args)=>{if(args.some(v=>typeof v==='string'&&/shader|program.{0,20}(invalid|link|valid)|webgl.*error/i.test(v)))window.qaShaderErrors++;originalError(...args)};window.qaEntryComplete=false;window.qaInput={down:0,up:0,lastCode:null};window.qaFrames={count:0,fast:0,lastMs:null,maxMs:0};
+              window.addEventListener('keydown',e=>{if(['KeyW','KeyS','ShiftLeft','ShiftRight'].includes(e.code)){window.qaInput.down++;window.qaInput.lastCode=e.code}},true);
+              window.addEventListener('keyup',e=>{if(['KeyW','KeyS','ShiftLeft','ShiftRight'].includes(e.code))window.qaInput.up++},true);
+              let prev=0;function qaFrame(t){if(prev){let dt=t-prev;window.qaFrames.count++;window.qaFrames.fast+=Number(dt<250);window.qaFrames.lastMs=Math.round(dt);window.qaFrames.maxMs=Math.max(window.qaFrames.maxMs,Math.round(dt))}prev=t;requestAnimationFrame(qaFrame)}requestAnimationFrame(qaFrame);
+              window.addEventListener('error',()=>window.qaErrors++);window.addEventListener('unhandledrejection',()=>window.qaErrors++);
+              window.addEventListener('mansion:entry-complete',()=>window.qaEntryComplete=true);}
+          '''
+          def session_api(stack,gpu=False,sign=False,mobile=False):
+              args=["--headless=new","--no-sandbox","--disable-dev-shm-usage","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-background-networking","--disable-sync","--no-first-run","--disable-default-apps","--window-size=512,320","--no-proxy-server","--host-resolver-rules=MAP * ^NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1"]
+              args+=["--enable-unsafe-webgpu"] if gpu else ["--disable-webgpu"]
+              caps={"browserName":"chrome","pageLoadStrategy":"eager","goog:chromeOptions":{"binary":shutil.which("google-chrome"),"args":args}}
+              session=request("POST","/session",{"capabilities":{"alwaysMatch":caps}})
+              sid=session["sessionId"];base="/session/"+sid
+              def call(method,path,body=None,deadline=60):return request(method,base+path,body,deadline)
+              def close():
+                  try:call("DELETE","",deadline=4)
+                  except Exception:pass
+              stack.callback(close)
+              call("POST","/timeouts",{"pageLoad":30000,"script":15000,"implicit":0})
+              def eval_(expr):return call("POST","/execute/sync",{"script":"return ("+expr+")","args":[]},deadline=60)
+              def action(expr):return call("POST","/execute/sync",{"script":expr,"args":[]},deadline=60)
+              def cdp(cmd,params):return call("POST","/goog/cdp/execute",{"cmd":cmd,"params":params},deadline=60)
+              seed=fixture_script.replace("http://127.0.0.1:8765",game.split("/birthday/")[0])
+              if sign:
+                  # Actual valid saved camera facing the real sign; not teleporting after launch.
+                  seed=seed.replace("x:18,z:27.30,floor:0,yaw:Math.PI","x:19.8,z:26.2,floor:0,yaw:-2.504")
+              cdp("Page.addScriptToEvaluateOnNewDocument",{"source":seed})
+              cdp("Network.enable",{});cdp("Network.setCacheDisabled",{"cacheDisabled":True})
+              cdp("Emulation.setDeviceMetricsOverride",{"width":390 if mobile else 512,"height":320,"deviceScaleFactor":1,"mobile":mobile})
+              if mobile:cdp("Emulation.setTouchEmulationEnabled",{"enabled":True,"maxTouchPoints":5})
+              return call,eval_,action,cdp
+          def navigate(call,url):
+              call("POST","/url",{"url":url},deadline=35)
+          def current(eval_):
+              return eval_("location.pathname")
+          def wait_gate(eval_):
+              wait_value(eval_,"location.pathname==='/birthday/' && document.querySelector('#party-gate') && !document.querySelector('#party-gate').hidden",25)
+          def type_input(call,selector,value):
+              e=call("POST","/element",{"using":"css selector","value":selector})
+              eid=e["element-6066-11e4-a52e-4f735466cecf"]
+              call("POST","/element/"+eid+"/value",{"text":value,"value":list(value)})
+          def room_pose(eval_):
+              return eval_("(()=>{const p=Room.camera.position,d=Room.graphicsDiagnostics();return {x:p.x,y:p.y,z:p.z,yaw:Room.camera.rotation.y,floor:Room.rooms.floor(),backend:d.backend,drawSerial:d.drawSerial,fps:d.fps??null,activity:Room.partyPose().activity,focus:document.activeElement?.tagName??null,input:window.qaInput,frames:window.qaFrames}})()")
+          def wait_room(eval_):
+              wait_value(eval_,"window.qaEntryComplete===true && !!window.Room && Room.graphicsDiagnostics().drawSerial>0",110)
+          def key_walk(call,key,ms=1500,shift=False):
+              steps=([{"type":"keyDown","value":"\ue008"}] if shift else [])+[{"type":"keyDown","value":key},{"type":"pause","duration":ms},{"type":"keyUp","value":key}]+([{"type":"keyUp","value":"\ue008"}] if shift else [])
+              try:call("POST","/actions",{"actions":[{"type":"key","id":"walk","actions":steps}]},deadline=20)
+              finally:
+                  try:call("DELETE","/actions",deadline=5)
+                  except Exception:pass
+          def city_ready(eval_):
+              wait_value(eval_,"location.pathname==='/birthday/nyc.html' && location.search==='?from=estate' && window.NYC?.stats().drawSerial>0  && document.body.dataset.cityReady==='true' && document.body.dataset.cityWalking==='true'",90)
+          def sign_forward(target,call,eval_,action,cdp,mobile=False):
+              navigate(call,game);wait_gate(eval_)
+              assert not eval_("!!localStorage.getItem('birthday-party')") and not eval_("!!sessionStorage.getItem('birthday-nyc-gate-entry-v1')")
+              type_input(call,"#party-user","qa_guest");type_input(call,"#party-pin",test_pin);wait_room(eval_)
+              target["mansionBefore"]=room_pose(eval_);target["phase"]="actual_sign_visible";save()
+              assert eval_("JSON.parse(localStorage.getItem('birthday-party')).verified===true")
+              assert not eval_("!!sessionStorage.getItem('birthday-nyc-gate-entry-v1')")
+              geometry=eval_("(()=>{const o=Room.scene.getObjectByName('Charles Street gate sign');if(!o)return null;const p=o.getWorldPosition(o.position.clone()),distance=Room.camera.position.distanceTo(p),v=p.clone().project(Room.camera),b=document.querySelector('#stage').getBoundingClientRect();return {distance,ndcX:v.x,ndcY:v.y,x:b.left+(v.x+1)*b.width/2,y:b.top+(1-v.y)*b.height/2,centerX:b.left+b.width/2,centerY:b.top+b.height/2}})()")
+              target["signGeometry"]=geometry;save()
+              assert geometry and geometry["distance"]<=3.4 and abs(geometry["ndcX"])<.4 and abs(geometry["ndcY"])<.4
+              # Desktop pointer lock takes one genuine click; the next clicks the
+              # center ray. If pointer lock is unavailable the normal tap path uses
+              # the projected sign coordinates. No game callback is invoked directly.
+              target["phase"]="actual_sign_click";target["clicks"]=[];save()
+              for i in range(3):
+                  if current(eval_)=="/birthday/nyc.html":break
+                  locked=eval_("document.pointerLockElement===document.querySelector('#stage')")
+                  x,y=(geometry["centerX"],geometry["centerY"]) if locked else (geometry["x"],geometry["y"])
+                  if mobile and i==0:
+                      cdp("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[{"x":x,"y":y}]})
+                      cdp("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
+                  else:
+                      cdp("Input.dispatchMouseEvent",{"type":"mousePressed","x":x,"y":y,"button":"left","clickCount":1})
+                      cdp("Input.dispatchMouseEvent",{"type":"mouseReleased","x":x,"y":y,"button":"left","clickCount":1})
+                  target["clicks"].append({"attempt":i+1,"pointerLockedBefore":bool(locked)});save()
+                  try:wait_value(eval_,"location.pathname==='/birthday/nyc.html'",8);break
+                  except TimeoutError:pass
+              assert current(eval_)=="/birthday/nyc.html"
+              city_ready(eval_)
+              assert eval_("sessionStorage.getItem('birthday-nyc-gate-entry-v1')==='entered'")
+              target["phase"]="city_first_draw";target["forward"]={"mode":"actual_in_world_sign","pathname":current(eval_),"realGateMarker":True,"city":sanitized(eval_("NYC.stats()"))};save()
+
+          # Diagnostic camera hook exists only in disposable local builds; it is
+          # invoked after the exact genuine PIN/sign transition and valid city marker.
+          # All comparison poses are checked by actual walkability and terrain height.
+          THETA=math.atan2(24,112)
+          def city_xyz(x,z):
+              c,s=math.cos(THETA),math.sin(THETA)
+              return 3778+(x-18)*c+(z-5)*s,2241-(x-18)*s+(z-5)*c
+          def wrap(a):return math.atan2(math.sin(a),math.cos(a))
+          def aim_yaw(x,z,tx,tz):
+              a,b=city_xyz(x,z);c,d=city_xyz(tx,tz)
+              return math.atan2(a-c,b-d)
+          def current_pose(eval_):
+              st=eval_("NYC.stats()")
+              return {"position":st["position"],"heading":st["heading"],"quality":st["quality"],"weather":st["weather"],"backend":st["backend"],"drawSerial":st["drawSerial"],"triangles":st["triangles"],"drawCalls":st["drawCalls"],"loaded":st["loaded"],"realism":st["realism"],"sidecarReady":st.get("sidecarReady"),"sky":st.get("sky"),"skyEnvironment":st.get("skyEnvironment"),"postEffects":st.get("postEffects")}
+          def actual_pointer_probe(target,eval_,cdp):
+              before=current_pose(eval_)["heading"]
+              hit=eval_("document.elementFromPoint(256,160)===document.querySelector('#city-canvas')")
+              target["realPointerLook"]={"canvasHit":bool(hit),"before":before};save()
+              if not hit:return
+              for type_,x,y,buttons in (("mousePressed",256,160,1),("mouseMoved",292,142,1),("mouseReleased",292,142,0)):
+                  cdp("Input.dispatchMouseEvent",{"type":type_,"x":x,"y":y,"pointerType":"pen","button":"left" if type_!="mouseMoved" else "none","buttons":buttons,"clickCount":1})
+              after=current_pose(eval_)["heading"];target["realPointerLook"]["after"]=after
+              target["realPointerLook"]["actualHeadingChanged"]=abs(wrap(after["yaw"]-before["yaw"]))>.02 or abs(after["pitch"]-before["pitch"])>.02;save()
+          def set_quality(target,eval_,action):
+              for _ in range(3):
+                  if eval_("NYC.stats().quality")=="Detail":break
+                  action("document.querySelector('#quality-toggle').click()")
+              wait_value(eval_,"NYC.stats().quality==='Detail' && NYC.stats().realism && NYC.stats().drawSerial>=3 && NYC.stats().detailTiles>0",100)
+              try:wait_value(eval_,"NYC.stats().sidecarPending===0 && NYC.stats().sidecarReady>0 && NYC.stats().closePBR===2",60)
+              except TimeoutError:target["verifiedDetailResourcesIncomplete"]=True;save()
+              target["detailReady"]=current_pose(eval_);save()
+          def set_weather(eval_,action,condition,time_,cloud=None):
+              expr="NYC.stats().weather.condition==="+json.dumps(condition)+" && NYC.stats().weather.time==="+json.dumps(time_)
+              expr+=" && "+("NYC.stats().weather.cloudCover==="+str(cloud) if cloud is not None else "NYC.stats().weather.cloudCover===undefined && NYC.stats().weather.hour===undefined && !NYC.stats().weather.afterRain && !NYC.stats().weather.cycleMinutes")
+              for _ in range(14):
+                  if eval_(expr):return
+                  action("document.querySelector('#weather-toggle').click()")
+              raise RuntimeError("weather preset not found")
+          def shot(target,label,eval_,call,action,x,z,tx,tz,pitch,weather=("clear","day",None),optional=False,quality="Detail",far=False):
+              target["phase"]="capture "+label;save()
+              set_weather(eval_,action,*weather)
+              xx,zz=city_xyz(x,z);yaw=aim_yaw(x,z,tx,tz)
+              args=json.dumps([xx,zz,yaw,pitch])
+              if far:
+                  call("POST","/timeouts",{"pageLoad":30000,"script":60000,"implicit":0})
+                  good=call("POST","/execute/async",{"script":"const done=arguments[0];Promise.resolve(window.__qaBenchPose(..."+args+")).then(done,()=>done(false))","args":[]},deadline=70)
+              else:good=eval_("typeof window.__qaVisualPose==='function' && window.__qaVisualPose(..."+args+")")
+              if not good:
+                  target["shots"][label]={"unavailable":"actual city walkable/height validation rejected diagnostic pose"};save()
+                  if optional:return
+                  raise RuntimeError("diagnostic pose is not walkable")
+              pose=current_pose(eval_);stamp=pose["drawSerial"]
+              if weather[0]=="rain" or weather[1]=="night" or label.startswith("performance") or far:time.sleep(5.0) # settle authored 2.8s climate transition without altering the clock
+              wait_value(eval_,"NYC.stats().drawSerial>"+str(stamp+1)+" && NYC.stats().quality==="+json.dumps(quality)+" && NYC.stats().realism==="+("true" if quality=="Detail" else "false"),80)
+              pose=current_pose(eval_)
+              assert eval_("window.qaErrors===0 && window.qaShaderErrors===0")
+              assert pose["backend"]=="webgl2" and pose["quality"]==quality and pose["realism"]==(quality=="Detail") and math.hypot(pose["position"]["x"]-xx,pose["position"]["z"]-zz)<1e-5
+              assert abs(wrap(pose["heading"]["yaw"]-yaw))<1e-6 and abs(pose["heading"]["pitch"]-pitch)<1e-6
+              assert (pose["weather"]["condition"],pose["weather"]["time"])==weather[:2]
+              # One actual rendered frame, no fake timestamp/frame or GPU throughput assertion.
+              pose["diagnosticCamera"]=True;pose["requestedEstate"]={"x":x,"z":z,"targetX":tx,"targetZ":tz,"pitch":pitch}
+              pose["furniture"]=eval_("window.__qaFurnitureMetrics()")
+              pose["facades"]=eval_("window.__qaFacadeMetrics()")
+              assert all(0<=g["triangles"]<=(17000 if pose["facades"]["mobile"] else 52000) and g["draws"]<=11 and g["reliefBoxes"]*10<=3600 for g in pose["facades"]["groups"])
+              if quality=="Performance":assert not pose["facades"]["groups"]
+              is_candidate=target["label"] in ("candidateVisual","mobileCandidate")
+              required="closeAshlar" if label in ("ashlar-day","ashlar-mobile") else "closeConcrete" if label=="concrete-day" else None
+              if is_candidate and required:
+                  expr="window.__qaFacadeMetrics().groups.some(g=>g.pbr.some(m=>m.key==="+json.dumps(required)+"&&m.ready&&m.correct))"
+                  wait_value(eval_,expr,25)
+                  stamp=eval_("NYC.stats().drawSerial")
+                  wait_value(eval_,"NYC.stats().drawSerial>"+str(stamp),60)
+                  pose=current_pose(eval_)|{k:v for k,v in pose.items() if k not in ("drawSerial","triangles","drawCalls")}
+                  pose["facades"]=eval_("window.__qaFacadeMetrics()")
+                  assert any(m["key"]==required and m["ready"] and m["correct"] for g in pose["facades"]["groups"] for m in g["pbr"])
+              if is_candidate and label.startswith("vehicle"):pose["vehicle"]=validate_vehicle_snapshot(target,eval_,label,pose["facades"]["mobile"])
+              if label in ("ashlar-day","concrete-day","ashlar-mobile"):
+                  assert pose["facades"]["groups"] and sum(g["qualified"] for g in pose["facades"]["groups"])>0
+              assert (bool(pose["furniture"]["groups"]) if quality=="Detail" else not pose["furniture"]["groups"])
+              for g in pose["furniture"]["groups"]:
+                  assert g["draws"]<=3 and g["baseTriangles"]<=(5200 if pose["furniture"]["mobile"] else 10500)
+                  assert g["glowCount"]==g["poolCount"] and g["glowCount"]<=(7 if pose["furniture"]["mobile"] else 12)
+                  assert g["auxTriangles"]==14*g["glowCount"] and g["triangles"]==g["baseTriangles"]+g["auxTriangles"]
+                  if g["props"] is not None:assert g["props"]<=(17 if pose["furniture"]["mobile"] else 30) and g["lamps"]<=(7 if pose["furniture"]["mobile"] else 12) and g["gateClear"] and g["lamps"]==g["glowCount"]
+              target["shots"][label]=pose;save()
+              write_png(call("GET","/screenshot",deadline=45),target["label"]+"-"+label+".png")
+              target["shots"][label]["imageCaptured"]=True;save()
+          VAN_X,VAN_Z=3834.8387266,2287.6639001
+          def validate_vehicle_snapshot(target,eval_,label,mobile):
+              wait_value(eval_,"typeof window.__qaVehicleEvidence==='function' && !!window.__qaVehicleEvidence()?.van",40)
+              v=eval_("window.__qaVehicleEvidence()")
+              assert v["van"]["kind"]=="van" and math.hypot(v["van"]["box"]["x"]-VAN_X,v["van"]["box"]["z"]-VAN_Z)<.001
+              assert v["van"]["wheelErrors"] and len(v["van"]["wheelErrors"])==4 and max(abs(x) for x in v["van"]["wheelErrors"])<=.025
+              assert v["stats"]["vehicleDraws"]<=6 and v["stats"]["vehicles"]<=(9 if mobile else 16)
+              assert v["stats"]["vehicleNear"]<=(2 if mobile else 4) and v["stats"]["vehicleTriangles"]<=(8624 if mobile else 15552)
+              assert not v["centerWalkable"] and not v["directSweep"] and all(v["bypassSweeps"]) and all(v["bypassWalkable"])
+              assert math.hypot(v["bypassEnd"]["x"]-v["path"][-1]["x"],v["bypassEnd"]["z"]-v["path"][-1]["z"])<.001 and not v["directReached"]
+              assert v["occupiedAdmission"] and v["removedTogether"] and v["gateClear"]
+              if label in ("performance","vehicle-performance"):assert v["stats"]["vehicleNear"]==0 and v["van"]["lod"]=="mid"
+              target.setdefault("vehicleEvidence",{})[label]=v;save();return v
+          def vehicle_validation(target,eval_,call,action):
+              before=validate_vehicle_snapshot(target,eval_,"detail",False)
+              # Actual physical keyboard input from one known legal pose, heading toward
+              # the parked vehicle. A stalled software loop does not prove walking.
+              start=before["path"][0];end=before["path"][-1];yaw=math.atan2(start["x"]-end["x"],start["z"]-end["z"])
+              assert eval_("window.__qaVisualPose(..."+json.dumps([start["x"],start["z"],yaw,0])+")")
+              eval_("window.__qaBeginVehicleTrace()");samples=[];target["actualCollisionInput"]={"start":start,"aim":end,"samples":samples};save()
+              for _ in range(3):
+                  key_walk(call,"w",1600,False)
+                  p=eval_("NYC.stats().position")
+                  frame=eval_("window.qaFrames")
+                  legal=eval_("window.__qaPlayerVehicleLegal()")
+                  samples.append({"position":p,"frame":frame,"legal":bool(legal)});save()
+                  assert legal
+                  # Direct crossing must not have been completed through the OBB.
+                  assert math.hypot(p["x"]-end["x"],p["z"]-end["z"])>0.25
+              dx=math.hypot(samples[-1]["position"]["x"]-start["x"],samples[-1]["position"]["z"]-start["z"])
+              trace=eval_("window.__qaReadVehicleTrace()")
+              assert isinstance(trace,list) and len(trace)<=256 and all(t["legal"] for t in trace)
+              target["actualCollisionInput"]["actualFrameSamples"]=len(trace)
+              target["actualCollisionInput"]["allSampledPositionsLegal"]=all(t["legal"] for t in trace)
+              target["actualCollisionInput"]["displacementM"]=dx
+              target["actualCollisionInput"]["movementObserved"]=dx>.05
+              target["actualCollisionInput"]["note"]="Real input and actual position samples; deterministic live collision query separately proves direct block and bypass. No physical traversal claim unless observed."
+              # Independent real input bypass attempt, started at the authorized legal
+              # first path point. Heading-only fixture changes use the current position.
+              # No automatic traversal or synthetic success if actual movement stalls.
+              bypass={"start":start,"legs":[],"complete":False};target["actualBypassInput"]=bypass;save()
+              current=start
+              assert eval_("window.__qaVisualPose(..."+json.dumps([start["x"],start["z"],yaw,0])+")")
+              for b in before["path"][1:]:
+                  leg={"goal":b,"poses":[]};bypass["legs"].append(leg);save()
+                  for i in range(4):
+                      remaining=math.hypot(current["x"]-b["x"],current["z"]-b["z"])
+                      if remaining<=.35:break
+                      heading=math.atan2(current["x"]-b["x"],current["z"]-b["z"])
+                      assert eval_("window.__qaVisualPose(..."+json.dumps([current["x"],current["z"],heading,0])+")")
+                      eval_("window.__qaBeginVehicleTrace()")
+                      key_walk(call,"w",max(120,min(900,int(remaining/2.5*1000))),False)
+                      after=eval_("NYC.stats().position");trace=eval_("window.__qaReadVehicleTrace()")
+                      assert all(t["legal"] for t in trace) and eval_("window.__qaPlayerVehicleLegal()")
+                      leg["poses"].append({"actual":after,"actualFrameSamples":len(trace)});save()
+                      progress=math.hypot(current["x"]-after["x"],current["z"]-after["z"])
+                      current=after
+                      if progress<.02:break
+                  leg["reached"]=math.hypot(current["x"]-b["x"],current["z"]-b["z"])<=.35;save()
+                  if not leg["reached"]:break
+              bypass["complete"]=len(bypass["legs"])==3 and all(l["reached"] for l in bypass["legs"]);save()
+
+          def verify_version(label,source,port):
+              global game,city
+              game=f"http://127.0.0.1:{port}/birthday/";city=game+"nyc.html?from=estate"
+              site=prepare_site(source,label);target={"label":label,"shots":{}};result[label]=target;save()
+              with ExitStack() as stack:
+                  start(stack,["python","-m","http.server",str(port),"--bind","127.0.0.1","--directory",str(site)]);wait_http(game)
+                  with ExitStack() as browser:
+                      call,eval_,action,cdp=session_api(browser,False,True)
+                      if label=="candidateVisual":
+                          navigate(call,city);wait_gate(eval_)
+                          assert not eval_("!!localStorage.getItem('birthday-party')") and not eval_("!!sessionStorage.getItem('birthday-nyc-gate-entry-v1')")
+                          target["directUnauthDenied"]=True;save()
+                      sign_forward(target,call,eval_,action,cdp)
+                      assert eval_("document.body.dataset.cityWalking==='true' && sessionStorage.getItem('birthday-nyc-gate-entry-v1')==='entered'")
+                      target["genuineGatePose"]=current_pose(eval_);save()
+                      actual_pointer_probe(target,eval_,cdp)
+                      set_quality(target,eval_,action)
+                      shot(target,"ashlar-day",eval_,call,action,19.840214365269,36.636518783002,19.882269647099,45.636420683614,0.02325000)
+                      shot(target,"concrete-day",eval_,call,action,28.707559922873,-35.299225241747,29.936872184998,-44.047616735567,0.01458851)
+                      shot(target,"vehicle-day",eval_,call,action,66.139306732073,69.061110782601,63.799599617984,62.537440757168,-0.07868583)
+                      if label=="candidateVisual":vehicle_validation(target,eval_,call,action)
+                      action("document.querySelector('#quality-toggle').click()")
+                      wait_value(eval_,"NYC.stats().quality==='Performance' && !NYC.stats().realism",60)
+                      shot(target,"vehicle-performance",eval_,call,action,66.139306732073,69.061110782601,63.799599617984,62.537440757168,-0.07868583,quality="Performance")
+                      if label=="candidateVisual":
+                          validate_vehicle_snapshot(target,eval_,"performance",False)
+                          # Return to the recorded genuine gate arrival pose solely to
+                          # avoid a slow software walk across the district. Actual input
+                          # crosses the reciprocal gate, without mutating the marker.
+                          assert eval_("window.qaErrors===0 && window.qaShaderErrors===0")
+                          gate=target["genuineGatePose"];h=gate["heading"];pos=gate["position"]
+                          assert eval_("window.__qaVisualPose(..."+json.dumps([pos["x"],pos["z"],h["yaw"],h["pitch"]])+")")
+                          target["physicalReturn"]={"diagnosticStart":pos,"pulses":[],"completed":False};save()
+                          for _ in range(6):
+                              if current(eval_)=="/birthday/":break
+                              key_walk(call,"s",1200,True)
+                              if current(eval_)=="/birthday/":break
+                              target["physicalReturn"]["pulses"].append({"actual":eval_("NYC.stats().position"),"frames":eval_("window.qaFrames")});save()
+                          if current(eval_)=="/birthday/":
+                              wait_value(eval_,"window.Room && Room.graphicsDiagnostics().drawSerial>0",120)
+                              assert eval_("window.qaReturnEntry?.marker===false && !sessionStorage.getItem('birthday-nyc-gate-entry-v1')")
+                              target["physicalReturn"]["completed"]=True
+                              target["physicalReturn"]["room"]=room_pose(eval_);save()
+                          else:target["physicalReturn"]["limitation"]="Real keyboard attempted but reciprocal crossing not observed; no synthetic return";save()
+                      target["pageErrors"]=eval_("window.qaErrors??0");target["shaderErrors"]=eval_("window.qaShaderErrors??0");assert target["pageErrors"]==0 and target["shaderErrors"]==0;target["phase"]="complete";target["passed"]=True;save()
+          def mobile_smoke(label,src_label,port):
+              global game,city
+              game=f"http://127.0.0.1:{port}/birthday/";city=game+"nyc.html?from=estate"
+              src=pathlib.Path(os.environ["RUNNER_TEMP"])/("realism-"+src_label)
+              site=prepare_site(src,label);target={"label":label,"shots":{}};result[label]=target;save()
+              with ExitStack() as stack:
+                  start(stack,["python","-m","http.server",str(port),"--bind","127.0.0.1","--directory",str(site)]);wait_http(game)
+                  with ExitStack() as browser:
+                      call,eval_,action,cdp=session_api(browser,False,True,True)
+                      sign_forward(target,call,eval_,action,cdp,True)
+                      assert eval_("document.body.classList.contains('touch') && document.body.dataset.cityWalking==='true' && sessionStorage.getItem('birthday-nyc-gate-entry-v1')==='entered'")
+                      target["genuineGatePose"]=current_pose(eval_);save()
+                      action("document.querySelector('#quality-toggle').click()")
+                      wait_value(eval_,"NYC.stats().quality==='Detail' && NYC.stats().realism && NYC.stats().detailTiles>0 && NYC.stats().drawSerial>=3",90)
+                      shot(target,"ashlar-mobile",eval_,call,action,19.840214365269,36.636518783002,19.882269647099,45.636420683614,0.02325000)
+                      shot(target,"vehicle-mobile",eval_,call,action,66.139306732073,69.061110782601,63.799599617984,62.537440757168,-0.07868583)
+                      if label=="mobileCandidate":validate_vehicle_snapshot(target,eval_,"mobile",True)
+                      target["pageErrors"]=eval_("window.qaErrors??0");target["shaderErrors"]=eval_("window.qaShaderErrors??0")
+                      assert not target["pageErrors"] and not target["shaderErrors"]
+                      assert target["shots"]["ashlar-mobile"]["furniture"]["mobile"] is True
+                      target["phase"]="complete";target["passed"]=True;save()
+          save()
+          ok=True
+          with ExitStack() as stack:
+              start(stack,[shutil.which("chromedriver"),"--port=9515","--allowed-ips=127.0.0.1"]);wait_http("http://127.0.0.1:9515/status")
+              for label,port in (("baseline",8765),("candidateVisual",8766)):
+                  try:verify_version(label,pathlib.Path(os.environ["RUNNER_TEMP"])/("realism-"+label),port)
+                  except Exception as e:
+                      target=result.setdefault(label,{"label":label});target["passed"]=False;record_error(target,e);ok=False;save()
+              if ok:
+                  a,b=result["baseline"]["shots"],result["candidateVisual"]["shots"]
+                  assert a.keys()==b.keys()
+                  for key in a:
+                      x,y=a[key],b[key]
+                      if x.get("unavailable") or y.get("unavailable"):
+                          assert x.get("unavailable") and y.get("unavailable");continue
+                      for k in ("position","heading","quality","weather","backend","requestedEstate"):assert x[k]==y[k],(key,k)
+                  result["matchedComparison"]=True;save()
+              for label,src_label,port in (("mobileBaseline","baseline",8767),("mobileCandidate","candidateVisual",8768)):
+                  try:mobile_smoke(label,src_label,port)
+                  except Exception as e:
+                      target=result.setdefault(label,{"label":label});target["passed"]=False;record_error(target,e);ok=False;save()
+              if ok:
+                  a,b=[result[label]["shots"]["ashlar-mobile"] for label in ("mobileBaseline","mobileCandidate")]
+                  for n in ("ashlar-mobile","vehicle-mobile"):
+                      a,b=[result[label]["shots"][n] for label in ("mobileBaseline","mobileCandidate")]
+                      for k in ("position","heading","quality","weather","backend","requestedEstate"):assert a[k]==b[k],k
+                  result["mobileMatchedComparison"]=True;save()
+          print(json.dumps(result))
+          if not ok:raise SystemExit(1)
+          PY
+      - name: Upload only public synthetic comparison images and metrics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: game-b04-vehicle-pbr-qa-qa
+          path: ${{ runner.temp }}/nyc-qa-artifacts/
+          retention-days: 1
+          if-no-files-found: warn
