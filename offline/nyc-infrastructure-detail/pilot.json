@@ -1,0 +1,180 @@
+{
+ "bytes": 13349673,
+ "layers": {
+  "access_area": {
+   "counts": {},
+   "geometryReplaySha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "perTile": {},
+   "rawSha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+  },
+  "access_point": {
+   "counts": {},
+   "geometryReplaySha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+   "perTile": {},
+   "rawSha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+  },
+  "bridge_cached": {
+   "invalid": 0,
+   "pilotHits": 21,
+   "sourceRows": 175
+  },
+  "cscl_cached": {
+   "invalid": 0,
+   "pilotHits": 737,
+   "sourceRows": 14116
+  },
+  "curb": {
+   "counts": {
+    "bbox_extra": 34,
+    "quantization_rejects": 0,
+    "rows": 1315
+   },
+   "geometryReplaySha256": "cdcaa4d24cf5d472f0d064adf3bf4ae1ac21a6388ad748096fd07544c91ccd22",
+   "perTile": {
+    "10,9": 109,
+    "11,-1": 71,
+    "11,8": 190,
+    "13,-3": 151,
+    "15,-7": 115,
+    "16,-1": 69,
+    "19,-16": 88,
+    "21,-25": 102,
+    "6,4": 16,
+    "7,4": 241,
+    "9,10": 8,
+    "9,9": 137
+   },
+   "rawSha256": "67df7b2560afae4ba7ae9fd1394751f98365a6a8e91509f333c9896a43a49335"
+  },
+  "hydro": {
+   "counts": {
+    "quantization_rejects": 0,
+    "rows": 8
+   },
+   "geometryReplaySha256": "d8bf32964dbc80396e6c76fab88a3cc0bb4ef3e07a8a51610bb99ba4241cb05a",
+   "perTile": {
+    "10,9": 1,
+    "13,-3": 3,
+    "15,-7": 1,
+    "16,-1": 2,
+    "19,-16": 1,
+    "6,4": 1,
+    "9,10": 1,
+    "9,9": 1
+   },
+   "rawSha256": "737de849cb538ec67fc7fff02494019d5839c7dad863e80682884602b9ed9012"
+  },
+  "open_space": {
+   "counts": {
+    "bbox_extra": 2,
+    "quantization_rejects": 0,
+    "rows": 137
+   },
+   "geometryReplaySha256": "079b07a3de49d365718e2de481adbe2258208dd2fc11f606eb7be9744799abd2",
+   "perTile": {
+    "10,9": 14,
+    "11,-1": 2,
+    "11,8": 25,
+    "13,-3": 10,
+    "15,-7": 5,
+    "16,-1": 5,
+    "19,-16": 49,
+    "21,-25": 3,
+    "6,4": 1,
+    "7,4": 3,
+    "9,10": 2,
+    "9,9": 20
+   },
+   "rawSha256": "89de2e2637ff540f174f05313720167df92117bc35c6fa2e3b590437811a5c23"
+  },
+  "park_property": {
+   "counts": {
+    "bbox_extra": 1,
+    "invalid_source": 1,
+    "quantization_rejects": 0,
+    "rows": 25
+   },
+   "geometryReplaySha256": "bfd53311df9510f96bbc796a83737b7755c01a4b8c161ec5a36e6781d526ff0d",
+   "perTile": {
+    "10,9": 2,
+    "11,-1": 2,
+    "11,8": 5,
+    "13,-3": 3,
+    "15,-7": 2,
+    "19,-16": 3,
+    "21,-25": 2,
+    "7,4": 1,
+    "9,9": 5
+   },
+   "rawSha256": "23f599015b4b80453997fce8f35e444c0e732b0504c036d8f918fb13c47e6043"
+  },
+  "roadbed": {
+   "counts": {
+    "bbox_extra": 18,
+    "quantization_rejects": 0,
+    "rows": 593
+   },
+   "geometryReplaySha256": "98f0697aa41637dc4a11409f523762df0f7535c7afd07f540a5872bb1a39b255",
+   "perTile": {
+    "10,9": 49,
+    "11,-1": 43,
+    "11,8": 78,
+    "13,-3": 66,
+    "15,-7": 47,
+    "16,-1": 16,
+    "19,-16": 52,
+    "21,-25": 56,
+    "6,4": 2,
+    "7,4": 96,
+    "9,10": 4,
+    "9,9": 82
+   },
+   "rawSha256": "34e7c08da0f7cd7d471db7bb8b0be2e155ff28b9955fba97ead16d903511c495"
+  },
+  "sidewalk": {
+   "counts": {
+    "bbox_extra": 6,
+    "quantization_rejects": 0,
+    "rows": 355
+   },
+   "geometryReplaySha256": "868781defb7073b7ab52bc666ddee3a36db7953c027d8943d51e056a00d18273",
+   "perTile": {
+    "10,9": 34,
+    "11,-1": 26,
+    "11,8": 56,
+    "13,-3": 42,
+    "15,-7": 31,
+    "16,-1": 13,
+    "19,-16": 17,
+    "21,-25": 27,
+    "6,4": 17,
+    "7,4": 56,
+    "9,10": 2,
+    "9,9": 43
+   },
+   "rawSha256": "76b960ecb53e4805bcaf3392daef979d75a5a4ed70522dec0a2d5ba6ed01728f"
+  },
+  "wpaa_prior": {
+   "invalid": 0,
+   "pilotHits": 0,
+   "sourceRows": 29
+  }
+ },
+ "requests": 20,
+ "schema": 1,
+ "stage": "validated_pilot",
+ "tiles": {
+  "10,9": "Manhattan bridge approach",
+  "11,-1": "Times Square dense junction",
+  "11,8": "Williamsburg bridge approach",
+  "13,-3": "Central Park south/underpass",
+  "15,-7": "park edge",
+  "16,-1": "Queensboro bridge waterfront",
+  "19,-16": "Macombs Dam approach",
+  "21,-25": "Inwood dense and park edge",
+  "6,4": "Hudson piers/shore",
+  "7,4": "estate/Charles Street",
+  "9,10": "Brooklyn bridge over water",
+  "9,9": "bridge approach and streets"
+ }
+}
