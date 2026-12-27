@@ -10,7 +10,8 @@ import {CITY_SITE,MANSION_ENTRY,cityStart,cityGateReturn,cityToEstate,estateToCi
 import {estateYawToCity,cityYawToEstate,defaultGatePose,GATE_OUT_Z} from "./gate-transition.ts";
 import {createMansionPreview} from "./property.ts";
 import {CityStartupDetail,type CityQuality} from "./startup-detail.ts";
-import {moveWithCollision,pixelRatioFor} from "./model.ts";
+import {pixelRatioFor} from "./model.ts";
+import {moveWithVehicleCollision} from "./streetscape-vehicles/collision.ts";
 const el=<T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
 let canvas=el<HTMLCanvasElement>("city-canvas");
 const status=el("city-status"),retry=el<HTMLButtonElement>("reload-city"),retryPanel=el("city-start");
@@ -98,7 +99,7 @@ function frame(now:number){
   }
   if(walking&&!returning){const f=Number(keys.has("w")||keys.has("arrowup"))-Number(keys.has("s")||keys.has("arrowdown"))-joy.z,r=Number(keys.has("d")||keys.has("arrowright"))-Number(keys.has("a")||keys.has("arrowleft"))+joy.x;
     if(f||r){const s=(fast||keys.has("shift")?6:2.5)*dt/Math.max(1,Math.hypot(f,r)),before={...pos};
-      pos=moveWithCollision(pos,(-Math.sin(yaw)*f+Math.cos(yaw)*r)*s,(-Math.cos(yaw)*f-Math.sin(yaw)*r)*s,(x,z)=>world.walkable(x,z));
+      pos=moveWithVehicleCollision(pos,(-Math.sin(yaw)*f+Math.cos(yaw)*r)*s,(-Math.cos(yaw)*f-Math.sin(yaw)*r)*s,(x,z)=>world.walkable(x,z),(a,b)=>world.vehicleSweep(a,b));
       if(!returning&&cityGateReturn(before,pos)){returning=true;const local=cityToEstate(pos.x,pos.z);markEstateGateReturn({...local,yaw:cityYawToEstate(yaw),pitch});location.assign(estateURL.href);return;}
     }
   }

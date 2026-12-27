@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {VehicleFleet} from "./streetscape-vehicles/fleet.ts";
 import {SkylineResidency} from "./skyline.ts";
 import { getManifest,getTile,evictTile } from "./data.ts";
 import { buildTileGeometry,disposeGroup } from "./mesh.ts";
@@ -49,10 +50,11 @@ export class CityWorld {
   private skyline:THREE.InstancedMesh|null=null;
   private skylineResidency:SkylineResidency|null=null;
   readonly property;
+  private readonly vehicles:VehicleFleet;
   private water:THREE.Mesh|null=null;
   error="";
   constructor(parent:THREE.Object3D,readonly mobile:boolean){
-    parent.add(this.root);this.root.name="Manhattan geographic scene";
+    parent.add(this.root);this.vehicles=new VehicleFleet(this.root,this.mobile);this.root.name="Manhattan geographic scene";
     this.property=createPropertyGround(this.materials);this.root.add(this.property);
   }
   async initialize(){
@@ -141,6 +143,7 @@ export class CityWorld {
     this.wanted=new Set(ids);
     // Stable small residency, no unbounded GPU or network cache.
     for(const id of this.entries.keys())if(!this.wanted.has(id))this.remove(id);
+    this.vehicles.sync(this.entries,{x,z},this.nearDetailsEnabled,this.realismDetail);
     this.updateDetails(x,z);
     const loadLimit=this.entries.size===0?1:this.mobile?1:2;
     for(const id of ids){
@@ -186,7 +189,7 @@ export class CityWorld {
   }
   height(x:number,z:number){return seamSurfaceAt(this.tiles,x,z)}
   walkable(x:number,z:number){
-    if(this.height(x,z)===null||insideMansionShell(x,z))return false;
+    if(this.height(x,z)===null||insideMansionShell(x,z)||!this.vehicles.walkable({x,z}))return false;
     for(const [id,e] of this.entries){
       const o=tileOrigin(id),lx=x-o.x,lz=z-o.z;
       const bucket=e.collision.get(Math.floor(lx/COLLISION_CELL)+","+Math.floor(lz/COLLISION_CELL));
@@ -194,11 +197,12 @@ export class CityWorld {
     }
     return true;
   }
+  vehicleSweep(from:{x:number;z:number},to:{x:number;z:number}){return this.vehicles.sweep(from,to)}
   street(x:number,z:number){return nearestStreet(this.tiles.values(),x,z)}
-  status(){const entries=[...this.entries.values()];const close=entries.filter(e=>e.detail);return {sidecarReady:close.filter(e=>e.sidecarState==="ready").length,sidecarTiles:close.filter(e=>!!e.sidecar).length,sidecarPending:this.sidecarPending.size,sidecarFailed:close.filter(e=>e.sidecarState==="failed").length,sidecarFallbacks:close.reduce((n,e)=>n+(e.sidecar?.fallbacks??0),0),sidecarRecipeEdges:close.reduce((n,e)=>n+Number(e.detail?.children[0]?.userData.sidecarRecipeEdges??0),0),sidecarQualifiedEdges:close.reduce((n,e)=>n+Number(e.detail?.children[0]?.userData.sidecarQualifiedEdges??0),0),...this.sidecars.stats(),loaded:this.entries.size,closePBR:[this.materials.closeBrick,this.materials.closeBrick2].filter(m=>!!m.userData.cc0Source).length,realism:this.realismDetail,facadeCells:[...this.entries.values()].reduce((n,e)=>n+Number(e.detail?.children[0]?.userData.cells??0),0),detailTiles:[...this.entries.values()].filter(e=>e.detail).length,pending:this.pending.size,total:Object.keys(this.manifest?.tiles??{}).length}}
+  status(){const entries=[...this.entries.values()];const close=entries.filter(e=>e.detail);return {...this.vehicles.stats(),sidecarReady:close.filter(e=>e.sidecarState==="ready").length,sidecarTiles:close.filter(e=>!!e.sidecar).length,sidecarPending:this.sidecarPending.size,sidecarFailed:close.filter(e=>e.sidecarState==="failed").length,sidecarFallbacks:close.reduce((n,e)=>n+(e.sidecar?.fallbacks??0),0),sidecarRecipeEdges:close.reduce((n,e)=>n+Number(e.detail?.children[0]?.userData.sidecarRecipeEdges??0),0),sidecarQualifiedEdges:close.reduce((n,e)=>n+Number(e.detail?.children[0]?.userData.sidecarQualifiedEdges??0),0),...this.sidecars.stats(),loaded:this.entries.size,closePBR:[this.materials.closeBrick,this.materials.closeBrick2].filter(m=>!!m.userData.cc0Source).length,realism:this.realismDetail,facadeCells:[...this.entries.values()].reduce((n,e)=>n+Number(e.detail?.children[0]?.userData.cells??0),0),detailTiles:[...this.entries.values()].filter(e=>e.detail).length,pending:this.pending.size,total:Object.keys(this.manifest?.tiles??{}).length}}
   animate(seconds:number){if(this.materials.water.map){this.materials.water.map.offset.x=(seconds*.002)%1;this.materials.water.map.offset.y=(seconds*.0008)%1}}
   dispose(){
-    if(this.disposed)return;this.disposed=true;this.sidecars.dispose();this.detailWanted.clear();
+    if(this.disposed)return;this.disposed=true;this.vehicles.dispose();this.sidecars.dispose();this.detailWanted.clear();
     for(const id of this.entries.keys())this.remove(id);
     if(this.skyline)this.skyline.geometry.dispose();if(this.water)this.water.geometry.dispose();
     this.property.traverse(o=>{const m=o as THREE.Mesh;if(m.isMesh)m.geometry.dispose()});

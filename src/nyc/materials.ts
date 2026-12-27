@@ -1,6 +1,7 @@
 import {paving,glazing,buildingSkin} from "./pavement.ts";
 import * as THREE from "three";
 import {createTreeDetailMaterials} from "./tree-detail.ts";
+import {nearPbrMaterial} from "./near-pbr.ts";
 type Painter=(ctx:CanvasRenderingContext2D,w:number,h:number)=>void;
 function texture(w:number,h:number,paint:Painter,repeat=true){
   const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
@@ -230,7 +231,7 @@ export function createCityMaterials(){
   void applySurfaceMaterial(m.walkway,"concrete_pavement_02");
   void applyBrickMaterial(m.brick,"red_brick",0);
   void applyBrickMaterial(m.brick2,"brown_brick_02",1);
-  return m;
+  return {...m,closeAshlar:nearPbrMaterial(m.closeStone),closeConcrete:nearPbrMaterial(m.closeStone)};
 }
 export type CityMaterials=ReturnType<typeof createCityMaterials>;
 const realisticPrepared=new WeakSet<CityMaterials>();

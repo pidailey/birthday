@@ -3,10 +3,11 @@ import type {CityMaterials} from "./materials.ts";
 import type {DetailRecipe,TileDetail} from "./detail-sidecars.ts";
 import {appearance,buildingBounds,distanceToSegment,type Tile,type Building} from "./model.ts";
 import {architecturePlan,facadeRandom,qualifiedEdgeRecipe} from "./facade-architecture/plan.ts";
+import {illustrativePbrWall,isNearPbrKey,NEAR_PBR,prepareNearPbr,type NearPbrKey} from "./near-pbr.ts";
 
 type V=[number,number,number];
 type Edge={ax:number;az:number;tx:number;tz:number;nx:number;nz:number;length:number;clip?:{bottom:number;top:number}};
-type Palette="closeBrick"|"closeBrick2"|"closeStone"|"closeTrim"|"closeMetal"|"closeGlass"|"closeLit"|"closeRecess"|"closeWood";
+type Palette="closeBrick"|"closeBrick2"|"closeStone"|"closeTrim"|"closeMetal"|"closeGlass"|"closeLit"|"closeRecess"|"closeWood"|NearPbrKey;
 type MeshMap=Record<Palette,Batch>;
 type Decoration={batch:Batch;edge:Edge;u:number;y:number;w:number;h:number;depth:number;back:number;tint:THREE.Color};
 const white=new THREE.Color(0xffffff);
@@ -82,8 +83,8 @@ function materialFor(b:Building):Palette{
 }
 export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{x:number;z:number},detail?:TileDetail){
   const out=new THREE.Group();out.name="High detail original recessed facades";
-  const budget=nearFacadeBudget(mobile),keys:Palette[]=["closeBrick","closeBrick2","closeStone","closeTrim","closeMetal","closeGlass","closeLit","closeRecess","closeWood"];
-  const batches=Object.fromEntries(keys.map(k=>[k,new Batch(k==="closeBrick"||k==="closeBrick2"?1.55:k==="closeStone"?1.35:1)])) as MeshMap;
+  const budget=nearFacadeBudget(mobile),keys:Palette[]=["closeBrick","closeBrick2","closeStone","closeTrim","closeMetal","closeGlass","closeLit","closeRecess","closeWood","closeAshlar","closeConcrete"];
+  const batches=Object.fromEntries(keys.map(k=>[k,new Batch(isNearPbrKey(k)?NEAR_PBR[k].metres:k==="closeBrick"||k==="closeBrick2"?1.55:k==="closeStone"?1.35:1)])) as MeshMap;
   const candidates:{building:Building;edge:Edge;distance:number;edgeIndex:number}[]=[];
   for(const b of tile.b){
     const [h,base,,,approx,poly]=b;
@@ -111,8 +112,10 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
   const triangleCount=()=>keys.reduce((n,k)=>n+batches[k].pos.length/9,0);
   for(const {building:b,edge:e,edgeIndex} of candidates){
     if(edges>=budget.edges||cells>=budget.cells||triangleCount()>=budget.triangles)break;
-    const [,base,year,id]=b,y0=base/10,available=detail?.recipes.get(b),recipe=qualifiedEdgeRecipe(b,e.length,edgeIndex,available),plan=facadePlan(b,e.length,recipe,edgeIndex),palette=materialFor(b),wall=batches[palette],metal=batches.closeMetal,trim=batches.closeTrim,recess=batches.closeRecess;
+    const [,base,year,id]=b,y0=base/10,available=detail?.recipes.get(b),recipe=qualifiedEdgeRecipe(b,e.length,edgeIndex,available),plan=facadePlan(b,e.length,recipe,edgeIndex),palette=materialFor(b),metal=batches.closeMetal,trim=batches.closeTrim,recess=batches.closeRecess;
     const arch=mobile?undefined:architecturePlan(b,edgeIndex,recipe);
+    const selected=recipe&&palette==="closeStone"?illustrativePbrWall((arch??architecturePlan(b,edgeIndex,recipe)).family,palette,true):undefined;
+    const wall=batches[selected&&m[selected]?selected:palette];
     if(arch)e.clip={bottom:y0,top:y0+plan.h};
     const outer=arch?.depth??(plan.isGlass?.13:.215),inner=arch?.inner??.037,cellW=e.length/plan.columns,street=streetLevelPlan(b,e.length,plan.columns,edgeIndex,recipe);
     // Work in complete frontage strips rather than overlaying just a
@@ -279,13 +282,19 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
     edges++;if(recipe)sidecarRecipeEdges++;streetLevelTypes.add(street.kind);if(arch)architectureFamilies.add(arch.family);
   }
   const coreTriangles=triangleCount();let reliefBoxes=0;
-  // Exactly the same nine materials, no new textures, no new draw pipeline.
+  // Decoration retains the original nine batches and geometry budget; at most
+  // two additional wall-only batches use metric PBR UVs.
   for(const d of decorations){
     if(triangleCount()+10>budget.triangles||triangleCount()+10>coreTriangles+3600)break;
     const before=triangleCount();box(d.batch,d.edge,d.u,d.y,d.w,d.h,d.depth,d.back,d.tint);
     if(triangleCount()>before)reliefBoxes++;
   }
-  for(const k of keys){const mesh=batches[k].mesh(m[k],"Recessed original facade "+k);if(mesh)out.add(mesh)}
-  out.userData={cells,edges,streetEntrances,sidecarRecipeEdges,sidecarQualifiedEdges:sidecarRecipeEdges,streetLevelTypes:[...streetLevelTypes],triangles:triangleCount(),coreTriangles,reliefBoxes,architectureFamilies:[...architectureFamilies],geometry:"original facade relief on measured footprint"};
+  const pbrWallFamilies:NearPbrKey[]=[];
+  for(const k of keys){
+    if(!batches[k].pos.length)continue;
+    const mesh=batches[k].mesh(m[k],"Recessed original facade "+k);
+    if(mesh){out.add(mesh);if(isNearPbrKey(k)){pbrWallFamilies.push(k);void prepareNearPbr(m[k],k)}}
+  }
+  out.userData={cells,edges,streetEntrances,sidecarRecipeEdges,sidecarQualifiedEdges:sidecarRecipeEdges,streetLevelTypes:[...streetLevelTypes],triangles:triangleCount(),coreTriangles,reliefBoxes,architectureFamilies:[...architectureFamilies],pbrWallFamilies,geometry:"original facade relief on measured footprint"};
   return out;
 }

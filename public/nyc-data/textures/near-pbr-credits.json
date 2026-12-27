@@ -1,0 +1,236 @@
+{
+  "cachedAcquisitionBytesIncludingMetadata": 13235743,
+  "families": [
+    {
+      "asset": "sandstone_blocks_04",
+      "assetFileHash": "9f7a07ce2305d23e0773f9fd18b66e2a9c1279db",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "heightM": 3.0,
+      "license": "CC0-1.0",
+      "maps": [
+        {
+          "bytes": 73189,
+          "colorSpace": "sRGB",
+          "file": "sandstone_blocks_04_diff_512.jpg",
+          "gitBlob": "f04ba23cdabe51a4947fd82f1c361d5a6f07d4f3",
+          "height": 512,
+          "kind": "albedo",
+          "mode": "RGB",
+          "pixelMax": 238,
+          "pixelMin": 0,
+          "sha256": "38096f3d46a5d1862dda3d88b5a8088f38c1725d64e5ab7da90494d844112746",
+          "source": {
+            "bytes": 1714826,
+            "height": 1024,
+            "md5": "149b978e7518ee574c73d7470442ffff",
+            "mode": "RGB",
+            "observedAt": "2026-12-27T01:20:32.097178+00:00",
+            "pngBitDepth": 8,
+            "sha256": "7326aff95f159170eb66cd128f11cfef630a87ceb4416405c98da4bbee6b4e77",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/sandstone_blocks_04/sandstone_blocks_04_diff_1k.png",
+            "width": 1024
+          },
+          "width": 512
+        },
+        {
+          "bytes": 410992,
+          "colorSpace": "linear",
+          "file": "sandstone_blocks_04_nor_gl_512.png",
+          "gitBlob": "ce0f350d82608b8c18c11be4772206e59e7acfdb",
+          "height": 512,
+          "kind": "normalGL",
+          "maxVectorLengthQuantizationError": 0.005536278670188133,
+          "minVectorLengthBeforeRenormalize": 0.798193365658448,
+          "mode": "RGB",
+          "pixelMax": 255,
+          "pixelMin": 38,
+          "positiveZFraction": 1.0,
+          "sha256": "7b7140eeedc818a3661405347467e366211e1c3c84b30c5f47b7cfce6993ef9b",
+          "source": {
+            "bytes": 1619120,
+            "height": 1024,
+            "md5": "03b67cdc9e583049b289032b5db560b7",
+            "mode": "RGB",
+            "observedAt": "2026-12-27T01:20:52.796191+00:00",
+            "pngBitDepth": 8,
+            "sha256": "89c0e63c39c22e0e72ec9bd2c508216599cdd6c3b9087ab9854c0c16e713f987",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/sandstone_blocks_04/sandstone_blocks_04_nor_gl_1k.png",
+            "width": 1024
+          },
+          "width": 512
+        },
+        {
+          "bytes": 154739,
+          "colorSpace": "linear",
+          "file": "sandstone_blocks_04_rough_512.png",
+          "gitBlob": "02d9da506e0f63174ba01ed4873499c972bed2d0",
+          "height": 512,
+          "kind": "roughness",
+          "mode": "L",
+          "pixelMax": 255,
+          "pixelMin": 159,
+          "sha256": "53e40f2181ff49163a4cb309ff2615fe88cdf3d09e054983ef492cb0f68ca086",
+          "source": {
+            "bytes": 717785,
+            "height": 1024,
+            "md5": "aab5958410a26779a0ecb19a2e3ea54f",
+            "mode": "L",
+            "observedAt": "2026-12-27T01:21:06.745091+00:00",
+            "pngBitDepth": 8,
+            "sha256": "a5ce587bda70bca377dbda7c71b45bb69f79d3cda2b87bfcf67ede7da0a6dae7",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/sandstone_blocks_04/sandstone_blocks_04_rough_1k.png",
+            "width": 1024
+          },
+          "width": 512
+        }
+      ],
+      "materialMeaning": "generic ashlar sandstone proxy; not survey of actual Manhattan limestone",
+      "metadataReceipts": [
+        {
+          "bytes": 925,
+          "observedAt": "2026-12-27T01:19:53.794104+00:00",
+          "sha256": "e0f6c9869a52d618830db3a3157fb2e3a636772520b7e9c06c4fc5e362369978",
+          "url": "https://api.polyhaven.com/info/sandstone_blocks_04"
+        },
+        {
+          "bytes": 32610,
+          "observedAt": "2026-12-27T01:20:08.984537+00:00",
+          "sha256": "c1130d5bbb15379b8e60d393a5e815048153a6038f47a4a7fc30b7dfdb80ede5",
+          "url": "https://api.polyhaven.com/files/sandstone_blocks_04"
+        }
+      ],
+      "name": "Sandstone Blocks 04",
+      "sourcePage": "https://polyhaven.com/a/sandstone_blocks_04",
+      "widthM": 3.0
+    },
+    {
+      "asset": "concrete_wall_008",
+      "assetFileHash": "d77307121f21d7ce51b194dcc7456117afe03dd4",
+      "authors": {
+        "Charlotte Baglioni": "Photography",
+        "Dario Barresi": "Processing "
+      },
+      "heightM": 2.7100000381469727,
+      "license": "CC0-1.0",
+      "maps": [
+        {
+          "bytes": 43094,
+          "colorSpace": "sRGB",
+          "file": "concrete_wall_008_diff_512.jpg",
+          "gitBlob": "79a77320cd4d17b3fcd35e10dca882a4de1bda10",
+          "height": 512,
+          "kind": "albedo",
+          "mode": "RGB",
+          "pixelMax": 163,
+          "pixelMin": 45,
+          "sha256": "c9f1a780e96e7255b5f234c567aec0e79aa3dfae31c46ba72f4669ac2fb815b8",
+          "source": {
+            "bytes": 3913395,
+            "height": 1024,
+            "md5": "28b99bf8056aba1efc21ef09f0477820",
+            "mode": "RGB",
+            "observedAt": "2026-12-27T01:22:15.892306+00:00",
+            "pngBitDepth": 16,
+            "sha256": "72686751abff9fd701cf9c419b3f84090e255ee10a865be47a89930ecfd966b3",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/concrete_wall_008/concrete_wall_008_diff_1k.png",
+            "width": 1024
+          },
+          "width": 512
+        },
+        {
+          "bytes": 171018,
+          "colorSpace": "linear",
+          "file": "concrete_wall_008_nor_gl_512.png",
+          "gitBlob": "6e05a5ef9e57c01a2249f7cad9ed8cc03f9ecdc3",
+          "height": 512,
+          "kind": "normalGL",
+          "maxVectorLengthQuantizationError": 0.0048020036369751384,
+          "minVectorLengthBeforeRenormalize": 0.7007769520283433,
+          "mode": "RGB",
+          "pixelMax": 255,
+          "pixelMin": 71,
+          "positiveZFraction": 1.0,
+          "sha256": "24090aea06a777de430874a5f52615c367e305a341447bfee9c67bfd56f880b7",
+          "source": {
+            "bytes": 3548968,
+            "height": 1024,
+            "md5": "514111a547adc8b3870732f864fc46b4",
+            "mode": "RGB",
+            "observedAt": "2026-12-27T01:22:33.365171+00:00",
+            "pngBitDepth": 16,
+            "sha256": "76b85b25ec9d3c0b79aaad02690b9f2a0fe5613001d5c8063e0c2a56698e0d2f",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/concrete_wall_008/concrete_wall_008_nor_gl_1k.png",
+            "width": 1024
+          },
+          "width": 512
+        },
+        {
+          "bytes": 58898,
+          "colorSpace": "linear",
+          "file": "concrete_wall_008_rough_512.png",
+          "gitBlob": "0d0f6fd2c3370584dd3105448da63eff8bd0a06a",
+          "height": 512,
+          "kind": "roughness",
+          "mode": "L",
+          "pixelMax": 201,
+          "pixelMin": 184,
+          "sha256": "12df03093d7ef73089431b4e845d3750475e55d48faad9e338886e87b1b37493",
+          "source": {
+            "bytes": 1659465,
+            "height": 1024,
+            "md5": "f7fdbaef34b034e53e5fd31c64e09b71",
+            "mode": "RGB",
+            "observedAt": "2026-12-27T01:22:49.641419+00:00",
+            "pngBitDepth": 16,
+            "sha256": "aa4d1d51f856d104b9e3254b0723ced26d368e626cb2fec194f6305e51edd79b",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/concrete_wall_008/concrete_wall_008_rough_1k.png",
+            "width": 1024
+          },
+          "width": 512
+        }
+      ],
+      "materialMeaning": "generic weathered concrete wall; not survey of actual Manhattan fa\u00e7ade",
+      "metadataReceipts": [
+        {
+          "bytes": 1111,
+          "observedAt": "2026-12-27T01:21:20.591484+00:00",
+          "sha256": "849ae69453734ada4203009f262200d115b5dbdfdcadbb5187a02b32c4c7c063",
+          "url": "https://api.polyhaven.com/info/concrete_wall_008"
+        },
+        {
+          "bytes": 27538,
+          "observedAt": "2026-12-27T01:21:38.989070+00:00",
+          "sha256": "f6eaac1a6c504fad48aba03470fcbc65db60054cd6dc03ed4e4d69a1bc5b72c4",
+          "url": "https://api.polyhaven.com/files/concrete_wall_008"
+        }
+      ],
+      "name": "Concrete Wall 008",
+      "sourcePage": "https://polyhaven.com/a/concrete_wall_008",
+      "widthM": 2.7100000381469727
+    }
+  ],
+  "limits": "6 maps only; output decoder validated, no actual game integration, no surveyed material or rendering claim",
+  "maxTextureGPUBytesRGBA8WithMips": 8388606,
+  "networkNote": "Preliminary metadata-only validation requests are not included in the cache byte measure; no duplicate source map retrieval or paid access.",
+  "outputBytes": 911930,
+  "processing": {
+    "albedo": "linear-light 2x2 average, sRGB JPEG q90, 4:4:4",
+    "normalGL": "signed channel vector 2x2 average and unit renormalize, lossless 8-bit RGB PNG, no green inversion",
+    "numpy": "2.3.5",
+    "pillow": "13.0.0",
+    "python": "3.12.16",
+    "roughness": "linear 2x2 average, 8-bit grayscale PNG",
+    "sourceDecode": "Pillow for 8-bit; ImageMagick raw RGB16 full precision for 16-bit, verified high bytes against Pillow"
+  },
+  "schema": 1,
+  "sourcePolicy": {
+    "apiTerms": "https://polyhaven.com/our-api",
+    "credits": "Poly Haven",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://polyhaven.com/license",
+    "retrieval": "official API metadata + exact verified 1k PNG maps, no runtime request"
+  },
+  "tier": "512 only, no 1024 copy shipped"
+}
