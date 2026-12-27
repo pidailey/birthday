@@ -1,0 +1,4082 @@
+{
+ "attempts": [
+  {
+   "bytes": 12522,
+   "key": "meta-roadbed",
+   "retry": 0,
+   "stage": "pilot",
+   "status": 200,
+   "utc": "2026-12-27T02:15:07Z"
+  },
+  {
+   "bytes": 5657,
+   "key": "meta-sidewalk",
+   "retry": 0,
+   "stage": "pilot",
+   "status": 200,
+   "utc": "2026-12-27T02:15:12Z"
+  },
+  {
+   "bytes": 10192,
+   "key": "meta-curb",
+   "retry": 0,
+   "stage": "pilot",
+   "status": 200,
+   "utc": "2026-12-27T02:15:17Z"
+  },
+  {
+   "bytes": 71407,
+   "key": "meta-cscl",
+   "retry": 0,
+   "stage": "pilot",
+   "status": 200,
+   "utc": "2026-12-27T02:15:22Z"
+  },
+  {
+   "bytes": 21119,
+   "key": "meta-park_a",
+   "retry": 0,
+   "stage": "pilot",
+   "status": 200,
+   "utc": "2026-12-27T02:15:25Z"
+  },
+  {
+   "bytes": 53302,
+   "key": "meta-park_b",
+   "retry": 0,
+   "stage": "pilot",
+   "status": 200,
+   "utc": "2026-12-27T02:15:29Z"
+  },
+  {
+   "bytes": 14457,
+   "key": "meta-hydro",
+   "retry": 0,
+   "stage": "pilot",
+   "status": 200,
+   "utc": "2026-12-27T02:15:32Z"
+  },
+  {
+   "bytes": 16733,
+   "key": "meta-access_points",
+   "retry": 0,
+   "stage": "pilot",
+   "status": 200,
+   "utc": "2026-12-27T02:15:36Z"
+  },
+  {
+   "bytes": 11775,
+   "key": "meta-access_areas",
+   "retry": 0,
+   "stage": "pilot",
+   "status": 200,
+   "utc": "2026-12-27T02:15:40Z"
+  },
+  {
+   "bytes": 12302,
+   "key": "meta-sidewalk_table",
+   "retry": 0,
+   "stage": "pilot",
+   "status": 200,
+   "utc": "2026-12-27T02:17:29Z"
+  },
+  {
+   "bytes": 3705233,
+   "key": "pilot-roadbed",
+   "retry": 0,
+   "stage": "pilot",
+   "status": 200,
+   "utc": "2026-12-27T02:18:21Z"
+  },
+  {
+   "bytes": 5640051,
+   "key": "pilot-sidewalk",
+   "retry": 0,
+   "stage": "pilot",
+   "status": 200,
+   "utc": "2026-12-27T02:18:28Z"
+  },
+  {
+   "bytes": 2472519,
+   "key": "pilot-curb",
+   "retry": 0,
+   "stage": "pilot",
+   "status": 200,
+   "utc": "2026-12-27T02:18:33Z"
+  },
+  {
+   "bytes": 465658,
+   "key": "pilot-open_space",
+   "retry": 0,
+   "stage": "pilot",
+   "status": 200,
+   "utc": "2026-12-27T02:18:39Z"
+  },
+  {
+   "bytes": 161921,
+   "key": "pilot-park_property",
+   "retry": 0,
+   "stage": "pilot",
+   "status": 200,
+   "utc": "2026-12-27T02:18:43Z"
+  },
+  {
+   "bytes": 563236,
+   "key": "pilot-hydro",
+   "retry": 0,
+   "stage": "pilot",
+   "status": 200,
+   "utc": "2026-12-27T02:18:45Z"
+  },
+  {
+   "bytes": 3,
+   "key": "pilot-access_point",
+   "retry": 0,
+   "stage": "pilot",
+   "status": 200,
+   "utc": "2026-12-27T02:18:49Z"
+  },
+  {
+   "bytes": 3,
+   "key": "pilot-access_area",
+   "retry": 0,
+   "stage": "pilot",
+   "status": 200,
+   "utc": "2026-12-27T02:18:53Z"
+  },
+  {
+   "bytes": 86947,
+   "key": "doc-capture",
+   "retry": 0,
+   "stage": "pilot",
+   "status": 200,
+   "utc": "2026-12-27T02:18:57Z"
+  },
+  {
+   "bytes": 24636,
+   "key": "doc-bridge",
+   "retry": 0,
+   "stage": "pilot",
+   "status": 200,
+   "utc": "2026-12-27T02:19:01Z"
+  },
+  {
+   "bytes": 12522,
+   "key": "meta-pre-roadbed",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:20:32Z"
+  },
+  {
+   "bytes": 5657,
+   "key": "meta-pre-sidewalk",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:20:36Z"
+  },
+  {
+   "bytes": 10192,
+   "key": "meta-pre-curb",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:20:39Z"
+  },
+  {
+   "bytes": 71407,
+   "key": "meta-pre-cscl",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:20:44Z"
+  },
+  {
+   "bytes": 21119,
+   "key": "meta-pre-park_a",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:20:47Z"
+  },
+  {
+   "bytes": 53302,
+   "key": "meta-pre-park_b",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:20:51Z"
+  },
+  {
+   "bytes": 14457,
+   "key": "meta-pre-hydro",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:20:57Z"
+  },
+  {
+   "bytes": 16733,
+   "key": "meta-pre-access_points",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:21:03Z"
+  },
+  {
+   "bytes": 11775,
+   "key": "meta-pre-access_areas",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:21:06Z"
+  },
+  {
+   "bytes": 12302,
+   "key": "meta-pre-sidewalk_table",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:21:10Z"
+  },
+  {
+   "bytes": 449497,
+   "key": "full-0_1-roadbed-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:21:13Z"
+  },
+  {
+   "bytes": 561693,
+   "key": "full-0_1-sidewalk-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:21:19Z"
+  },
+  {
+   "bytes": 251242,
+   "key": "full-0_1-curb-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:21:23Z"
+  },
+  {
+   "bytes": 83211,
+   "key": "full-0_1-open_space-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:21:28Z"
+  },
+  {
+   "bytes": 37952,
+   "key": "full-0_1-park_property-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:21:32Z"
+  },
+  {
+   "bytes": 329240,
+   "key": "full-0_1-hydro-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:21:35Z"
+  },
+  {
+   "bytes": 3,
+   "key": "full-0_1-access_point-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:21:40Z"
+  },
+  {
+   "bytes": 3,
+   "key": "full-0_1-access_area-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:21:43Z"
+  },
+  {
+   "bytes": 427758,
+   "key": "full-0_2-roadbed-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:21:47Z"
+  },
+  {
+   "bytes": 293116,
+   "key": "full-0_2-sidewalk-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:21:53Z"
+  },
+  {
+   "bytes": 351501,
+   "key": "full-0_2-curb-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:21:57Z"
+  },
+  {
+   "bytes": 49374,
+   "key": "full-0_2-open_space-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:22:09Z"
+  },
+  {
+   "bytes": 3,
+   "key": "full-0_2-park_property-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:22:13Z"
+  },
+  {
+   "bytes": 353458,
+   "key": "full-0_2-hydro-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:22:18Z"
+  },
+  {
+   "bytes": 3,
+   "key": "full-0_2-access_point-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:22:23Z"
+  },
+  {
+   "bytes": 3,
+   "key": "full-0_2-access_area-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:22:26Z"
+  },
+  {
+   "bytes": 723572,
+   "key": "full-1_m2-roadbed-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:22:29Z"
+  },
+  {
+   "bytes": 911153,
+   "key": "full-1_m2-sidewalk-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:22:37Z"
+  },
+  {
+   "bytes": 523818,
+   "key": "full-1_m2-curb-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:22:42Z"
+  },
+  {
+   "bytes": 292996,
+   "key": "full-1_m2-open_space-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:22:46Z"
+  },
+  {
+   "bytes": 223673,
+   "key": "full-1_m2-park_property-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:22:51Z"
+  },
+  {
+   "bytes": 188755,
+   "key": "full-1_m2-hydro-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:22:56Z"
+  },
+  {
+   "bytes": 3,
+   "key": "full-1_m2-access_point-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:22:59Z"
+  },
+  {
+   "bytes": 3,
+   "key": "full-1_m2-access_area-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:23:02Z"
+  },
+  {
+   "bytes": 3288502,
+   "key": "full-1_m1-roadbed-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:23:06Z"
+  },
+  {
+   "bytes": 984461,
+   "key": "full-1_m1-roadbed-000700",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:23:12Z"
+  },
+  {
+   "bytes": 3377183,
+   "key": "full-1_m1-sidewalk-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:23:16Z"
+  },
+  {
+   "bytes": 1194651,
+   "key": "full-1_m1-sidewalk-000400",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:23:21Z"
+  },
+  {
+   "bytes": 2078007,
+   "key": "full-1_m1-curb-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:23:26Z"
+  },
+  {
+   "bytes": 1765173,
+   "key": "full-1_m1-curb-001500",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:23:31Z"
+  },
+  {
+   "bytes": 531624,
+   "key": "full-1_m1-open_space-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:23:36Z"
+  },
+  {
+   "bytes": 245833,
+   "key": "full-1_m1-park_property-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:23:40Z"
+  },
+  {
+   "bytes": 188755,
+   "key": "full-1_m1-hydro-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:23:44Z"
+  },
+  {
+   "bytes": 403,
+   "key": "full-1_m1-access_point-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:23:48Z"
+  },
+  {
+   "bytes": 694,
+   "key": "full-1_m1-access_area-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:23:52Z"
+  },
+  {
+   "bytes": 3222953,
+   "key": "full-1_0-roadbed-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:23:55Z"
+  },
+  {
+   "bytes": 3138963,
+   "key": "full-1_0-roadbed-000700",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:24:00Z"
+  },
+  {
+   "bytes": 1451346,
+   "key": "full-1_0-roadbed-001400",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:24:06Z"
+  },
+  {
+   "bytes": 1045870,
+   "key": "full-1_0-sidewalk-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:24:10Z"
+  },
+  {
+   "bytes": 4786697,
+   "key": "full-1_0-sidewalk-000400",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:24:14Z"
+  },
+  {
+   "bytes": 2321201,
+   "key": "full-1_0-sidewalk-000800",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:24:20Z"
+  },
+  {
+   "bytes": 2582010,
+   "key": "full-1_0-curb-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:24:26Z"
+  },
+  {
+   "bytes": 2587472,
+   "key": "full-1_0-curb-001500",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:24:34Z"
+  },
+  {
+   "bytes": 2468869,
+   "key": "full-1_0-curb-003000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:24:37Z"
+  },
+  {
+   "bytes": 572748,
+   "key": "full-1_0-open_space-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:24:42Z"
+  },
+  {
+   "bytes": 68596,
+   "key": "full-1_0-park_property-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:24:46Z"
+  },
+  {
+   "bytes": 188755,
+   "key": "full-1_0-hydro-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:24:51Z"
+  },
+  {
+   "bytes": 135,
+   "key": "full-1_0-access_point-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:24:54Z"
+  },
+  {
+   "bytes": 2842,
+   "key": "full-1_0-access_area-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:24:59Z"
+  },
+  {
+   "bytes": 3234374,
+   "key": "full-1_1-roadbed-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:25:03Z"
+  },
+  {
+   "bytes": 3861039,
+   "key": "full-1_1-roadbed-000700",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:25:09Z"
+  },
+  {
+   "bytes": 2725198,
+   "key": "full-1_1-roadbed-001400",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:25:14Z"
+  },
+  {
+   "bytes": 22083,
+   "key": "full-1_1-roadbed-002100",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:25:20Z"
+  },
+  {
+   "bytes": 2232169,
+   "key": "full-1_1-sidewalk-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:25:34Z"
+  },
+  {
+   "bytes": 4415882,
+   "key": "full-1_1-sidewalk-000400",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:25:39Z"
+  },
+  {
+   "bytes": 3164782,
+   "key": "full-1_1-sidewalk-000800",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:25:43Z"
+  },
+  {
+   "bytes": 2662724,
+   "key": "full-1_1-curb-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:25:46Z"
+  },
+  {
+   "bytes": 2794582,
+   "key": "full-1_1-curb-001500",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:25:50Z"
+  },
+  {
+   "bytes": 2460658,
+   "key": "full-1_1-curb-003000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:25:53Z"
+  },
+  {
+   "bytes": 1057664,
+   "key": "full-1_1-curb-004500",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:25:56Z"
+  },
+  {
+   "bytes": 989339,
+   "key": "full-1_1-open_space-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:25:58Z"
+  },
+  {
+   "bytes": 131761,
+   "key": "full-1_1-park_property-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:26:04Z"
+  },
+  {
+   "bytes": 373571,
+   "key": "full-1_1-hydro-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:26:09Z"
+  },
+  {
+   "bytes": 268,
+   "key": "full-1_1-access_point-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:26:14Z"
+  },
+  {
+   "bytes": 1233,
+   "key": "full-1_1-access_area-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:26:17Z"
+  },
+  {
+   "bytes": 2249508,
+   "key": "full-1_2-roadbed-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:26:20Z"
+  },
+  {
+   "bytes": 2230032,
+   "key": "full-1_2-sidewalk-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:26:26Z"
+  },
+  {
+   "bytes": 1933657,
+   "key": "full-1_2-curb-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:26:31Z"
+  },
+  {
+   "bytes": 189811,
+   "key": "full-1_2-open_space-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:26:35Z"
+  },
+  {
+   "bytes": 3,
+   "key": "full-1_2-park_property-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:26:37Z"
+  },
+  {
+   "bytes": 387307,
+   "key": "full-1_2-hydro-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:26:39Z"
+  },
+  {
+   "bytes": 3,
+   "key": "full-1_2-access_point-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:26:43Z"
+  },
+  {
+   "bytes": 3,
+   "key": "full-1_2-access_area-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:26:44Z"
+  },
+  {
+   "bytes": 1101568,
+   "key": "full-2_m4-roadbed-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:26:47Z"
+  },
+  {
+   "bytes": 625915,
+   "key": "full-2_m4-sidewalk-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:26:51Z"
+  },
+  {
+   "bytes": 628705,
+   "key": "full-2_m4-curb-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:26:57Z"
+  },
+  {
+   "bytes": 280994,
+   "key": "full-2_m4-open_space-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:27:02Z"
+  },
+  {
+   "bytes": 165046,
+   "key": "full-2_m4-park_property-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:27:05Z"
+  },
+  {
+   "bytes": 188755,
+   "key": "full-2_m4-hydro-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:27:07Z"
+  },
+  {
+   "bytes": 3,
+   "key": "full-2_m4-access_point-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:27:10Z"
+  },
+  {
+   "bytes": 3,
+   "key": "full-2_m4-access_area-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:27:12Z"
+  },
+  {
+   "bytes": 4017352,
+   "key": "full-2_m3-roadbed-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:27:14Z"
+  },
+  {
+   "bytes": 78547,
+   "key": "full-2_m3-roadbed-000700",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:27:19Z"
+  },
+  {
+   "bytes": 3751302,
+   "key": "full-2_m3-sidewalk-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:27:23Z"
+  },
+  {
+   "bytes": 1150879,
+   "key": "full-2_m3-sidewalk-000400",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:27:28Z"
+  },
+  {
+   "bytes": 2955246,
+   "key": "full-2_m3-curb-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:27:31Z"
+  },
+  {
+   "bytes": 454692,
+   "key": "full-2_m3-curb-001500",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:27:40Z"
+  },
+  {
+   "bytes": 1025604,
+   "key": "full-2_m3-open_space-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:27:52Z"
+  },
+  {
+   "bytes": 403841,
+   "key": "full-2_m3-park_property-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:27:57Z"
+  },
+  {
+   "bytes": 188755,
+   "key": "full-2_m3-hydro-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:28:00Z"
+  },
+  {
+   "bytes": 3,
+   "key": "full-2_m3-access_point-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:28:03Z"
+  },
+  {
+   "bytes": 3,
+   "key": "full-2_m3-access_area-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:28:05Z"
+  },
+  {
+   "bytes": 3740512,
+   "key": "full-2_m2-roadbed-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:28:09Z"
+  },
+  {
+   "bytes": 3147463,
+   "key": "full-2_m2-roadbed-000700",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:28:16Z"
+  },
+  {
+   "bytes": 1679571,
+   "key": "full-2_m2-sidewalk-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:28:20Z"
+  },
+  {
+   "bytes": 8011448,
+   "key": "full-2_m2-sidewalk-000400",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:28:23Z"
+  },
+  {
+   "bytes": 287689,
+   "key": "full-2_m2-sidewalk-000800",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:28:30Z"
+  },
+  {
+   "bytes": 2810818,
+   "key": "full-2_m2-curb-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:28:33Z"
+  },
+  {
+   "bytes": 3075510,
+   "key": "full-2_m2-curb-001500",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:28:38Z"
+  },
+  {
+   "bytes": 560356,
+   "key": "full-2_m2-curb-003000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:28:47Z"
+  },
+  {
+   "bytes": 1358103,
+   "key": "full-2_m2-open_space-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:28:56Z"
+  },
+  {
+   "bytes": 397795,
+   "key": "full-2_m2-park_property-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:28:59Z"
+  },
+  {
+   "bytes": 836691,
+   "key": "full-2_m2-hydro-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:29:02Z"
+  },
+  {
+   "bytes": 3,
+   "key": "full-2_m2-access_point-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:29:05Z"
+  },
+  {
+   "bytes": 3,
+   "key": "full-2_m2-access_area-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:29:07Z"
+  },
+  {
+   "bytes": 3457879,
+   "key": "full-2_m1-roadbed-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:29:11Z"
+  },
+  {
+   "bytes": 3672760,
+   "key": "full-2_m1-roadbed-000700",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:29:17Z"
+  },
+  {
+   "bytes": 316000,
+   "key": "full-2_m1-roadbed-001400",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:29:20Z"
+  },
+  {
+   "bytes": 3891513,
+   "key": "full-2_m1-sidewalk-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:29:23Z"
+  },
+  {
+   "bytes": 5691680,
+   "key": "full-2_m1-sidewalk-000400",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:29:32Z"
+  },
+  {
+   "bytes": 2627276,
+   "key": "full-2_m1-curb-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:29:35Z"
+  },
+  {
+   "bytes": 2793515,
+   "key": "full-2_m1-curb-001500",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:29:39Z"
+  },
+  {
+   "bytes": 1530594,
+   "key": "full-2_m1-curb-003000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:29:43Z"
+  },
+  {
+   "bytes": 747278,
+   "key": "full-2_m1-open_space-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:29:48Z"
+  },
+  {
+   "bytes": 114548,
+   "key": "full-2_m1-park_property-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:29:50Z"
+  },
+  {
+   "bytes": 865593,
+   "key": "full-2_m1-hydro-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:29:58Z"
+  },
+  {
+   "bytes": 3,
+   "key": "full-2_m1-access_point-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:30:08Z"
+  },
+  {
+   "bytes": 3,
+   "key": "full-2_m1-access_area-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:30:10Z"
+  },
+  {
+   "bytes": 3672078,
+   "key": "full-2_0-roadbed-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:30:15Z"
+  },
+  {
+   "bytes": 3481547,
+   "key": "full-2_0-sidewalk-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:30:20Z"
+  },
+  {
+   "bytes": 2509286,
+   "key": "full-2_0-curb-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:30:27Z"
+  },
+  {
+   "bytes": 697269,
+   "key": "full-2_0-curb-001500",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:30:31Z"
+  },
+  {
+   "bytes": 138507,
+   "key": "full-2_0-open_space-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:30:39Z"
+  },
+  {
+   "bytes": 31700,
+   "key": "full-2_0-park_property-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:30:46Z"
+  },
+  {
+   "bytes": 255835,
+   "key": "full-2_0-hydro-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:30:55Z"
+  },
+  {
+   "bytes": 1075,
+   "key": "full-2_0-access_point-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:31:00Z"
+  },
+  {
+   "bytes": 6844,
+   "key": "full-2_0-access_area-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:31:04Z"
+  },
+  {
+   "bytes": 1632901,
+   "key": "full-2_1-roadbed-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:31:09Z"
+  },
+  {
+   "bytes": 1927339,
+   "key": "full-2_1-sidewalk-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:31:17Z"
+  },
+  {
+   "bytes": 1353921,
+   "key": "full-2_1-curb-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:31:32Z"
+  },
+  {
+   "bytes": 127840,
+   "key": "full-2_1-open_space-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:31:38Z"
+  },
+  {
+   "bytes": 18664,
+   "key": "full-2_1-park_property-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:31:41Z"
+  },
+  {
+   "bytes": 210746,
+   "key": "full-2_1-hydro-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:31:44Z"
+  },
+  {
+   "bytes": 1341,
+   "key": "full-2_1-access_point-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:31:49Z"
+  },
+  {
+   "bytes": 5411,
+   "key": "full-2_1-access_area-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:31:53Z"
+  },
+  {
+   "bytes": 2474233,
+   "key": "full-3_m5-roadbed-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:31:58Z"
+  },
+  {
+   "bytes": 2883343,
+   "key": "full-3_m5-sidewalk-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:32:03Z"
+  },
+  {
+   "bytes": 2032106,
+   "key": "full-3_m5-curb-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:32:07Z"
+  },
+  {
+   "bytes": 439927,
+   "key": "full-3_m5-open_space-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:32:13Z"
+  },
+  {
+   "bytes": 175864,
+   "key": "full-3_m5-park_property-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:32:16Z"
+  },
+  {
+   "bytes": 387245,
+   "key": "full-3_m5-hydro-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:32:20Z"
+  },
+  {
+   "bytes": 135,
+   "key": "full-3_m5-access_point-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:32:24Z"
+  },
+  {
+   "bytes": 2684,
+   "key": "full-3_m5-access_area-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:32:26Z"
+  },
+  {
+   "bytes": 2695928,
+   "key": "full-3_m4-roadbed-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:32:28Z"
+  },
+  {
+   "bytes": 3325812,
+   "key": "full-3_m4-roadbed-000700",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:32:33Z"
+  },
+  {
+   "bytes": 458238,
+   "key": "full-3_m4-roadbed-001400",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:32:37Z"
+  },
+  {
+   "bytes": 4028118,
+   "key": "full-3_m4-sidewalk-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:32:41Z"
+  },
+  {
+   "bytes": 2156336,
+   "key": "full-3_m4-sidewalk-000400",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:32:45Z"
+  },
+  {
+   "bytes": 2629357,
+   "key": "full-3_m4-curb-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:32:49Z"
+  },
+  {
+   "bytes": 2569318,
+   "key": "full-3_m4-curb-001500",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:32:55Z"
+  },
+  {
+   "bytes": 708788,
+   "key": "full-3_m4-open_space-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:32:58Z"
+  },
+  {
+   "bytes": 245165,
+   "key": "full-3_m4-park_property-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:33:01Z"
+  },
+  {
+   "bytes": 337296,
+   "key": "full-3_m4-hydro-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:33:05Z"
+  },
+  {
+   "bytes": 3,
+   "key": "full-3_m4-access_point-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:33:09Z"
+  },
+  {
+   "bytes": 3,
+   "key": "full-3_m4-access_area-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:33:12Z"
+  },
+  {
+   "bytes": 2776734,
+   "key": "full-3_m3-roadbed-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:33:15Z"
+  },
+  {
+   "bytes": 2665927,
+   "key": "full-3_m3-sidewalk-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:33:20Z"
+  },
+  {
+   "bytes": 2198246,
+   "key": "full-3_m3-curb-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:33:24Z"
+  },
+  {
+   "bytes": 449755,
+   "key": "full-3_m3-open_space-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:33:31Z"
+  },
+  {
+   "bytes": 132178,
+   "key": "full-3_m3-park_property-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:33:34Z"
+  },
+  {
+   "bytes": 148542,
+   "key": "full-3_m3-hydro-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:33:37Z"
+  },
+  {
+   "bytes": 3,
+   "key": "full-3_m3-access_point-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:33:43Z"
+  },
+  {
+   "bytes": 3,
+   "key": "full-3_m3-access_area-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:33:45Z"
+  },
+  {
+   "bytes": 2917057,
+   "key": "full-3_m2-roadbed-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:33:48Z"
+  },
+  {
+   "bytes": 2059922,
+   "key": "full-3_m2-roadbed-000700",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:33:55Z"
+  },
+  {
+   "bytes": 2765622,
+   "key": "full-3_m2-sidewalk-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:33:57Z"
+  },
+  {
+   "bytes": 1931739,
+   "key": "full-3_m2-sidewalk-000400",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:34:02Z"
+  },
+  {
+   "bytes": 2574968,
+   "key": "full-3_m2-curb-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:34:07Z"
+  },
+  {
+   "bytes": 1481215,
+   "key": "full-3_m2-curb-001500",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:34:13Z"
+  },
+  {
+   "bytes": 746853,
+   "key": "full-3_m2-open_space-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:34:18Z"
+  },
+  {
+   "bytes": 133691,
+   "key": "full-3_m2-park_property-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:34:21Z"
+  },
+  {
+   "bytes": 813631,
+   "key": "full-3_m2-hydro-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:34:29Z"
+  },
+  {
+   "bytes": 3,
+   "key": "full-3_m2-access_point-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:34:34Z"
+  },
+  {
+   "bytes": 3,
+   "key": "full-3_m2-access_area-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:34:37Z"
+  },
+  {
+   "bytes": 1175251,
+   "key": "full-3_m1-roadbed-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:34:41Z"
+  },
+  {
+   "bytes": 1481288,
+   "key": "full-3_m1-sidewalk-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:34:46Z"
+  },
+  {
+   "bytes": 968676,
+   "key": "full-3_m1-curb-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:34:49Z"
+  },
+  {
+   "bytes": 189359,
+   "key": "full-3_m1-open_space-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:34:53Z"
+  },
+  {
+   "bytes": 30501,
+   "key": "full-3_m1-park_property-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:34:58Z"
+  },
+  {
+   "bytes": 776313,
+   "key": "full-3_m1-hydro-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:35:03Z"
+  },
+  {
+   "bytes": 270,
+   "key": "full-3_m1-access_point-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:35:18Z"
+  },
+  {
+   "bytes": 1870,
+   "key": "full-3_m1-access_area-000000",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:35:20Z"
+  },
+  {
+   "bytes": 12522,
+   "key": "meta-post-roadbed",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:35:23Z"
+  },
+  {
+   "bytes": 5657,
+   "key": "meta-post-sidewalk",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:35:27Z"
+  },
+  {
+   "bytes": 10192,
+   "key": "meta-post-curb",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:35:31Z"
+  },
+  {
+   "bytes": 71407,
+   "key": "meta-post-cscl",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:35:34Z"
+  },
+  {
+   "bytes": 21119,
+   "key": "meta-post-park_a",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:35:37Z"
+  },
+  {
+   "bytes": 53302,
+   "key": "meta-post-park_b",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:35:43Z"
+  },
+  {
+   "bytes": 14457,
+   "key": "meta-post-hydro",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:35:46Z"
+  },
+  {
+   "bytes": 16733,
+   "key": "meta-post-access_points",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:35:49Z"
+  },
+  {
+   "bytes": 11775,
+   "key": "meta-post-access_areas",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:35:51Z"
+  },
+  {
+   "bytes": 12302,
+   "key": "meta-post-sidewalk_table",
+   "retry": 0,
+   "stage": "full",
+   "status": 200,
+   "utc": "2026-12-27T02:35:55Z"
+  }
+ ],
+ "bytes": 235745669,
+ "coordinateSystem": "SODA GeoJSON WGS84 lon/lat; projected EPSG:32618 x=E-580000,z=4512000-N; horizontal only",
+ "host": "official NYC Open Data",
+ "metadata": {
+  "meta-access_areas": {
+   "agency": "Department of City Planning (DCP)",
+   "fields": [
+    [
+     "the_geom",
+     "multipolygon"
+    ],
+    [
+     "wpaa_id",
+     "text"
+    ],
+    [
+     "sign_name",
+     "text"
+    ],
+    [
+     "shape_leng",
+     "number"
+    ],
+    [
+     "shape_area",
+     "number"
+    ]
+   ],
+   "id": "bug9-xeqp",
+   "licenseMetadata": null,
+   "publicationDate": 1698873889,
+   "rowsUpdatedAt": 1698873883,
+   "title": "Waterfront Public Access Areas (WPAAs) - Footprints"
+  },
+  "meta-access_points": {
+   "agency": "Department of City Planning (DCP)",
+   "fields": [
+    [
+     "the_geom",
+     "point"
+    ],
+    [
+     "wpaa_id",
+     "text"
+    ],
+    [
+     "wpaa_name",
+     "text"
+    ],
+    [
+     "intersect_",
+     "text"
+    ]
+   ],
+   "id": "9y58-8zvz",
+   "licenseMetadata": null,
+   "publicationDate": 1698874081,
+   "rowsUpdatedAt": 1698874075,
+   "title": "Waterfront Public Access Areas (WPAAs) - Access Points"
+  },
+  "meta-cscl": {
+   "agency": "Office of Technology and Innovation (OTI)",
+   "fields": [
+    [
+     "the_geom",
+     "multiline"
+    ],
+    [
+     "physicalid",
+     "number"
+    ],
+    [
+     "l_low_hn",
+     "text"
+    ],
+    [
+     "l_high_hn",
+     "text"
+    ],
+    [
+     "r_low_hn",
+     "text"
+    ],
+    [
+     "r_high_hn",
+     "text"
+    ],
+    [
+     "l_zip",
+     "text"
+    ],
+    [
+     "r_zip",
+     "text"
+    ],
+    [
+     "status",
+     "text"
+    ],
+    [
+     "bike_lane",
+     "text"
+    ],
+    [
+     "trafdir",
+     "text"
+    ],
+    [
+     "rw_type",
+     "number"
+    ],
+    [
+     "pre_type",
+     "text"
+    ],
+    [
+     "post_type",
+     "text"
+    ],
+    [
+     "objectid",
+     "number"
+    ],
+    [
+     "fcc",
+     "text"
+    ],
+    [
+     "l_blockfaceid",
+     "number"
+    ],
+    [
+     "r_blockfaceid",
+     "number"
+    ],
+    [
+     "avgtravtime",
+     "number"
+    ],
+    [
+     "rwjurisdiction",
+     "text"
+    ],
+    [
+     "nominaldir",
+     "text"
+    ],
+    [
+     "accessible",
+     "text"
+    ],
+    [
+     "nonped",
+     "text"
+    ],
+    [
+     "boroughcode",
+     "text"
+    ],
+    [
+     "borough_indicator",
+     "text"
+    ],
+    [
+     "seglocstatus",
+     "text"
+    ],
+    [
+     "sandist_ind",
+     "text"
+    ],
+    [
+     "lsubsect",
+     "text"
+    ],
+    [
+     "rsubsect",
+     "text"
+    ],
+    [
+     "continuous_parity_flag",
+     "text"
+    ],
+    [
+     "twisted_parity_flag",
+     "text"
+    ],
+    [
+     "posted_speed",
+     "number"
+    ],
+    [
+     "segmentlength",
+     "number"
+    ],
+    [
+     "streetwidth",
+     "number"
+    ],
+    [
+     "streetwidth_irr",
+     "text"
+    ],
+    [
+     "special_disaster",
+     "text"
+    ],
+    [
+     "fire_lane",
+     "text"
+    ],
+    [
+     "created_date",
+     "date"
+    ],
+    [
+     "modified_date",
+     "date"
+    ],
+    [
+     "within_bndy_dist",
+     "text"
+    ],
+    [
+     "truck_route_type",
+     "text"
+    ],
+    [
+     "collectionmethod",
+     "text"
+    ],
+    [
+     "from_level_code",
+     "number"
+    ],
+    [
+     "to_level_code",
+     "number"
+    ],
+    [
+     "b5sc",
+     "text"
+    ],
+    [
+     "snow_priority",
+     "text"
+    ],
+    [
+     "joinid",
+     "text"
+    ],
+    [
+     "bphys_id",
+     "number"
+    ],
+    [
+     "carto_display_level",
+     "text"
+    ],
+    [
+     "number_travel_lanes",
+     "number"
+    ],
+    [
+     "number_park_lanes",
+     "number"
+    ],
+    [
+     "number_total_lanes",
+     "number"
+    ],
+    [
+     "pre_modifier",
+     "text"
+    ],
+    [
+     "pre_directional",
+     "text"
+    ],
+    [
+     "post_directional",
+     "text"
+    ],
+    [
+     "post_modifier",
+     "text"
+    ],
+    [
+     "full_street_name",
+     "text"
+    ],
+    [
+     "bike_trafdir",
+     "text"
+    ],
+    [
+     "shape_length",
+     "number"
+    ],
+    [
+     "globalid",
+     "text"
+    ],
+    [
+     "segment_type",
+     "text"
+    ],
+    [
+     "segment_type_value",
+     "text"
+    ],
+    [
+     "street_name",
+     "text"
+    ],
+    [
+     "stname_label",
+     "text"
+    ]
+   ],
+   "id": "inkn-q76z",
+   "licenseMetadata": null,
+   "publicationDate": 1744307237,
+   "rowsUpdatedAt": 1797726136,
+   "title": "Centerline"
+  },
+  "meta-curb": {
+   "agency": "Office of Technology and Innovation (OTI)",
+   "fields": [
+    [
+     "the_geom",
+     "multiline"
+    ],
+    [
+     "source_id",
+     "number"
+    ],
+    [
+     "feat_code",
+     "number"
+    ],
+    [
+     "sub_code",
+     "number"
+    ],
+    [
+     "status",
+     "text"
+    ],
+    [
+     "shape_leng",
+     "number"
+    ]
+   ],
+   "id": "5xvt-8cbk",
+   "licenseMetadata": null,
+   "publicationDate": 1713469750,
+   "rowsUpdatedAt": 1713991548,
+   "title": "NYC Planimetric Database: Curbs"
+  },
+  "meta-hydro": {
+   "agency": "Office of Technology and Innovation (OTI)",
+   "fields": [
+    [
+     "the_geom",
+     "multipolygon"
+    ],
+    [
+     "name",
+     "text"
+    ],
+    [
+     "source_id",
+     "number"
+    ],
+    [
+     "feat_code",
+     "number"
+    ],
+    [
+     "sub_code",
+     "number"
+    ],
+    [
+     "status",
+     "text"
+    ],
+    [
+     "shape_leng",
+     "number"
+    ],
+    [
+     "shape_area",
+     "number"
+    ]
+   ],
+   "id": "pjs3-c3z5",
+   "licenseMetadata": null,
+   "publicationDate": 1457991762,
+   "rowsUpdatedAt": 1713989305,
+   "title": "NYC Planimetric Database: Hydrography"
+  },
+  "meta-park_a": {
+   "agency": "Office of Technology and Innovation (OTI)",
+   "fields": [
+    [
+     "the_geom",
+     "multipolygon"
+    ],
+    [
+     "park_name",
+     "text"
+    ],
+    [
+     "feat_code",
+     "number"
+    ],
+    [
+     "source_id",
+     "number"
+    ],
+    [
+     "sub_code",
+     "number"
+    ],
+    [
+     "landuse",
+     "text"
+    ],
+    [
+     "parknum",
+     "text"
+    ],
+    [
+     "status",
+     "text"
+    ],
+    [
+     "system",
+     "text"
+    ],
+    [
+     "shape_leng",
+     "number"
+    ],
+    [
+     "shape_area",
+     "number"
+    ]
+   ],
+   "id": "y6ja-fw4f",
+   "licenseMetadata": null,
+   "publicationDate": 1457992629,
+   "rowsUpdatedAt": 1714063822,
+   "title": "NYC Planimetric Database: Open Space (Parks)"
+  },
+  "meta-park_b": {
+   "agency": "Department of Parks and Recreation (DPR)",
+   "fields": [
+    [
+     "acquisitiondate",
+     "calendar_date"
+    ],
+    [
+     "acres",
+     "number"
+    ],
+    [
+     "address",
+     "text"
+    ],
+    [
+     "borough",
+     "text"
+    ],
+    [
+     "class",
+     "text"
+    ],
+    [
+     "communityboard",
+     "number"
+    ],
+    [
+     "councildistrict",
+     "text"
+    ],
+    [
+     "department",
+     "text"
+    ],
+    [
+     "gisobjid",
+     "number"
+    ],
+    [
+     "gispropnum",
+     "text"
+    ],
+    [
+     "globalid",
+     "text"
+    ],
+    [
+     "jurisdiction",
+     "text"
+    ],
+    [
+     "location",
+     "text"
+    ],
+    [
+     "mapped",
+     "text"
+    ],
+    [
+     "name311",
+     "text"
+    ],
+    [
+     "nys_assembly",
+     "number"
+    ],
+    [
+     "nys_senate",
+     "number"
+    ],
+    [
+     "objectid",
+     "number"
+    ],
+    [
+     "omppropid",
+     "text"
+    ],
+    [
+     "parentid",
+     "text"
+    ],
+    [
+     "permit",
+     "checkbox"
+    ],
+    [
+     "permitdistrict",
+     "text"
+    ],
+    [
+     "permitparent",
+     "text"
+    ],
+    [
+     "pip_ratable",
+     "checkbox"
+    ],
+    [
+     "precinct",
+     "number"
+    ],
+    [
+     "retired",
+     "checkbox"
+    ],
+    [
+     "signname",
+     "text"
+    ],
+    [
+     "subcategory",
+     "text"
+    ],
+    [
+     "typecategory",
+     "text"
+    ],
+    [
+     "us_congress",
+     "number"
+    ],
+    [
+     "waterfront",
+     "checkbox"
+    ],
+    [
+     "zipcode",
+     "text"
+    ],
+    [
+     "multipolygon",
+     "multipolygon"
+    ]
+   ],
+   "id": "enfh-gkve",
+   "licenseMetadata": null,
+   "publicationDate": 1733507116,
+   "rowsUpdatedAt": 1798207354,
+   "title": "Parks Properties"
+  },
+  "meta-roadbed": {
+   "agency": "Office of Technology and Innovation (OTI)",
+   "fields": [
+    [
+     "the_geom",
+     "multipolygon"
+    ],
+    [
+     "source_id",
+     "number"
+    ],
+    [
+     "sub_code",
+     "number"
+    ],
+    [
+     "feat_code",
+     "number"
+    ],
+    [
+     "status",
+     "text"
+    ],
+    [
+     "shape_leng",
+     "number"
+    ],
+    [
+     "shape_area",
+     "number"
+    ]
+   ],
+   "id": "i36f-5ih7",
+   "licenseMetadata": null,
+   "publicationDate": 1458055202,
+   "rowsUpdatedAt": 1713990327,
+   "title": "NYC Planimetric Database: Roadbed"
+  },
+  "meta-sidewalk": {
+   "agency": "Office of Technology and Innovation (OTI)",
+   "fields": [],
+   "id": "vfx9-tbb6",
+   "licenseMetadata": null,
+   "publicationDate": 1713990287,
+   "rowsUpdatedAt": 1713990022,
+   "title": "NYC Planimetric Database: Sidewalk"
+  },
+  "meta-sidewalk_table": {
+   "agency": "Office of Technology and Innovation (OTI)",
+   "fields": [
+    [
+     "the_geom",
+     "multipolygon"
+    ],
+    [
+     "source_id",
+     "number"
+    ],
+    [
+     "sub_code",
+     "number"
+    ],
+    [
+     "feat_code",
+     "number"
+    ],
+    [
+     "status",
+     "text"
+    ],
+    [
+     "shape_leng",
+     "number"
+    ],
+    [
+     "shape_area",
+     "number"
+    ]
+   ],
+   "id": "52n9-sdep",
+   "licenseMetadata": null,
+   "publicationDate": 1458053708,
+   "rowsUpdatedAt": 1713990022,
+   "title": "NYC Planimetric Database: Sidewalk"
+  }
+ },
+ "pilotBytes": 13349673,
+ "pilotRequests": 20,
+ "policy": "https://cityofnewyork.github.io/opendatatsm/publicpolicies.html",
+ "priorArchives": {
+  "controls.xz": "1f89ac94d74858d1fc1f9ba011a320b07592575586320c8a63bc4af322633a71",
+  "cscl.xz": "9411db424f25cb8d1cb24a171976806268d25dbd224f0ba5a052e5648d4c1d42",
+  "lidar.json": "1297b88d413cc39f6ce05ed47825159679b57ea8cb90fb112c67c5f14c23c207"
+ },
+ "priorRecords": {
+  "brooklyn": {
+   "archive": "controls.xz",
+   "bytes": 74710,
+   "id": "inkn-q76z",
+   "offset": 1517994,
+   "provider": "Office of Technology and Innovation (OTI)",
+   "records": 175,
+   "rowsUpdatedUTC": "2026-12-20T00:22:16+00:00",
+   "sha256": "32878ce40277940cfdeb83a75fc65f1bd5246e42792e9eb155e46bb1915d1108",
+   "title": "Centerline",
+   "url": "https://data.cityofnewyork.us/resource/inkn-q76z.json?%24where=full_street_name+like+%27%25BROOKLYN+BR%25%27&%24select=the_geom%2Cphysicalid%2Crw_type%2Cstatus%2Cstreetwidth%2Cfrom_level_code%2Cto_level_code%2Cnonped%2Caccessible%2Crwjurisdiction%2Cfull_street_name&%24order=physicalid&%24limit=2000"
+  },
+  "city": {
+   "archive": "cscl.xz",
+   "bytes": 5441006,
+   "id": "inkn-q76z",
+   "offset": 0,
+   "provider": "Office of Technology and Innovation (OTI)",
+   "records": 14116,
+   "rowsUpdatedUTC": "2026-12-20T00:22:16+00:00",
+   "sha256": "ab7a65ff94e5da5b90bf6bb1f9e219f7ed88f86ae807f897de428f4540adbb56",
+   "title": "Centerline",
+   "url": "https://data.cityofnewyork.us/resource/inkn-q76z.json?%24where=boroughcode%3D%271%27&%24select=the_geom%2Cphysicalid%2Crw_type%2Cstatus%2Cstreetwidth%2Cfrom_level_code%2Cto_level_code%2Cnonped%2Caccessible%2Crwjurisdiction%2Cfull_street_name%2Cobjectid&%24order=objectid&%24limit=16000"
+  },
+  "structure": {
+   "archive": "controls.xz",
+   "bytes": 45679,
+   "id": "r9cu-9r7b",
+   "offset": 1472315,
+   "provider": "Office of Technology and Innovation (OTI)",
+   "records": 1,
+   "rowsUpdatedUTC": "2024-04-25T13:40:12+00:00",
+   "sha256": "45a7ebf2d61b39c429a39c1df064af9a7973524c8a8b7a740ddbd8f92e12c2ae",
+   "title": "NYC Planimetric Database: Transportation Structures",
+   "url": "https://data.cityofnewyork.us/resource/r9cu-9r7b.json?%24where=upper%28name%29+like+%27%25BROOKLYN+BR%25%27&%24order=source_id&%24limit=2000"
+  },
+  "wpaa": {
+   "archive": "controls.xz",
+   "bytes": 4009,
+   "id": "9y58-8zvz",
+   "offset": 1468306,
+   "provider": "Department of City Planning (DCP)",
+   "records": 29,
+   "rowsUpdatedUTC": "2023-11-01T21:27:55+00:00",
+   "sha256": "a71dfa83005b03f55eb6c90ddb24ab588b1273521cb11a26ded71443fee55734",
+   "title": "Waterfront Public Access Areas (WPAAs) - Access Points",
+   "url": "https://data.cityofnewyork.us/resource/9y58-8zvz.json?%24where=within_box%28the_geom%2C40.883%2C-74.022%2C40.7%2C-73.91%29&%24select=the_geom%2Cwpaa_id%2Cwpaa_name&%24order=wpaa_id&%24limit=2000"
+  }
+ },
+ "records": {
+  "doc-bridge": {
+   "bytes": 24636,
+   "sha256": "ae05fe49f3129c63fd1d4ebc5e404f6ece31d61bd5cd4f8c6211f3b1d42c205f",
+   "stage": "pilot",
+   "url": "https://www.nyc.gov/html/dot/html/infrastructure/brooklyn-bridge.shtml",
+   "utc": "2026-12-27T02:19:01Z"
+  },
+  "doc-capture": {
+   "bytes": 86947,
+   "sha256": "fc222e0be74ccc5364d5b434acb24961a2c36196c8b17a484967f3583346ae3c",
+   "stage": "pilot",
+   "url": "https://raw.githubusercontent.com/CityOfNewYork/nyc-planimetrics/main/Capture_Rules.md",
+   "utc": "2026-12-27T02:18:57Z"
+  },
+  "full-0_1-access_area-000000": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/bug9-xeqp.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0470102+40.6994139%2C-74.0163529+40.6994139%2C-74.0163529+40.7227472%2C-74.0470102+40.7227472%2C-74.0470102+40.6994139%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:21:43Z"
+  },
+  "full-0_1-access_point-000000": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/9y58-8zvz.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0470102+40.6994139%2C-74.0163529+40.6994139%2C-74.0163529+40.7227472%2C-74.0470102+40.7227472%2C-74.0470102+40.6994139%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:21:40Z"
+  },
+  "full-0_1-curb-000000": {
+   "bytes": 251242,
+   "sha256": "a37dde5bcbddc7dbae1dbcc62cc3b72144f9d27a5cd9da2ccbb805fc0f0a3120",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0470102+40.6994139%2C-74.0163529+40.6994139%2C-74.0163529+40.7227472%2C-74.0470102+40.7227472%2C-74.0470102+40.6994139%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=0",
+   "utc": "2026-12-27T02:21:23Z"
+  },
+  "full-0_1-hydro-000000": {
+   "bytes": 329240,
+   "sha256": "cda8e4a8b5be2df1b33447fce28b042c1ec04c992ba1282ef757de5ce29deccd",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/pjs3-c3z5.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cname&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0470102+40.6994139%2C-74.0163529+40.6994139%2C-74.0163529+40.7227472%2C-74.0470102+40.7227472%2C-74.0470102+40.6994139%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=80&%24offset=0",
+   "utc": "2026-12-27T02:21:35Z"
+  },
+  "full-0_1-open_space-000000": {
+   "bytes": 83211,
+   "sha256": "22d53b611c012667311cf39001006c1eefcd621f1e7bed3e26b3495ee46f0bad",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/y6ja-fw4f.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cparknum%2Clanduse&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0470102+40.6994139%2C-74.0163529+40.6994139%2C-74.0163529+40.7227472%2C-74.0470102+40.7227472%2C-74.0470102+40.6994139%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1000&%24offset=0",
+   "utc": "2026-12-27T02:21:28Z"
+  },
+  "full-0_1-park_property-000000": {
+   "bytes": 37952,
+   "sha256": "1d2c4c355c0d44e04bf1179c4468f0819d147d982994da631dce304e07bcab97",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/enfh-gkve.json?%24select=%3Aid+as+row_id%2Cmultipolygon%2Cobjectid%2Cgispropnum%2Ctypecategory%2Cretired%2Cborough&%24where=%28intersects%28multipolygon%2C+%27POLYGON+%28%28-74.0470102+40.6994139%2C-74.0163529+40.6994139%2C-74.0163529+40.7227472%2C-74.0470102+40.7227472%2C-74.0470102+40.6994139%29%29%27%29%29+AND+borough%3D%27M%27&%24order=objectid%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:21:32Z"
+  },
+  "full-0_1-roadbed-000000": {
+   "bytes": 449497,
+   "sha256": "8dfd40e00b0b13dfcc6983094f3717f7692fb90dee6c259e6632eeb55dd441ae",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0470102+40.6994139%2C-74.0163529+40.6994139%2C-74.0163529+40.7227472%2C-74.0470102+40.7227472%2C-74.0470102+40.6994139%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=0",
+   "utc": "2026-12-27T02:21:13Z"
+  },
+  "full-0_1-sidewalk-000000": {
+   "bytes": 561693,
+   "sha256": "35b1392abc383e7498b16108d1ff086383e38c13418314ca56133766bbd72a3f",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0470102+40.6994139%2C-74.0163529+40.6994139%2C-74.0163529+40.7227472%2C-74.0470102+40.7227472%2C-74.0470102+40.6994139%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:21:19Z"
+  },
+  "full-0_2-access_area-000000": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/bug9-xeqp.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0533309+40.6809668%2C-74.0166922+40.6809668%2C-74.0166922+40.6997380%2C-74.0533309+40.6997380%2C-74.0533309+40.6809668%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:22:26Z"
+  },
+  "full-0_2-access_point-000000": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/9y58-8zvz.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0533309+40.6809668%2C-74.0166922+40.6809668%2C-74.0166922+40.6997380%2C-74.0533309+40.6997380%2C-74.0533309+40.6809668%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:22:23Z"
+  },
+  "full-0_2-curb-000000": {
+   "bytes": 351501,
+   "sha256": "0a284a1b0c68dc41b737668574fe307f7d3c2d3a89b2e431da7609b34343a39a",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0533309+40.6809668%2C-74.0166922+40.6809668%2C-74.0166922+40.6997380%2C-74.0533309+40.6997380%2C-74.0533309+40.6809668%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=0",
+   "utc": "2026-12-27T02:21:57Z"
+  },
+  "full-0_2-hydro-000000": {
+   "bytes": 353458,
+   "sha256": "6e242f957a82142cbe4439aa764e5798ecc9f28f1e3112b6e1eb4cb05da9bacb",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/pjs3-c3z5.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cname&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0533309+40.6809668%2C-74.0166922+40.6809668%2C-74.0166922+40.6997380%2C-74.0533309+40.6997380%2C-74.0533309+40.6809668%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=80&%24offset=0",
+   "utc": "2026-12-27T02:22:18Z"
+  },
+  "full-0_2-open_space-000000": {
+   "bytes": 49374,
+   "sha256": "e2b0f1a00d839cb8bae0a7fa23ff8fe9c4ff2ecaef17756f49a60d36c00609fb",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/y6ja-fw4f.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cparknum%2Clanduse&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0533309+40.6809668%2C-74.0166922+40.6809668%2C-74.0166922+40.6997380%2C-74.0533309+40.6997380%2C-74.0533309+40.6809668%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1000&%24offset=0",
+   "utc": "2026-12-27T02:22:09Z"
+  },
+  "full-0_2-park_property-000000": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/enfh-gkve.json?%24select=%3Aid+as+row_id%2Cmultipolygon%2Cobjectid%2Cgispropnum%2Ctypecategory%2Cretired%2Cborough&%24where=%28intersects%28multipolygon%2C+%27POLYGON+%28%28-74.0533309+40.6809668%2C-74.0166922+40.6809668%2C-74.0166922+40.6997380%2C-74.0533309+40.6997380%2C-74.0533309+40.6809668%29%29%27%29%29+AND+borough%3D%27M%27&%24order=objectid%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:22:13Z"
+  },
+  "full-0_2-roadbed-000000": {
+   "bytes": 427758,
+   "sha256": "8ed74ed446373153d40e243c57b4ed7612c07f322f94e8d9e76af75057839cb6",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0533309+40.6809668%2C-74.0166922+40.6809668%2C-74.0166922+40.6997380%2C-74.0533309+40.6997380%2C-74.0533309+40.6809668%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=0",
+   "utc": "2026-12-27T02:21:47Z"
+  },
+  "full-0_2-sidewalk-000000": {
+   "bytes": 293116,
+   "sha256": "b7f5c8e11b1246131cc4b053856d23d0efa325fc97729b680ff9cd1e3173a406",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0533309+40.6809668%2C-74.0166922+40.6809668%2C-74.0166922+40.6997380%2C-74.0533309+40.6997380%2C-74.0533309+40.6809668%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:21:53Z"
+  },
+  "full-1_0-access_area-000000": {
+   "bytes": 2842,
+   "sha256": "2d867630cae3e819a4bc6492306e974ca67fbf4b26b04373dea8d2e703f973b6",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/bug9-xeqp.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0163051+40.7267688%2C-73.9794902+40.7267688%2C-73.9794902+40.7547751%2C-74.0163051+40.7547751%2C-74.0163051+40.7267688%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:24:59Z"
+  },
+  "full-1_0-access_point-000000": {
+   "bytes": 135,
+   "sha256": "9be42e47802fe82310d4c5be060860c1ad143ed5e920eed3e50c3751a21824f4",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/9y58-8zvz.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0163051+40.7267688%2C-73.9794902+40.7267688%2C-73.9794902+40.7547751%2C-74.0163051+40.7547751%2C-74.0163051+40.7267688%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:24:54Z"
+  },
+  "full-1_0-curb-000000": {
+   "bytes": 2582010,
+   "sha256": "f0ebaa17fe1d1798f11814408c1c593e24ea48b92d857a77e7a64894ab022a46",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0163051+40.7267688%2C-73.9794902+40.7267688%2C-73.9794902+40.7547751%2C-74.0163051+40.7547751%2C-74.0163051+40.7267688%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=0",
+   "utc": "2026-12-27T02:24:26Z"
+  },
+  "full-1_0-curb-001500": {
+   "bytes": 2587472,
+   "sha256": "ac9fd7fc6e843b1dde8e9194f8744fc0828256a0d837deb6a5e0d7aeff3fffed",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0163051+40.7267688%2C-73.9794902+40.7267688%2C-73.9794902+40.7547751%2C-74.0163051+40.7547751%2C-74.0163051+40.7267688%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=1500",
+   "utc": "2026-12-27T02:24:34Z"
+  },
+  "full-1_0-curb-003000": {
+   "bytes": 2468869,
+   "sha256": "da5c68d21d327b24b00c3825aa835b4a7c1985ddc4d67037c8fdc340793f0152",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0163051+40.7267688%2C-73.9794902+40.7267688%2C-73.9794902+40.7547751%2C-74.0163051+40.7547751%2C-74.0163051+40.7267688%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=3000",
+   "utc": "2026-12-27T02:24:37Z"
+  },
+  "full-1_0-hydro-000000": {
+   "bytes": 188755,
+   "sha256": "545e853151534ffe30c16c9fa539f47e77796e31ab4ebd13585f90e82a773167",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/pjs3-c3z5.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cname&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0163051+40.7267688%2C-73.9794902+40.7267688%2C-73.9794902+40.7547751%2C-74.0163051+40.7547751%2C-74.0163051+40.7267688%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=80&%24offset=0",
+   "utc": "2026-12-27T02:24:51Z"
+  },
+  "full-1_0-open_space-000000": {
+   "bytes": 572748,
+   "sha256": "2b2d46b0fee70dad9d064d3dda5eef1f8bad9552d31d9d33e8b0b8d48ef275d2",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/y6ja-fw4f.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cparknum%2Clanduse&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0163051+40.7267688%2C-73.9794902+40.7267688%2C-73.9794902+40.7547751%2C-74.0163051+40.7547751%2C-74.0163051+40.7267688%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1000&%24offset=0",
+   "utc": "2026-12-27T02:24:42Z"
+  },
+  "full-1_0-park_property-000000": {
+   "bytes": 68596,
+   "sha256": "b4c11407f70fedaa8e5ab65e3ad87d96675608eab839455661a339327c39588d",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/enfh-gkve.json?%24select=%3Aid+as+row_id%2Cmultipolygon%2Cobjectid%2Cgispropnum%2Ctypecategory%2Cretired%2Cborough&%24where=%28intersects%28multipolygon%2C+%27POLYGON+%28%28-74.0163051+40.7267688%2C-73.9794902+40.7267688%2C-73.9794902+40.7547751%2C-74.0163051+40.7547751%2C-74.0163051+40.7267688%29%29%27%29%29+AND+borough%3D%27M%27&%24order=objectid%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:24:46Z"
+  },
+  "full-1_0-roadbed-000000": {
+   "bytes": 3222953,
+   "sha256": "5631e52f2b426f6523cdc79c5caf1d8a57fddbb7ba79ffab169871d3f9fb9eb7",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0163051+40.7267688%2C-73.9794902+40.7267688%2C-73.9794902+40.7547751%2C-74.0163051+40.7547751%2C-74.0163051+40.7267688%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=0",
+   "utc": "2026-12-27T02:23:55Z"
+  },
+  "full-1_0-roadbed-000700": {
+   "bytes": 3138963,
+   "sha256": "2da79274e52697f7db55edf68d9e9dbed37b609b1d60a31a8fc8acc33b4c311d",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0163051+40.7267688%2C-73.9794902+40.7267688%2C-73.9794902+40.7547751%2C-74.0163051+40.7547751%2C-74.0163051+40.7267688%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=700",
+   "utc": "2026-12-27T02:24:00Z"
+  },
+  "full-1_0-roadbed-001400": {
+   "bytes": 1451346,
+   "sha256": "d689b9e8fa50f9dfbb4ea8db6c17c2410867d0de61720f622764f1deee37d117",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0163051+40.7267688%2C-73.9794902+40.7267688%2C-73.9794902+40.7547751%2C-74.0163051+40.7547751%2C-74.0163051+40.7267688%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=1400",
+   "utc": "2026-12-27T02:24:06Z"
+  },
+  "full-1_0-sidewalk-000000": {
+   "bytes": 1045870,
+   "sha256": "95720e978deee4f5ab1fbb4da55d1fcec869a59142e51505d402e5bb47477d2f",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0163051+40.7267688%2C-73.9794902+40.7267688%2C-73.9794902+40.7547751%2C-74.0163051+40.7547751%2C-74.0163051+40.7267688%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:24:10Z"
+  },
+  "full-1_0-sidewalk-000400": {
+   "bytes": 4786697,
+   "sha256": "c4dd10a5f9c1b3cd8fc27d7f0892cc0c91d4de3dbbf50e6a360dedad8798337b",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0163051+40.7267688%2C-73.9794902+40.7267688%2C-73.9794902+40.7547751%2C-74.0163051+40.7547751%2C-74.0163051+40.7267688%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=400",
+   "utc": "2026-12-27T02:24:14Z"
+  },
+  "full-1_0-sidewalk-000800": {
+   "bytes": 2321201,
+   "sha256": "2ee1da5423081d25d0f7147553b1d28479fae31e02a7dfa36adbd7895c99b0b5",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0163051+40.7267688%2C-73.9794902+40.7267688%2C-73.9794902+40.7547751%2C-74.0163051+40.7547751%2C-74.0163051+40.7267688%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=800",
+   "utc": "2026-12-27T02:24:20Z"
+  },
+  "full-1_1-access_area-000000": {
+   "bytes": 1233,
+   "sha256": "b2884ba863890f7d2c1182be798a10284d92445c8b4d1548593e86e23394a957",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/bug9-xeqp.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0167123+40.6990985%2C-73.9799130+40.6990985%2C-73.9799130+40.7271046%2C-74.0167123+40.7271046%2C-74.0167123+40.6990985%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:26:17Z"
+  },
+  "full-1_1-access_point-000000": {
+   "bytes": 268,
+   "sha256": "5d2c5ab09179e58fe0aa3ad33de6cf7be3231aada75f7ef39050b0bbbf5c2b3a",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/9y58-8zvz.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0167123+40.6990985%2C-73.9799130+40.6990985%2C-73.9799130+40.7271046%2C-74.0167123+40.7271046%2C-74.0167123+40.6990985%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:26:14Z"
+  },
+  "full-1_1-curb-000000": {
+   "bytes": 2662724,
+   "sha256": "97bef9805d1f714d923a88b3fd90a801767777c848bc89af3c5e721a280c7bca",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0167123+40.6990985%2C-73.9799130+40.6990985%2C-73.9799130+40.7271046%2C-74.0167123+40.7271046%2C-74.0167123+40.6990985%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=0",
+   "utc": "2026-12-27T02:25:46Z"
+  },
+  "full-1_1-curb-001500": {
+   "bytes": 2794582,
+   "sha256": "e4a950e93e70ca767e27bf339a94250a900f76564014829b34a964c5a73a637d",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0167123+40.6990985%2C-73.9799130+40.6990985%2C-73.9799130+40.7271046%2C-74.0167123+40.7271046%2C-74.0167123+40.6990985%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=1500",
+   "utc": "2026-12-27T02:25:50Z"
+  },
+  "full-1_1-curb-003000": {
+   "bytes": 2460658,
+   "sha256": "cd3c13865b83540886dbde5a4eea5067a941cd3bc8a161dab4e621280a150034",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0167123+40.6990985%2C-73.9799130+40.6990985%2C-73.9799130+40.7271046%2C-74.0167123+40.7271046%2C-74.0167123+40.6990985%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=3000",
+   "utc": "2026-12-27T02:25:53Z"
+  },
+  "full-1_1-curb-004500": {
+   "bytes": 1057664,
+   "sha256": "40510c54faf281443a39d88e7b6d7f00832283334a996c8d184de00c5718b004",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0167123+40.6990985%2C-73.9799130+40.6990985%2C-73.9799130+40.7271046%2C-74.0167123+40.7271046%2C-74.0167123+40.6990985%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=4500",
+   "utc": "2026-12-27T02:25:56Z"
+  },
+  "full-1_1-hydro-000000": {
+   "bytes": 373571,
+   "sha256": "5f545ae6535a5d139266dce2c9df868de878598c261890e49b0bd306ff8fea93",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/pjs3-c3z5.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cname&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0167123+40.6990985%2C-73.9799130+40.6990985%2C-73.9799130+40.7271046%2C-74.0167123+40.7271046%2C-74.0167123+40.6990985%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=80&%24offset=0",
+   "utc": "2026-12-27T02:26:09Z"
+  },
+  "full-1_1-open_space-000000": {
+   "bytes": 989339,
+   "sha256": "a5b853bea69bcdf01797b99dd5b3e0777b357e71b21c8e2a56b404d4d0f299c6",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/y6ja-fw4f.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cparknum%2Clanduse&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0167123+40.6990985%2C-73.9799130+40.6990985%2C-73.9799130+40.7271046%2C-74.0167123+40.7271046%2C-74.0167123+40.6990985%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1000&%24offset=0",
+   "utc": "2026-12-27T02:25:58Z"
+  },
+  "full-1_1-park_property-000000": {
+   "bytes": 131761,
+   "sha256": "df2e886e376b21e47d17650387f06b9e8bdfbf435bd11cb4d6f1b980fa1d5d17",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/enfh-gkve.json?%24select=%3Aid+as+row_id%2Cmultipolygon%2Cobjectid%2Cgispropnum%2Ctypecategory%2Cretired%2Cborough&%24where=%28intersects%28multipolygon%2C+%27POLYGON+%28%28-74.0167123+40.6990985%2C-73.9799130+40.6990985%2C-73.9799130+40.7271046%2C-74.0167123+40.7271046%2C-74.0167123+40.6990985%29%29%27%29%29+AND+borough%3D%27M%27&%24order=objectid%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:26:04Z"
+  },
+  "full-1_1-roadbed-000000": {
+   "bytes": 3234374,
+   "sha256": "b1fe50ca9921e7d13c4b7e6ba00d448df868188fc800eed841ab7bd695e2df66",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0167123+40.6990985%2C-73.9799130+40.6990985%2C-73.9799130+40.7271046%2C-74.0167123+40.7271046%2C-74.0167123+40.6990985%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=0",
+   "utc": "2026-12-27T02:25:03Z"
+  },
+  "full-1_1-roadbed-000700": {
+   "bytes": 3861039,
+   "sha256": "b01dd2b0ce367e33b0dbd12ec4c747d977fd213d15a1eb15d40a980dab31694d",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0167123+40.6990985%2C-73.9799130+40.6990985%2C-73.9799130+40.7271046%2C-74.0167123+40.7271046%2C-74.0167123+40.6990985%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=700",
+   "utc": "2026-12-27T02:25:09Z"
+  },
+  "full-1_1-roadbed-001400": {
+   "bytes": 2725198,
+   "sha256": "7da027f659899eeb27a838231e5b1e3c229aced3a3f8f02922a102ce63c83b54",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0167123+40.6990985%2C-73.9799130+40.6990985%2C-73.9799130+40.7271046%2C-74.0167123+40.7271046%2C-74.0167123+40.6990985%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=1400",
+   "utc": "2026-12-27T02:25:14Z"
+  },
+  "full-1_1-roadbed-002100": {
+   "bytes": 22083,
+   "sha256": "c31c1daaaa1e41c4909b973397168de9e3723476e226c8b443f560e5061b47fa",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0167123+40.6990985%2C-73.9799130+40.6990985%2C-73.9799130+40.7271046%2C-74.0167123+40.7271046%2C-74.0167123+40.6990985%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=2100",
+   "utc": "2026-12-27T02:25:20Z"
+  },
+  "full-1_1-sidewalk-000000": {
+   "bytes": 2232169,
+   "sha256": "20c25c002087e8c4f1d6d48accdac11fe9a84b68ee43323f416e8165ea92398a",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0167123+40.6990985%2C-73.9799130+40.6990985%2C-73.9799130+40.7271046%2C-74.0167123+40.7271046%2C-74.0167123+40.6990985%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:25:34Z"
+  },
+  "full-1_1-sidewalk-000400": {
+   "bytes": 4415882,
+   "sha256": "d15dcc28f7bec54c6a53af09c23c77e070a1f5422821be12d9121e823ab79e02",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0167123+40.6990985%2C-73.9799130+40.6990985%2C-73.9799130+40.7271046%2C-74.0167123+40.7271046%2C-74.0167123+40.6990985%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=400",
+   "utc": "2026-12-27T02:25:39Z"
+  },
+  "full-1_1-sidewalk-000800": {
+   "bytes": 3164782,
+   "sha256": "d39e318d8864bcb9f34aa7de5aff8f5993e72103ece8e857f7d1ec1f2ee29bf6",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0167123+40.6990985%2C-73.9799130+40.6990985%2C-73.9799130+40.7271046%2C-74.0167123+40.7271046%2C-74.0167123+40.6990985%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=800",
+   "utc": "2026-12-27T02:25:43Z"
+  },
+  "full-1_2-access_area-000000": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/bug9-xeqp.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0169835+40.6807579%2C-73.9924542+40.6807579%2C-73.9924542+40.6994340%2C-74.0169835+40.6994340%2C-74.0169835+40.6807579%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:26:44Z"
+  },
+  "full-1_2-access_point-000000": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/9y58-8zvz.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0169835+40.6807579%2C-73.9924542+40.6807579%2C-73.9924542+40.6994340%2C-74.0169835+40.6994340%2C-74.0169835+40.6807579%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:26:43Z"
+  },
+  "full-1_2-curb-000000": {
+   "bytes": 1933657,
+   "sha256": "019ce763aee03d5bef2d2cc50ed40a471defb6afa97a599fae349c0c52b2d36c",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0169835+40.6807579%2C-73.9924542+40.6807579%2C-73.9924542+40.6994340%2C-74.0169835+40.6994340%2C-74.0169835+40.6807579%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=0",
+   "utc": "2026-12-27T02:26:31Z"
+  },
+  "full-1_2-hydro-000000": {
+   "bytes": 387307,
+   "sha256": "41b2da7d5359aeadf743c13eb7fa93c95b2abbff6bbedc4ad26c7d09c698205d",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/pjs3-c3z5.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cname&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0169835+40.6807579%2C-73.9924542+40.6807579%2C-73.9924542+40.6994340%2C-74.0169835+40.6994340%2C-74.0169835+40.6807579%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=80&%24offset=0",
+   "utc": "2026-12-27T02:26:39Z"
+  },
+  "full-1_2-open_space-000000": {
+   "bytes": 189811,
+   "sha256": "541e1d3b2f7efd227629a398a3112022d2f2bea964ec2ff899b6f4ac12c6a95f",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/y6ja-fw4f.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cparknum%2Clanduse&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0169835+40.6807579%2C-73.9924542+40.6807579%2C-73.9924542+40.6994340%2C-74.0169835+40.6994340%2C-74.0169835+40.6807579%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1000&%24offset=0",
+   "utc": "2026-12-27T02:26:35Z"
+  },
+  "full-1_2-park_property-000000": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/enfh-gkve.json?%24select=%3Aid+as+row_id%2Cmultipolygon%2Cobjectid%2Cgispropnum%2Ctypecategory%2Cretired%2Cborough&%24where=%28intersects%28multipolygon%2C+%27POLYGON+%28%28-74.0169835+40.6807579%2C-73.9924542+40.6807579%2C-73.9924542+40.6994340%2C-74.0169835+40.6994340%2C-74.0169835+40.6807579%29%29%27%29%29+AND+borough%3D%27M%27&%24order=objectid%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:26:37Z"
+  },
+  "full-1_2-roadbed-000000": {
+   "bytes": 2249508,
+   "sha256": "fbfcd2e523ed023769eade5642d07b6e2be546c3de16b5a35b7bc13688ebaba4",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0169835+40.6807579%2C-73.9924542+40.6807579%2C-73.9924542+40.6994340%2C-74.0169835+40.6994340%2C-74.0169835+40.6807579%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=0",
+   "utc": "2026-12-27T02:26:20Z"
+  },
+  "full-1_2-sidewalk-000000": {
+   "bytes": 2230032,
+   "sha256": "46f7f52e3210d0846ba48dca43cd6cd0c113d84adaa7701d8655e615f2f02167",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0169835+40.6807579%2C-73.9924542+40.6807579%2C-73.9924542+40.6994340%2C-74.0169835+40.6994340%2C-74.0169835+40.6807579%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:26:26Z"
+  },
+  "full-1_m1-access_area-000000": {
+   "bytes": 694,
+   "sha256": "5b0610aa531246c22367670605475d39a89eba18df059a3e694626fd9e949b84",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/bug9-xeqp.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0098328+40.7544390%2C-73.9790668+40.7544390%2C-73.9790668+40.7823935%2C-74.0098328+40.7823935%2C-74.0098328+40.7544390%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:23:52Z"
+  },
+  "full-1_m1-access_point-000000": {
+   "bytes": 403,
+   "sha256": "f782b20f97f35f8ff3764ca3f9ad49df964d194c8ffe55b5c7717ef6a1afbe18",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/9y58-8zvz.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0098328+40.7544390%2C-73.9790668+40.7544390%2C-73.9790668+40.7823935%2C-74.0098328+40.7823935%2C-74.0098328+40.7544390%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:23:48Z"
+  },
+  "full-1_m1-curb-000000": {
+   "bytes": 2078007,
+   "sha256": "322fef2d1f9e23781dd7271cfa6a6424a3ff30e40e8fb66a0a09fa381319b00c",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0098328+40.7544390%2C-73.9790668+40.7544390%2C-73.9790668+40.7823935%2C-74.0098328+40.7823935%2C-74.0098328+40.7544390%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=0",
+   "utc": "2026-12-27T02:23:26Z"
+  },
+  "full-1_m1-curb-001500": {
+   "bytes": 1765173,
+   "sha256": "445b7efb67ad2e8fa613e3be5df3867a02e3c682a35274a253d1e46512afbdca",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0098328+40.7544390%2C-73.9790668+40.7544390%2C-73.9790668+40.7823935%2C-74.0098328+40.7823935%2C-74.0098328+40.7544390%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=1500",
+   "utc": "2026-12-27T02:23:31Z"
+  },
+  "full-1_m1-hydro-000000": {
+   "bytes": 188755,
+   "sha256": "545e853151534ffe30c16c9fa539f47e77796e31ab4ebd13585f90e82a773167",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/pjs3-c3z5.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cname&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0098328+40.7544390%2C-73.9790668+40.7544390%2C-73.9790668+40.7823935%2C-74.0098328+40.7823935%2C-74.0098328+40.7544390%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=80&%24offset=0",
+   "utc": "2026-12-27T02:23:44Z"
+  },
+  "full-1_m1-open_space-000000": {
+   "bytes": 531624,
+   "sha256": "61c647c676dfc5f710335e15d485b1fd9c745d5f404da0324227aa038c15f132",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/y6ja-fw4f.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cparknum%2Clanduse&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0098328+40.7544390%2C-73.9790668+40.7544390%2C-73.9790668+40.7823935%2C-74.0098328+40.7823935%2C-74.0098328+40.7544390%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1000&%24offset=0",
+   "utc": "2026-12-27T02:23:36Z"
+  },
+  "full-1_m1-park_property-000000": {
+   "bytes": 245833,
+   "sha256": "76c7c251ca6907b28e3ba56f1f2b33e8e3a498775c3f21900c2a094caa9db7d4",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/enfh-gkve.json?%24select=%3Aid+as+row_id%2Cmultipolygon%2Cobjectid%2Cgispropnum%2Ctypecategory%2Cretired%2Cborough&%24where=%28intersects%28multipolygon%2C+%27POLYGON+%28%28-74.0098328+40.7544390%2C-73.9790668+40.7544390%2C-73.9790668+40.7823935%2C-74.0098328+40.7823935%2C-74.0098328+40.7544390%29%29%27%29%29+AND+borough%3D%27M%27&%24order=objectid%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:23:40Z"
+  },
+  "full-1_m1-roadbed-000000": {
+   "bytes": 3288502,
+   "sha256": "4a1aa0fa2a299169e1d64fd4dcb3b5f0adfabdd337f767b7fcce637aa930d376",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0098328+40.7544390%2C-73.9790668+40.7544390%2C-73.9790668+40.7823935%2C-74.0098328+40.7823935%2C-74.0098328+40.7544390%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=0",
+   "utc": "2026-12-27T02:23:06Z"
+  },
+  "full-1_m1-roadbed-000700": {
+   "bytes": 984461,
+   "sha256": "7f067fc2eefffc3ac08f5411fc312decbf19a2571b5e2ebb7493af74997e73d2",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0098328+40.7544390%2C-73.9790668+40.7544390%2C-73.9790668+40.7823935%2C-74.0098328+40.7823935%2C-74.0098328+40.7544390%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=700",
+   "utc": "2026-12-27T02:23:12Z"
+  },
+  "full-1_m1-sidewalk-000000": {
+   "bytes": 3377183,
+   "sha256": "11f89a91b868cae54637c48b0292ffd786852927667b4529567395642c38476d",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0098328+40.7544390%2C-73.9790668+40.7544390%2C-73.9790668+40.7823935%2C-74.0098328+40.7823935%2C-74.0098328+40.7544390%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:23:16Z"
+  },
+  "full-1_m1-sidewalk-000400": {
+   "bytes": 1194651,
+   "sha256": "aeaaf31be8bf56fe7bdf9f3a5ace1331b64a1c2da7028aa8c3f0014f07365e1f",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0098328+40.7544390%2C-73.9790668+40.7544390%2C-73.9790668+40.7823935%2C-74.0098328+40.7823935%2C-74.0098328+40.7544390%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=400",
+   "utc": "2026-12-27T02:23:21Z"
+  },
+  "full-1_m2-access_area-000000": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/bug9-xeqp.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9912209+40.7821090%2C-73.9788548+40.7821090%2C-73.9788548+40.7960708%2C-73.9912209+40.7960708%2C-73.9912209+40.7821090%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:23:02Z"
+  },
+  "full-1_m2-access_point-000000": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/9y58-8zvz.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9912209+40.7821090%2C-73.9788548+40.7821090%2C-73.9788548+40.7960708%2C-73.9912209+40.7960708%2C-73.9912209+40.7821090%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:22:59Z"
+  },
+  "full-1_m2-curb-000000": {
+   "bytes": 523818,
+   "sha256": "da97b3d527c2a1cf31cef51d4bb1ac9779b730e5d426109da6309c1a08cd0290",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9912209+40.7821090%2C-73.9788548+40.7821090%2C-73.9788548+40.7960708%2C-73.9912209+40.7960708%2C-73.9912209+40.7821090%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=0",
+   "utc": "2026-12-27T02:22:42Z"
+  },
+  "full-1_m2-hydro-000000": {
+   "bytes": 188755,
+   "sha256": "545e853151534ffe30c16c9fa539f47e77796e31ab4ebd13585f90e82a773167",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/pjs3-c3z5.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cname&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9912209+40.7821090%2C-73.9788548+40.7821090%2C-73.9788548+40.7960708%2C-73.9912209+40.7960708%2C-73.9912209+40.7821090%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=80&%24offset=0",
+   "utc": "2026-12-27T02:22:56Z"
+  },
+  "full-1_m2-open_space-000000": {
+   "bytes": 292996,
+   "sha256": "7d08d36cf0940f1a8c6ba8486bfdc2c5dd93aa6cf2a738e57831dea74f437579",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/y6ja-fw4f.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cparknum%2Clanduse&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9912209+40.7821090%2C-73.9788548+40.7821090%2C-73.9788548+40.7960708%2C-73.9912209+40.7960708%2C-73.9912209+40.7821090%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1000&%24offset=0",
+   "utc": "2026-12-27T02:22:46Z"
+  },
+  "full-1_m2-park_property-000000": {
+   "bytes": 223673,
+   "sha256": "972440d13526e0edf5141434d499754c11c9da789e15549620fe7d71f9179297",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/enfh-gkve.json?%24select=%3Aid+as+row_id%2Cmultipolygon%2Cobjectid%2Cgispropnum%2Ctypecategory%2Cretired%2Cborough&%24where=%28intersects%28multipolygon%2C+%27POLYGON+%28%28-73.9912209+40.7821090%2C-73.9788548+40.7821090%2C-73.9788548+40.7960708%2C-73.9912209+40.7960708%2C-73.9912209+40.7821090%29%29%27%29%29+AND+borough%3D%27M%27&%24order=objectid%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:22:51Z"
+  },
+  "full-1_m2-roadbed-000000": {
+   "bytes": 723572,
+   "sha256": "b25f552772d3aa6073da7a52cc099a11b21cbdf083f5fae485060d666c7f3f08",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9912209+40.7821090%2C-73.9788548+40.7821090%2C-73.9788548+40.7960708%2C-73.9912209+40.7960708%2C-73.9912209+40.7821090%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=0",
+   "utc": "2026-12-27T02:22:29Z"
+  },
+  "full-1_m2-sidewalk-000000": {
+   "bytes": 911153,
+   "sha256": "54f44082e99a0eb9877dfd0ffd1596ebd60f85ebbaf1927739ee8a05eedb9292",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9912209+40.7821090%2C-73.9788548+40.7821090%2C-73.9788548+40.7960708%2C-73.9912209+40.7960708%2C-73.9912209+40.7821090%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:22:37Z"
+  },
+  "full-2_0-access_area-000000": {
+   "bytes": 6844,
+   "sha256": "9eaf5ac89be1df188f97896a211a2d6aeb9554beb51b14d952aa924f13884f2a",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/bug9-xeqp.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9799331+40.7265520%2C-73.9552325+40.7265520%2C-73.9552325+40.7544591%2C-73.9799331+40.7544591%2C-73.9799331+40.7265520%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:31:04Z"
+  },
+  "full-2_0-access_point-000000": {
+   "bytes": 1075,
+   "sha256": "6c571c2899add6dc23e3414a2e935a64ff82a27aa0c81c66bba005d48cb240d0",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/9y58-8zvz.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9799331+40.7265520%2C-73.9552325+40.7265520%2C-73.9552325+40.7544591%2C-73.9799331+40.7544591%2C-73.9799331+40.7265520%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:31:00Z"
+  },
+  "full-2_0-curb-000000": {
+   "bytes": 2509286,
+   "sha256": "f0e028156e8ec6cb46092e470f81162bfa41fefc9853ef08a81546bf2da3aafb",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9799331+40.7265520%2C-73.9552325+40.7265520%2C-73.9552325+40.7544591%2C-73.9799331+40.7544591%2C-73.9799331+40.7265520%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=0",
+   "utc": "2026-12-27T02:30:27Z"
+  },
+  "full-2_0-curb-001500": {
+   "bytes": 697269,
+   "sha256": "ecaa47f027599b79b3550bb16549fa27e6e6ba20ce5da5c67f721f8dfd94ed57",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9799331+40.7265520%2C-73.9552325+40.7265520%2C-73.9552325+40.7544591%2C-73.9799331+40.7544591%2C-73.9799331+40.7265520%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=1500",
+   "utc": "2026-12-27T02:30:31Z"
+  },
+  "full-2_0-hydro-000000": {
+   "bytes": 255835,
+   "sha256": "7af0e6be96ad09fada4963d099fa5b038972c6561839312ec57d21b6c220ae0f",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/pjs3-c3z5.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cname&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9799331+40.7265520%2C-73.9552325+40.7265520%2C-73.9552325+40.7544591%2C-73.9799331+40.7544591%2C-73.9799331+40.7265520%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=80&%24offset=0",
+   "utc": "2026-12-27T02:30:55Z"
+  },
+  "full-2_0-open_space-000000": {
+   "bytes": 138507,
+   "sha256": "d2230af21b7fbe56b0ac5d67aafa428b2fc5426f0b67e34c9e8be038d2b7ddf2",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/y6ja-fw4f.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cparknum%2Clanduse&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9799331+40.7265520%2C-73.9552325+40.7265520%2C-73.9552325+40.7544591%2C-73.9799331+40.7544591%2C-73.9799331+40.7265520%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1000&%24offset=0",
+   "utc": "2026-12-27T02:30:39Z"
+  },
+  "full-2_0-park_property-000000": {
+   "bytes": 31700,
+   "sha256": "e69d451147388846ded86260d558a9e179b0716364f23112ab5e1a62ad914c37",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/enfh-gkve.json?%24select=%3Aid+as+row_id%2Cmultipolygon%2Cobjectid%2Cgispropnum%2Ctypecategory%2Cretired%2Cborough&%24where=%28intersects%28multipolygon%2C+%27POLYGON+%28%28-73.9799331+40.7265520%2C-73.9552325+40.7265520%2C-73.9552325+40.7544591%2C-73.9799331+40.7544591%2C-73.9799331+40.7265520%29%29%27%29%29+AND+borough%3D%27M%27&%24order=objectid%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:30:46Z"
+  },
+  "full-2_0-roadbed-000000": {
+   "bytes": 3672078,
+   "sha256": "a72f5b226eb7fe79df46d22b0c2dd4893f2e641944991e36656c3b5708d81c4e",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9799331+40.7265520%2C-73.9552325+40.7265520%2C-73.9552325+40.7544591%2C-73.9799331+40.7544591%2C-73.9799331+40.7265520%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=0",
+   "utc": "2026-12-27T02:30:15Z"
+  },
+  "full-2_0-sidewalk-000000": {
+   "bytes": 3481547,
+   "sha256": "3d0e0cd5f5357b2bdc8369987f6e4e063ebfe04c45a0b8df194020b55d6cb84f",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9799331+40.7265520%2C-73.9552325+40.7265520%2C-73.9552325+40.7544591%2C-73.9799331+40.7544591%2C-73.9799331+40.7265520%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:30:20Z"
+  },
+  "full-2_1-access_area-000000": {
+   "bytes": 5411,
+   "sha256": "9158b6cd3f64365c02aaf3169eb3ba588a786cd483777eafe71a1554bd70c374",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/bug9-xeqp.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9802147+40.7081599%2C-73.9617273+40.7081599%2C-73.9617273+40.7267889%2C-73.9802147+40.7267889%2C-73.9802147+40.7081599%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:31:53Z"
+  },
+  "full-2_1-access_point-000000": {
+   "bytes": 1341,
+   "sha256": "1429d83b3f52a6f2b8f63abb7e00d6cb079ec26525bb5f86f41ad2e664cd8a1b",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/9y58-8zvz.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9802147+40.7081599%2C-73.9617273+40.7081599%2C-73.9617273+40.7267889%2C-73.9802147+40.7267889%2C-73.9802147+40.7081599%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:31:49Z"
+  },
+  "full-2_1-curb-000000": {
+   "bytes": 1353921,
+   "sha256": "dfa5ebba723693f6335acba68951991b59cb5a8b327367f2006c3c3b173f1009",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9802147+40.7081599%2C-73.9617273+40.7081599%2C-73.9617273+40.7267889%2C-73.9802147+40.7267889%2C-73.9802147+40.7081599%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=0",
+   "utc": "2026-12-27T02:31:32Z"
+  },
+  "full-2_1-hydro-000000": {
+   "bytes": 210746,
+   "sha256": "bcd55375df5de8fc4c2580f3f7bd3d4d38345b7808f5f56f54448ac9938f9ee7",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/pjs3-c3z5.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cname&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9802147+40.7081599%2C-73.9617273+40.7081599%2C-73.9617273+40.7267889%2C-73.9802147+40.7267889%2C-73.9802147+40.7081599%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=80&%24offset=0",
+   "utc": "2026-12-27T02:31:44Z"
+  },
+  "full-2_1-open_space-000000": {
+   "bytes": 127840,
+   "sha256": "8cb1b31659419d3b2303e633ec396445c56c448d290130587a56de306dfbd75b",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/y6ja-fw4f.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cparknum%2Clanduse&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9802147+40.7081599%2C-73.9617273+40.7081599%2C-73.9617273+40.7267889%2C-73.9802147+40.7267889%2C-73.9802147+40.7081599%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1000&%24offset=0",
+   "utc": "2026-12-27T02:31:38Z"
+  },
+  "full-2_1-park_property-000000": {
+   "bytes": 18664,
+   "sha256": "d3399cf1510613cfed5498928329d17c2ce19cc6c8677ed04cc1e555d913ab1d",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/enfh-gkve.json?%24select=%3Aid+as+row_id%2Cmultipolygon%2Cobjectid%2Cgispropnum%2Ctypecategory%2Cretired%2Cborough&%24where=%28intersects%28multipolygon%2C+%27POLYGON+%28%28-73.9802147+40.7081599%2C-73.9617273+40.7081599%2C-73.9617273+40.7267889%2C-73.9802147+40.7267889%2C-73.9802147+40.7081599%29%29%27%29%29+AND+borough%3D%27M%27&%24order=objectid%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:31:41Z"
+  },
+  "full-2_1-roadbed-000000": {
+   "bytes": 1632901,
+   "sha256": "edd77a25d05948ee2e04153ca078486603a2e6e214f5b37e98e23d86e2583d0d",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9802147+40.7081599%2C-73.9617273+40.7081599%2C-73.9617273+40.7267889%2C-73.9802147+40.7267889%2C-73.9802147+40.7081599%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=0",
+   "utc": "2026-12-27T02:31:09Z"
+  },
+  "full-2_1-sidewalk-000000": {
+   "bytes": 1927339,
+   "sha256": "fa03b8f3894b36ebd671fdde19ae36d9e87077a0c173e95bb39bf87e534630f7",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9802147+40.7081599%2C-73.9617273+40.7081599%2C-73.9617273+40.7267889%2C-73.9802147+40.7267889%2C-73.9802147+40.7081599%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:31:17Z"
+  },
+  "full-2_m1-access_area-000000": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/bug9-xeqp.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9795103+40.7541115%2C-73.9426652+40.7541115%2C-73.9426652+40.7821291%2C-73.9795103+40.7821291%2C-73.9795103+40.7541115%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:30:10Z"
+  },
+  "full-2_m1-access_point-000000": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/9y58-8zvz.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9795103+40.7541115%2C-73.9426652+40.7541115%2C-73.9426652+40.7821291%2C-73.9795103+40.7821291%2C-73.9795103+40.7541115%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:30:08Z"
+  },
+  "full-2_m1-curb-000000": {
+   "bytes": 2627276,
+   "sha256": "bb8fba9bb6a154fbbc4e12ca8697666c2fd0f20df24d8604b05afba8a014b7d7",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9795103+40.7541115%2C-73.9426652+40.7541115%2C-73.9426652+40.7821291%2C-73.9795103+40.7821291%2C-73.9795103+40.7541115%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=0",
+   "utc": "2026-12-27T02:29:35Z"
+  },
+  "full-2_m1-curb-001500": {
+   "bytes": 2793515,
+   "sha256": "6120f0c73eca7c9c4e45a5c9315dbda42fa2ae42aa094eb42a9fd532ab301d5d",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9795103+40.7541115%2C-73.9426652+40.7541115%2C-73.9426652+40.7821291%2C-73.9795103+40.7821291%2C-73.9795103+40.7541115%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=1500",
+   "utc": "2026-12-27T02:29:39Z"
+  },
+  "full-2_m1-curb-003000": {
+   "bytes": 1530594,
+   "sha256": "30352959c5cd914b21d7bb745559a638db000d9817705f0958d4206aa44669f5",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9795103+40.7541115%2C-73.9426652+40.7541115%2C-73.9426652+40.7821291%2C-73.9795103+40.7821291%2C-73.9795103+40.7541115%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=3000",
+   "utc": "2026-12-27T02:29:43Z"
+  },
+  "full-2_m1-hydro-000000": {
+   "bytes": 865593,
+   "sha256": "661fbce84252a8e2596c1fe119126214e6da2c87860f0b255bbb24bd9be05db9",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/pjs3-c3z5.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cname&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9795103+40.7541115%2C-73.9426652+40.7541115%2C-73.9426652+40.7821291%2C-73.9795103+40.7821291%2C-73.9795103+40.7541115%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=80&%24offset=0",
+   "utc": "2026-12-27T02:29:58Z"
+  },
+  "full-2_m1-open_space-000000": {
+   "bytes": 747278,
+   "sha256": "848213102a29d57f5f644cb5120e41c29b2e27ac8209431116c183cf8fe38bf8",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/y6ja-fw4f.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cparknum%2Clanduse&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9795103+40.7541115%2C-73.9426652+40.7541115%2C-73.9426652+40.7821291%2C-73.9795103+40.7821291%2C-73.9795103+40.7541115%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1000&%24offset=0",
+   "utc": "2026-12-27T02:29:48Z"
+  },
+  "full-2_m1-park_property-000000": {
+   "bytes": 114548,
+   "sha256": "c2dab98deb19784d1c17bb4a903851567a383d1b32243c5a370c5904c9a7c1cc",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/enfh-gkve.json?%24select=%3Aid+as+row_id%2Cmultipolygon%2Cobjectid%2Cgispropnum%2Ctypecategory%2Cretired%2Cborough&%24where=%28intersects%28multipolygon%2C+%27POLYGON+%28%28-73.9795103+40.7541115%2C-73.9426652+40.7541115%2C-73.9426652+40.7821291%2C-73.9795103+40.7821291%2C-73.9795103+40.7541115%29%29%27%29%29+AND+borough%3D%27M%27&%24order=objectid%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:29:50Z"
+  },
+  "full-2_m1-roadbed-000000": {
+   "bytes": 3457879,
+   "sha256": "b62c32777ca596977fc37cddad92bd3d5e2af886e621410251a0d809f3693539",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9795103+40.7541115%2C-73.9426652+40.7541115%2C-73.9426652+40.7821291%2C-73.9795103+40.7821291%2C-73.9795103+40.7541115%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=0",
+   "utc": "2026-12-27T02:29:11Z"
+  },
+  "full-2_m1-roadbed-000700": {
+   "bytes": 3672760,
+   "sha256": "039c28eb1ae249a3a8fc1dce204ed04c731b1936c045cdd803979e2a50d00ac0",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9795103+40.7541115%2C-73.9426652+40.7541115%2C-73.9426652+40.7821291%2C-73.9795103+40.7821291%2C-73.9795103+40.7541115%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=700",
+   "utc": "2026-12-27T02:29:17Z"
+  },
+  "full-2_m1-roadbed-001400": {
+   "bytes": 316000,
+   "sha256": "65db14d1e25448cef6668ef4b83b43e4d0d2488547d9949986f4cf3c19faa813",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9795103+40.7541115%2C-73.9426652+40.7541115%2C-73.9426652+40.7821291%2C-73.9795103+40.7821291%2C-73.9795103+40.7541115%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=1400",
+   "utc": "2026-12-27T02:29:20Z"
+  },
+  "full-2_m1-sidewalk-000000": {
+   "bytes": 3891513,
+   "sha256": "2bafb8d9b4afffdef9a846c47c6abb63244184614c9f1737d381fa1df680834e",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9795103+40.7541115%2C-73.9426652+40.7541115%2C-73.9426652+40.7821291%2C-73.9795103+40.7821291%2C-73.9795103+40.7541115%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:29:23Z"
+  },
+  "full-2_m1-sidewalk-000400": {
+   "bytes": 5691680,
+   "sha256": "e1d6680e86506e20ae7f97adda6c6d545143f3f6764d63dc5a066088e66081b5",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9795103+40.7541115%2C-73.9426652+40.7541115%2C-73.9426652+40.7821291%2C-73.9795103+40.7821291%2C-73.9795103+40.7541115%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=400",
+   "utc": "2026-12-27T02:29:32Z"
+  },
+  "full-2_m2-access_area-000000": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/bug9-xeqp.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9790869+40.7817812%2C-73.9422261+40.7817812%2C-73.9422261+40.8097990%2C-73.9790869+40.8097990%2C-73.9790869+40.7817812%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:29:07Z"
+  },
+  "full-2_m2-access_point-000000": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/9y58-8zvz.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9790869+40.7817812%2C-73.9422261+40.7817812%2C-73.9422261+40.8097990%2C-73.9790869+40.8097990%2C-73.9790869+40.7817812%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:29:05Z"
+  },
+  "full-2_m2-curb-000000": {
+   "bytes": 2810818,
+   "sha256": "d2c82d88d394e52f7114f16ab0f31a404e6c6cdc734d4762e20d7117534bb6c8",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9790869+40.7817812%2C-73.9422261+40.7817812%2C-73.9422261+40.8097990%2C-73.9790869+40.8097990%2C-73.9790869+40.7817812%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=0",
+   "utc": "2026-12-27T02:28:33Z"
+  },
+  "full-2_m2-curb-001500": {
+   "bytes": 3075510,
+   "sha256": "ca90b19a53f3b4aabf49cc31a22e29ff87ab43cce6b1ef5c41e777a209c79c5c",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9790869+40.7817812%2C-73.9422261+40.7817812%2C-73.9422261+40.8097990%2C-73.9790869+40.8097990%2C-73.9790869+40.7817812%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=1500",
+   "utc": "2026-12-27T02:28:38Z"
+  },
+  "full-2_m2-curb-003000": {
+   "bytes": 560356,
+   "sha256": "2b89fabf8bad1fcbe8f922fffadb7d300144d1d5be83d79b9fb8acc15f8c859c",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9790869+40.7817812%2C-73.9422261+40.7817812%2C-73.9422261+40.8097990%2C-73.9790869+40.8097990%2C-73.9790869+40.7817812%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=3000",
+   "utc": "2026-12-27T02:28:47Z"
+  },
+  "full-2_m2-hydro-000000": {
+   "bytes": 836691,
+   "sha256": "ec87fbd6df43ed6b643b0dc0a0c29f4f1480ba8d8e01301309c3f4ad3c7c2b82",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/pjs3-c3z5.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cname&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9790869+40.7817812%2C-73.9422261+40.7817812%2C-73.9422261+40.8097990%2C-73.9790869+40.8097990%2C-73.9790869+40.7817812%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=80&%24offset=0",
+   "utc": "2026-12-27T02:29:02Z"
+  },
+  "full-2_m2-open_space-000000": {
+   "bytes": 1358103,
+   "sha256": "6208e0be67efca039cc6fae2cf8fe3845df39ef1f7787a1df9e1022b5de8c6a7",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/y6ja-fw4f.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cparknum%2Clanduse&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9790869+40.7817812%2C-73.9422261+40.7817812%2C-73.9422261+40.8097990%2C-73.9790869+40.8097990%2C-73.9790869+40.7817812%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1000&%24offset=0",
+   "utc": "2026-12-27T02:28:56Z"
+  },
+  "full-2_m2-park_property-000000": {
+   "bytes": 397795,
+   "sha256": "1a88ec92ff7c1ee2bace3be0d49bc837a7fc2bcd7dca157e1e405f3171abd491",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/enfh-gkve.json?%24select=%3Aid+as+row_id%2Cmultipolygon%2Cobjectid%2Cgispropnum%2Ctypecategory%2Cretired%2Cborough&%24where=%28intersects%28multipolygon%2C+%27POLYGON+%28%28-73.9790869+40.7817812%2C-73.9422261+40.7817812%2C-73.9422261+40.8097990%2C-73.9790869+40.8097990%2C-73.9790869+40.7817812%29%29%27%29%29+AND+borough%3D%27M%27&%24order=objectid%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:28:59Z"
+  },
+  "full-2_m2-roadbed-000000": {
+   "bytes": 3740512,
+   "sha256": "a9402c82447023afbd458501216e47ce54a662e5959c304b5c6fff59fde9bf72",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9790869+40.7817812%2C-73.9422261+40.7817812%2C-73.9422261+40.8097990%2C-73.9790869+40.8097990%2C-73.9790869+40.7817812%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=0",
+   "utc": "2026-12-27T02:28:09Z"
+  },
+  "full-2_m2-roadbed-000700": {
+   "bytes": 3147463,
+   "sha256": "bd179726eeb042881e112bde56c2cd053b257a50e747e4eb2b8f4cb64f5df550",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9790869+40.7817812%2C-73.9422261+40.7817812%2C-73.9422261+40.8097990%2C-73.9790869+40.8097990%2C-73.9790869+40.7817812%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=700",
+   "utc": "2026-12-27T02:28:16Z"
+  },
+  "full-2_m2-sidewalk-000000": {
+   "bytes": 1679571,
+   "sha256": "54f40c88c5aba39f24d06f61a639217158a08b5aab3947836fb2d5d0f02d797a",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9790869+40.7817812%2C-73.9422261+40.7817812%2C-73.9422261+40.8097990%2C-73.9790869+40.8097990%2C-73.9790869+40.7817812%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:28:20Z"
+  },
+  "full-2_m2-sidewalk-000400": {
+   "bytes": 8011448,
+   "sha256": "cbcf45c32d92da623b25629bcd7f4392186db1b4d666450d6dcb933fe4467f12",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9790869+40.7817812%2C-73.9422261+40.7817812%2C-73.9422261+40.8097990%2C-73.9790869+40.8097990%2C-73.9790869+40.7817812%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=400",
+   "utc": "2026-12-27T02:28:23Z"
+  },
+  "full-2_m2-sidewalk-000800": {
+   "bytes": 287689,
+   "sha256": "a1fd6c6ebe1d977e2587f7b2bf4d7015f2f3a3e67266c5ad90504501174bd23b",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9790869+40.7817812%2C-73.9422261+40.7817812%2C-73.9422261+40.8097990%2C-73.9790869+40.8097990%2C-73.9790869+40.7817812%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=800",
+   "utc": "2026-12-27T02:28:30Z"
+  },
+  "full-2_m3-access_area-000000": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/bug9-xeqp.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9725934+40.8094507%2C-73.9417864+40.8094507%2C-73.9417864+40.8374148%2C-73.9725934+40.8374148%2C-73.9725934+40.8094507%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:28:05Z"
+  },
+  "full-2_m3-access_point-000000": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/9y58-8zvz.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9725934+40.8094507%2C-73.9417864+40.8094507%2C-73.9417864+40.8374148%2C-73.9725934+40.8374148%2C-73.9725934+40.8094507%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:28:03Z"
+  },
+  "full-2_m3-curb-000000": {
+   "bytes": 2955246,
+   "sha256": "33112fa2871ae2f0fd857b127b313e9ad2a2691ad32a3617450bde885f52debd",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9725934+40.8094507%2C-73.9417864+40.8094507%2C-73.9417864+40.8374148%2C-73.9725934+40.8374148%2C-73.9725934+40.8094507%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=0",
+   "utc": "2026-12-27T02:27:31Z"
+  },
+  "full-2_m3-curb-001500": {
+   "bytes": 454692,
+   "sha256": "813ebac473949660df237713ddb6550469c074a5151be3dafcfb60c1edd21153",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9725934+40.8094507%2C-73.9417864+40.8094507%2C-73.9417864+40.8374148%2C-73.9725934+40.8374148%2C-73.9725934+40.8094507%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=1500",
+   "utc": "2026-12-27T02:27:40Z"
+  },
+  "full-2_m3-hydro-000000": {
+   "bytes": 188755,
+   "sha256": "545e853151534ffe30c16c9fa539f47e77796e31ab4ebd13585f90e82a773167",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/pjs3-c3z5.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cname&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9725934+40.8094507%2C-73.9417864+40.8094507%2C-73.9417864+40.8374148%2C-73.9725934+40.8374148%2C-73.9725934+40.8094507%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=80&%24offset=0",
+   "utc": "2026-12-27T02:28:00Z"
+  },
+  "full-2_m3-open_space-000000": {
+   "bytes": 1025604,
+   "sha256": "e85907f25c7c0aa8a8e4d981b7ec37e8d17a96920ceaea7f02ebe478b13e01ee",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/y6ja-fw4f.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cparknum%2Clanduse&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9725934+40.8094507%2C-73.9417864+40.8094507%2C-73.9417864+40.8374148%2C-73.9725934+40.8374148%2C-73.9725934+40.8094507%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1000&%24offset=0",
+   "utc": "2026-12-27T02:27:52Z"
+  },
+  "full-2_m3-park_property-000000": {
+   "bytes": 403841,
+   "sha256": "93ef201cab6073e59bc63ccb2be7914bc75b7fb741ceb1072b0bb0b6813256a5",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/enfh-gkve.json?%24select=%3Aid+as+row_id%2Cmultipolygon%2Cobjectid%2Cgispropnum%2Ctypecategory%2Cretired%2Cborough&%24where=%28intersects%28multipolygon%2C+%27POLYGON+%28%28-73.9725934+40.8094507%2C-73.9417864+40.8094507%2C-73.9417864+40.8374148%2C-73.9725934+40.8374148%2C-73.9725934+40.8094507%29%29%27%29%29+AND+borough%3D%27M%27&%24order=objectid%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:27:57Z"
+  },
+  "full-2_m3-roadbed-000000": {
+   "bytes": 4017352,
+   "sha256": "5682e34964fe9f443e65640310476f88025c0f4292aef54ab628f208e32b3e0e",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9725934+40.8094507%2C-73.9417864+40.8094507%2C-73.9417864+40.8374148%2C-73.9725934+40.8374148%2C-73.9725934+40.8094507%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=0",
+   "utc": "2026-12-27T02:27:14Z"
+  },
+  "full-2_m3-roadbed-000700": {
+   "bytes": 78547,
+   "sha256": "0d65400e07a82d12811719ab5e5d9a9a7273e7a593398d86ba70199a81832e90",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9725934+40.8094507%2C-73.9417864+40.8094507%2C-73.9417864+40.8374148%2C-73.9725934+40.8374148%2C-73.9725934+40.8094507%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=700",
+   "utc": "2026-12-27T02:27:19Z"
+  },
+  "full-2_m3-sidewalk-000000": {
+   "bytes": 3751302,
+   "sha256": "863634a97be09fd3c464e7aa586dc384883b87f0d8525e683abe65864c324cfe",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9725934+40.8094507%2C-73.9417864+40.8094507%2C-73.9417864+40.8374148%2C-73.9725934+40.8374148%2C-73.9725934+40.8094507%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:27:23Z"
+  },
+  "full-2_m3-sidewalk-000400": {
+   "bytes": 1150879,
+   "sha256": "eecd33bc72c37a699314d5e533785bfb9100e0b255e203082a89abe51abe8c3d",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9725934+40.8094507%2C-73.9417864+40.8094507%2C-73.9417864+40.8374148%2C-73.9725934+40.8374148%2C-73.9725934+40.8094507%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=400",
+   "utc": "2026-12-27T02:27:28Z"
+  },
+  "full-2_m4-access_area-000000": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/bug9-xeqp.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9539503+40.8371202%2C-73.9414929+40.8371202%2C-73.9414929+40.8556973%2C-73.9539503+40.8556973%2C-73.9539503+40.8371202%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:27:12Z"
+  },
+  "full-2_m4-access_point-000000": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/9y58-8zvz.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9539503+40.8371202%2C-73.9414929+40.8371202%2C-73.9414929+40.8556973%2C-73.9539503+40.8556973%2C-73.9539503+40.8371202%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:27:10Z"
+  },
+  "full-2_m4-curb-000000": {
+   "bytes": 628705,
+   "sha256": "444e279953376d0582ab315a49d6882c93b4e743f8272c0b631c373ffdfe43e4",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9539503+40.8371202%2C-73.9414929+40.8371202%2C-73.9414929+40.8556973%2C-73.9539503+40.8556973%2C-73.9539503+40.8371202%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=0",
+   "utc": "2026-12-27T02:26:57Z"
+  },
+  "full-2_m4-hydro-000000": {
+   "bytes": 188755,
+   "sha256": "545e853151534ffe30c16c9fa539f47e77796e31ab4ebd13585f90e82a773167",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/pjs3-c3z5.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cname&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9539503+40.8371202%2C-73.9414929+40.8371202%2C-73.9414929+40.8556973%2C-73.9539503+40.8556973%2C-73.9539503+40.8371202%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=80&%24offset=0",
+   "utc": "2026-12-27T02:27:07Z"
+  },
+  "full-2_m4-open_space-000000": {
+   "bytes": 280994,
+   "sha256": "5c30fe89419dbd009ce8f064a85852c5835db187b5f8ed55dc8f5c69a4ed06bb",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/y6ja-fw4f.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cparknum%2Clanduse&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9539503+40.8371202%2C-73.9414929+40.8371202%2C-73.9414929+40.8556973%2C-73.9539503+40.8556973%2C-73.9539503+40.8371202%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1000&%24offset=0",
+   "utc": "2026-12-27T02:27:02Z"
+  },
+  "full-2_m4-park_property-000000": {
+   "bytes": 165046,
+   "sha256": "d532fafb5c0be60e8ac07126cc2bb912d556b9879a28adcdd2f18bffaf17d8b4",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/enfh-gkve.json?%24select=%3Aid+as+row_id%2Cmultipolygon%2Cobjectid%2Cgispropnum%2Ctypecategory%2Cretired%2Cborough&%24where=%28intersects%28multipolygon%2C+%27POLYGON+%28%28-73.9539503+40.8371202%2C-73.9414929+40.8371202%2C-73.9414929+40.8556973%2C-73.9539503+40.8556973%2C-73.9539503+40.8371202%29%29%27%29%29+AND+borough%3D%27M%27&%24order=objectid%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:27:05Z"
+  },
+  "full-2_m4-roadbed-000000": {
+   "bytes": 1101568,
+   "sha256": "339945dabad23b8c0b926fd3d0a55da68a1acf265a852401515967280a2b7e0d",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9539503+40.8371202%2C-73.9414929+40.8371202%2C-73.9414929+40.8556973%2C-73.9539503+40.8556973%2C-73.9539503+40.8371202%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=0",
+   "utc": "2026-12-27T02:26:47Z"
+  },
+  "full-2_m4-sidewalk-000000": {
+   "bytes": 625915,
+   "sha256": "c9ae8cbcbe9d0c754a835311694e8fd8e56858ed429d63ed0dcee09735623e7d",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9539503+40.8371202%2C-73.9414929+40.8371202%2C-73.9414929+40.8556973%2C-73.9539503+40.8556973%2C-73.9539503+40.8371202%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:26:51Z"
+  },
+  "full-3_m1-access_area-000000": {
+   "bytes": 1870,
+   "sha256": "94a6ddb1c14efea27214035c2edbecc23bd9167e1f6100936e93ad6d2632c40c",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/bug9-xeqp.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9429046+40.7677782%2C-73.9244647+40.7677782%2C-73.9244647+40.7818013%2C-73.9429046+40.7818013%2C-73.9429046+40.7677782%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:35:20Z"
+  },
+  "full-3_m1-access_point-000000": {
+   "bytes": 270,
+   "sha256": "3feec1cae175d487412e518e5abb2ae5ef6179b01aa86cfebc6c9fabea9fe71b",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/9y58-8zvz.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9429046+40.7677782%2C-73.9244647+40.7677782%2C-73.9244647+40.7818013%2C-73.9429046+40.7818013%2C-73.9429046+40.7677782%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:35:18Z"
+  },
+  "full-3_m1-curb-000000": {
+   "bytes": 968676,
+   "sha256": "81c38172b625cefa8c202dd2e2677c30e3b253eae89b117be25ed434bacf06ab",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9429046+40.7677782%2C-73.9244647+40.7677782%2C-73.9244647+40.7818013%2C-73.9429046+40.7818013%2C-73.9429046+40.7677782%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=0",
+   "utc": "2026-12-27T02:34:49Z"
+  },
+  "full-3_m1-hydro-000000": {
+   "bytes": 776313,
+   "sha256": "a9227eae47ccaf723018be14e33889b332d2a3d7db640ccfafc19795350f84d7",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/pjs3-c3z5.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cname&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9429046+40.7677782%2C-73.9244647+40.7677782%2C-73.9244647+40.7818013%2C-73.9429046+40.7818013%2C-73.9429046+40.7677782%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=80&%24offset=0",
+   "utc": "2026-12-27T02:35:03Z"
+  },
+  "full-3_m1-open_space-000000": {
+   "bytes": 189359,
+   "sha256": "533d22f9a7e20dc90ea3ec1be166048a9873e6c2ec8034649a97a0f31cd19a17",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/y6ja-fw4f.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cparknum%2Clanduse&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9429046+40.7677782%2C-73.9244647+40.7677782%2C-73.9244647+40.7818013%2C-73.9429046+40.7818013%2C-73.9429046+40.7677782%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1000&%24offset=0",
+   "utc": "2026-12-27T02:34:53Z"
+  },
+  "full-3_m1-park_property-000000": {
+   "bytes": 30501,
+   "sha256": "8031431fd4add66b864f1a1bcb79d1368ba1011c03bedaba514985599a04effa",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/enfh-gkve.json?%24select=%3Aid+as+row_id%2Cmultipolygon%2Cobjectid%2Cgispropnum%2Ctypecategory%2Cretired%2Cborough&%24where=%28intersects%28multipolygon%2C+%27POLYGON+%28%28-73.9429046+40.7677782%2C-73.9244647+40.7677782%2C-73.9244647+40.7818013%2C-73.9429046+40.7818013%2C-73.9429046+40.7677782%29%29%27%29%29+AND+borough%3D%27M%27&%24order=objectid%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:34:58Z"
+  },
+  "full-3_m1-roadbed-000000": {
+   "bytes": 1175251,
+   "sha256": "623efc14c84df25c08f61b7b217b872b85df03a0ff83614cb692debb0346a319",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9429046+40.7677782%2C-73.9244647+40.7677782%2C-73.9244647+40.7818013%2C-73.9429046+40.7818013%2C-73.9429046+40.7677782%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=0",
+   "utc": "2026-12-27T02:34:41Z"
+  },
+  "full-3_m1-sidewalk-000000": {
+   "bytes": 1481288,
+   "sha256": "a0c041e6cdacf96a1d98398a7190b10c53f2875f4e8966866f09f1de5cd5e419",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9429046+40.7677782%2C-73.9244647+40.7677782%2C-73.9244647+40.7818013%2C-73.9429046+40.7818013%2C-73.9429046+40.7677782%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:34:46Z"
+  },
+  "full-3_m2-access_area-000000": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/bug9-xeqp.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9426853+40.7814992%2C-73.9118793+40.7814992%2C-73.9118793+40.8094708%2C-73.9426853+40.8094708%2C-73.9426853+40.7814992%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:34:37Z"
+  },
+  "full-3_m2-access_point-000000": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/9y58-8zvz.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9426853+40.7814992%2C-73.9118793+40.7814992%2C-73.9118793+40.8094708%2C-73.9426853+40.8094708%2C-73.9426853+40.7814992%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:34:34Z"
+  },
+  "full-3_m2-curb-000000": {
+   "bytes": 2574968,
+   "sha256": "d3328976b302fcf7fedf2405f7b2fcca574d0bbd389e041e5593c1f9f96e1844",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9426853+40.7814992%2C-73.9118793+40.7814992%2C-73.9118793+40.8094708%2C-73.9426853+40.8094708%2C-73.9426853+40.7814992%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=0",
+   "utc": "2026-12-27T02:34:07Z"
+  },
+  "full-3_m2-curb-001500": {
+   "bytes": 1481215,
+   "sha256": "dc576d04b5eea3decc1bc8c3e616f2e0b82161d605c4dc8830fbd56730fa9e01",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9426853+40.7814992%2C-73.9118793+40.7814992%2C-73.9118793+40.8094708%2C-73.9426853+40.8094708%2C-73.9426853+40.7814992%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=1500",
+   "utc": "2026-12-27T02:34:13Z"
+  },
+  "full-3_m2-hydro-000000": {
+   "bytes": 813631,
+   "sha256": "1ee22b28c2e40b45d851b98a1da66f29e4864ca55752aa6a450c0cbdd70cd22d",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/pjs3-c3z5.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cname&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9426853+40.7814992%2C-73.9118793+40.7814992%2C-73.9118793+40.8094708%2C-73.9426853+40.8094708%2C-73.9426853+40.7814992%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=80&%24offset=0",
+   "utc": "2026-12-27T02:34:29Z"
+  },
+  "full-3_m2-open_space-000000": {
+   "bytes": 746853,
+   "sha256": "aa9d2fd94ce0700ef02e5ed22b783f32ff30004648ae05974da99ef3e7b060da",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/y6ja-fw4f.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cparknum%2Clanduse&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9426853+40.7814992%2C-73.9118793+40.7814992%2C-73.9118793+40.8094708%2C-73.9426853+40.8094708%2C-73.9426853+40.7814992%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1000&%24offset=0",
+   "utc": "2026-12-27T02:34:18Z"
+  },
+  "full-3_m2-park_property-000000": {
+   "bytes": 133691,
+   "sha256": "056bc78c4d2b89aa1f91340bf78784c5002555c1e38eb317a0eec4bd826a11f6",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/enfh-gkve.json?%24select=%3Aid+as+row_id%2Cmultipolygon%2Cobjectid%2Cgispropnum%2Ctypecategory%2Cretired%2Cborough&%24where=%28intersects%28multipolygon%2C+%27POLYGON+%28%28-73.9426853+40.7814992%2C-73.9118793+40.7814992%2C-73.9118793+40.8094708%2C-73.9426853+40.8094708%2C-73.9426853+40.7814992%29%29%27%29%29+AND+borough%3D%27M%27&%24order=objectid%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:34:21Z"
+  },
+  "full-3_m2-roadbed-000000": {
+   "bytes": 2917057,
+   "sha256": "46d56111cd21f309fefaf092376ab984c5564948d451541d62a889ffecf472d5",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9426853+40.7814992%2C-73.9118793+40.7814992%2C-73.9118793+40.8094708%2C-73.9426853+40.8094708%2C-73.9426853+40.7814992%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=0",
+   "utc": "2026-12-27T02:33:48Z"
+  },
+  "full-3_m2-roadbed-000700": {
+   "bytes": 2059922,
+   "sha256": "f09ad6287334c9264ac37ca0330631d50bfdb5f76a300593ffddde2c1b4c28a5",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9426853+40.7814992%2C-73.9118793+40.7814992%2C-73.9118793+40.8094708%2C-73.9426853+40.8094708%2C-73.9426853+40.7814992%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=700",
+   "utc": "2026-12-27T02:33:55Z"
+  },
+  "full-3_m2-sidewalk-000000": {
+   "bytes": 2765622,
+   "sha256": "a42ad0bfee0d90d1c646c16761e3e6e387819d29d59e593ef2655abb2a22baa4",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9426853+40.7814992%2C-73.9118793+40.7814992%2C-73.9118793+40.8094708%2C-73.9426853+40.8094708%2C-73.9426853+40.7814992%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:33:57Z"
+  },
+  "full-3_m2-sidewalk-000400": {
+   "bytes": 1931739,
+   "sha256": "98cd299d83ce1ba3c35e9d69b07f0ff7056d13f40ad30830777c32e1b0d12175",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9426853+40.7814992%2C-73.9118793+40.7814992%2C-73.9118793+40.8094708%2C-73.9426853+40.8094708%2C-73.9426853+40.7814992%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=400",
+   "utc": "2026-12-27T02:34:02Z"
+  },
+  "full-3_m3-access_area-000000": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/bug9-xeqp.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9422462+40.8093388%2C-73.9296426+40.8093388%2C-73.9296426+40.8371403%2C-73.9422462+40.8371403%2C-73.9422462+40.8093388%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:33:45Z"
+  },
+  "full-3_m3-access_point-000000": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/9y58-8zvz.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9422462+40.8093388%2C-73.9296426+40.8093388%2C-73.9296426+40.8371403%2C-73.9422462+40.8371403%2C-73.9422462+40.8093388%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:33:43Z"
+  },
+  "full-3_m3-curb-000000": {
+   "bytes": 2198246,
+   "sha256": "73e3d2b42ba78521b03b5fa2e0deb46942811ad01ec8049f04223b00ae9b08c1",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9422462+40.8093388%2C-73.9296426+40.8093388%2C-73.9296426+40.8371403%2C-73.9422462+40.8371403%2C-73.9422462+40.8093388%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=0",
+   "utc": "2026-12-27T02:33:24Z"
+  },
+  "full-3_m3-hydro-000000": {
+   "bytes": 148542,
+   "sha256": "df724a84a4be902ff40c0735d10a8dc761a99baa4788ded55a28836cc85332c2",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/pjs3-c3z5.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cname&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9422462+40.8093388%2C-73.9296426+40.8093388%2C-73.9296426+40.8371403%2C-73.9422462+40.8371403%2C-73.9422462+40.8093388%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=80&%24offset=0",
+   "utc": "2026-12-27T02:33:37Z"
+  },
+  "full-3_m3-open_space-000000": {
+   "bytes": 449755,
+   "sha256": "07fd73f90164abb774e659d977cebf5125e5f19bbc7d7db980374f1e22b6d254",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/y6ja-fw4f.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cparknum%2Clanduse&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9422462+40.8093388%2C-73.9296426+40.8093388%2C-73.9296426+40.8371403%2C-73.9422462+40.8371403%2C-73.9422462+40.8093388%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1000&%24offset=0",
+   "utc": "2026-12-27T02:33:31Z"
+  },
+  "full-3_m3-park_property-000000": {
+   "bytes": 132178,
+   "sha256": "338ae7e81901e44269d5bf7e9141bf93b16bf1a9fc8b99bfcdcef59fb2a9dccb",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/enfh-gkve.json?%24select=%3Aid+as+row_id%2Cmultipolygon%2Cobjectid%2Cgispropnum%2Ctypecategory%2Cretired%2Cborough&%24where=%28intersects%28multipolygon%2C+%27POLYGON+%28%28-73.9422462+40.8093388%2C-73.9296426+40.8093388%2C-73.9296426+40.8371403%2C-73.9422462+40.8371403%2C-73.9422462+40.8093388%29%29%27%29%29+AND+borough%3D%27M%27&%24order=objectid%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:33:34Z"
+  },
+  "full-3_m3-roadbed-000000": {
+   "bytes": 2776734,
+   "sha256": "9f00c2af240eb6c52416857f74fd416274a31729c1e0a7b5f140b80e339f9b54",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9422462+40.8093388%2C-73.9296426+40.8093388%2C-73.9296426+40.8371403%2C-73.9422462+40.8371403%2C-73.9422462+40.8093388%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=0",
+   "utc": "2026-12-27T02:33:15Z"
+  },
+  "full-3_m3-sidewalk-000000": {
+   "bytes": 2665927,
+   "sha256": "7fedcce78b856907d354e28f97df2e52b5647bc13d62e011cbc4cc169c4c4bdc",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9422462+40.8093388%2C-73.9296426+40.8093388%2C-73.9296426+40.8371403%2C-73.9422462+40.8371403%2C-73.9422462+40.8093388%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:33:20Z"
+  },
+  "full-3_m4-access_area-000000": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/bug9-xeqp.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9418065+40.8368377%2C-73.9109740+40.8368377%2C-73.9109740+40.8648096%2C-73.9418065+40.8648096%2C-73.9418065+40.8368377%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:33:12Z"
+  },
+  "full-3_m4-access_point-000000": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/9y58-8zvz.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9418065+40.8368377%2C-73.9109740+40.8368377%2C-73.9109740+40.8648096%2C-73.9418065+40.8648096%2C-73.9418065+40.8368377%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:33:09Z"
+  },
+  "full-3_m4-curb-000000": {
+   "bytes": 2629357,
+   "sha256": "f6623b85f2d2eda322b7b8b4ff7da7114f95bf017cb4044b4f93c443fc6693f1",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9418065+40.8368377%2C-73.9109740+40.8368377%2C-73.9109740+40.8648096%2C-73.9418065+40.8648096%2C-73.9418065+40.8368377%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=0",
+   "utc": "2026-12-27T02:32:49Z"
+  },
+  "full-3_m4-curb-001500": {
+   "bytes": 2569318,
+   "sha256": "122e637f26b6be1d1c23c6a30b709d43ec64d87fa6e00efcf2fed508c4b81739",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9418065+40.8368377%2C-73.9109740+40.8368377%2C-73.9109740+40.8648096%2C-73.9418065+40.8648096%2C-73.9418065+40.8368377%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=1500",
+   "utc": "2026-12-27T02:32:55Z"
+  },
+  "full-3_m4-hydro-000000": {
+   "bytes": 337296,
+   "sha256": "00881e319a6e4e16438b1e327c38439e6f09dce5c58aae898de63fedfc6268de",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/pjs3-c3z5.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cname&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9418065+40.8368377%2C-73.9109740+40.8368377%2C-73.9109740+40.8648096%2C-73.9418065+40.8648096%2C-73.9418065+40.8368377%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=80&%24offset=0",
+   "utc": "2026-12-27T02:33:05Z"
+  },
+  "full-3_m4-open_space-000000": {
+   "bytes": 708788,
+   "sha256": "b41dab234b21d659f26a7c84bf4d68a4cb9275890df80d108a0f4fcb6be6d2e8",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/y6ja-fw4f.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cparknum%2Clanduse&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9418065+40.8368377%2C-73.9109740+40.8368377%2C-73.9109740+40.8648096%2C-73.9418065+40.8648096%2C-73.9418065+40.8368377%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1000&%24offset=0",
+   "utc": "2026-12-27T02:32:58Z"
+  },
+  "full-3_m4-park_property-000000": {
+   "bytes": 245165,
+   "sha256": "39a6f6dbc9d7731f4091f19ebe0e60d1647b6b8c601f1932f0ed3fa47f126a3f",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/enfh-gkve.json?%24select=%3Aid+as+row_id%2Cmultipolygon%2Cobjectid%2Cgispropnum%2Ctypecategory%2Cretired%2Cborough&%24where=%28intersects%28multipolygon%2C+%27POLYGON+%28%28-73.9418065+40.8368377%2C-73.9109740+40.8368377%2C-73.9109740+40.8648096%2C-73.9418065+40.8648096%2C-73.9418065+40.8368377%29%29%27%29%29+AND+borough%3D%27M%27&%24order=objectid%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:33:01Z"
+  },
+  "full-3_m4-roadbed-000000": {
+   "bytes": 2695928,
+   "sha256": "d25ff102e9c7b96fe8bc589503e3afa7d7a2b98515d0df843bd6f7c3642d2112",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9418065+40.8368377%2C-73.9109740+40.8368377%2C-73.9109740+40.8648096%2C-73.9418065+40.8648096%2C-73.9418065+40.8368377%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=0",
+   "utc": "2026-12-27T02:32:28Z"
+  },
+  "full-3_m4-roadbed-000700": {
+   "bytes": 3325812,
+   "sha256": "469a151d6426faca1e408b294b3b3bbba145001b1b5d7317a10abe6af16d9fcd",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9418065+40.8368377%2C-73.9109740+40.8368377%2C-73.9109740+40.8648096%2C-73.9418065+40.8648096%2C-73.9418065+40.8368377%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=700",
+   "utc": "2026-12-27T02:32:33Z"
+  },
+  "full-3_m4-roadbed-001400": {
+   "bytes": 458238,
+   "sha256": "52625045125beb4c991f1617854905a61f5e1d07d476a8bf8239591bc9e62695",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9418065+40.8368377%2C-73.9109740+40.8368377%2C-73.9109740+40.8648096%2C-73.9418065+40.8648096%2C-73.9418065+40.8368377%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=1400",
+   "utc": "2026-12-27T02:32:37Z"
+  },
+  "full-3_m4-sidewalk-000000": {
+   "bytes": 4028118,
+   "sha256": "ac894b6fbdcaf137bbc90e7714afa1682f1e2ec867f2c242bb12bd16af7abcd1",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9418065+40.8368377%2C-73.9109740+40.8368377%2C-73.9109740+40.8648096%2C-73.9418065+40.8648096%2C-73.9418065+40.8368377%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:32:41Z"
+  },
+  "full-3_m4-sidewalk-000400": {
+   "bytes": 2156336,
+   "sha256": "0cdaa67e45a01559cb0103f4a425cda8ea24ccc143a8cf9f32276a57688f7fb1",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9418065+40.8368377%2C-73.9109740+40.8368377%2C-73.9109740+40.8648096%2C-73.9418065+40.8648096%2C-73.9418065+40.8368377%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=400",
+   "utc": "2026-12-27T02:32:45Z"
+  },
+  "full-3_m5-access_area-000000": {
+   "bytes": 2684,
+   "sha256": "a7c4658038e13f0720d7784fa089d4e83329539095232e7266ddc4de648d6ee0",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/bug9-xeqp.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9352917+40.8644492%2C-73.9045956+40.8644492%2C-73.9045956+40.8831997%2C-73.9352917+40.8831997%2C-73.9352917+40.8644492%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:32:26Z"
+  },
+  "full-3_m5-access_point-000000": {
+   "bytes": 135,
+   "sha256": "13b55051b5137d725904becb4c232d506db88c04ebd7a249d05cd57887eec618",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/9y58-8zvz.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9352917+40.8644492%2C-73.9045956+40.8644492%2C-73.9045956+40.8831997%2C-73.9352917+40.8831997%2C-73.9352917+40.8644492%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=500&%24offset=0",
+   "utc": "2026-12-27T02:32:24Z"
+  },
+  "full-3_m5-curb-000000": {
+   "bytes": 2032106,
+   "sha256": "ee2449c3a1f80953359ae22780572629b40be29df7c28b09ba0a939830590d94",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9352917+40.8644492%2C-73.9045956+40.8644492%2C-73.9045956+40.8831997%2C-73.9352917+40.8831997%2C-73.9352917+40.8644492%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1500&%24offset=0",
+   "utc": "2026-12-27T02:32:07Z"
+  },
+  "full-3_m5-hydro-000000": {
+   "bytes": 387245,
+   "sha256": "e7733170070407e5e0e7a6237424ee2d57589460c7cd55d893e543c63a5e544c",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/pjs3-c3z5.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cname&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9352917+40.8644492%2C-73.9045956+40.8644492%2C-73.9045956+40.8831997%2C-73.9352917+40.8831997%2C-73.9352917+40.8644492%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=80&%24offset=0",
+   "utc": "2026-12-27T02:32:20Z"
+  },
+  "full-3_m5-open_space-000000": {
+   "bytes": 439927,
+   "sha256": "d3bff46e9fe67ef878292463de305b7af014af21bd236570524cb7f0a25dc4a1",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/y6ja-fw4f.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cparknum%2Clanduse&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9352917+40.8644492%2C-73.9045956+40.8644492%2C-73.9045956+40.8831997%2C-73.9352917+40.8831997%2C-73.9352917+40.8644492%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=1000&%24offset=0",
+   "utc": "2026-12-27T02:32:13Z"
+  },
+  "full-3_m5-park_property-000000": {
+   "bytes": 175864,
+   "sha256": "073faa66a80e317ba32862ff81f2347ef8ef6fd12811a1603e0d63d357365591",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/enfh-gkve.json?%24select=%3Aid+as+row_id%2Cmultipolygon%2Cobjectid%2Cgispropnum%2Ctypecategory%2Cretired%2Cborough&%24where=%28intersects%28multipolygon%2C+%27POLYGON+%28%28-73.9352917+40.8644492%2C-73.9045956+40.8644492%2C-73.9045956+40.8831997%2C-73.9352917+40.8831997%2C-73.9352917+40.8644492%29%29%27%29%29+AND+borough%3D%27M%27&%24order=objectid%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:32:16Z"
+  },
+  "full-3_m5-roadbed-000000": {
+   "bytes": 2474233,
+   "sha256": "432e9b760135354ce0761acc71a6d7a7b906c040b5ea22346c352129f11d0c6f",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9352917+40.8644492%2C-73.9045956+40.8644492%2C-73.9045956+40.8831997%2C-73.9352917+40.8831997%2C-73.9352917+40.8644492%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=700&%24offset=0",
+   "utc": "2026-12-27T02:31:58Z"
+  },
+  "full-3_m5-sidewalk-000000": {
+   "bytes": 2883343,
+   "sha256": "82b0902216c22f1a8b2161b01a614f632ae5f98c12d3ed23283609371ca52d7b",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-73.9352917+40.8644492%2C-73.9045956+40.8644492%2C-73.9045956+40.8831997%2C-73.9352917+40.8831997%2C-73.9352917+40.8644492%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=400&%24offset=0",
+   "utc": "2026-12-27T02:32:03Z"
+  },
+  "meta-access_areas": {
+   "bytes": 11775,
+   "sha256": "0b95a7487d1c0270125f058b2842ab21186fd4117bfc7c9bd3c8fca841c240ed",
+   "stage": "pilot",
+   "url": "https://data.cityofnewyork.us/api/views/bug9-xeqp.json",
+   "utc": "2026-12-27T02:15:40Z"
+  },
+  "meta-access_points": {
+   "bytes": 16733,
+   "sha256": "1aa41bc2c6ea49dfc62af2280fad3b7f367bb3c1098c83715196ad54163c6b22",
+   "stage": "pilot",
+   "url": "https://data.cityofnewyork.us/api/views/9y58-8zvz.json",
+   "utc": "2026-12-27T02:15:36Z"
+  },
+  "meta-cscl": {
+   "bytes": 71407,
+   "sha256": "7fbe04c00a854c5b8d7624d6c0b901a0d86b3d9473c026b0f2045874cb0fac98",
+   "stage": "pilot",
+   "url": "https://data.cityofnewyork.us/api/views/inkn-q76z.json",
+   "utc": "2026-12-27T02:15:22Z"
+  },
+  "meta-curb": {
+   "bytes": 10192,
+   "sha256": "fe85072348201ad6b3a71fe541c2deb6ced6be3d7f5f10582d244a6bcc0489b6",
+   "stage": "pilot",
+   "url": "https://data.cityofnewyork.us/api/views/5xvt-8cbk.json",
+   "utc": "2026-12-27T02:15:17Z"
+  },
+  "meta-hydro": {
+   "bytes": 14457,
+   "sha256": "8cf761914f1285e66732214831cbbf0cefdc966e8c378760985337329d725fc8",
+   "stage": "pilot",
+   "url": "https://data.cityofnewyork.us/api/views/pjs3-c3z5.json",
+   "utc": "2026-12-27T02:15:32Z"
+  },
+  "meta-park_a": {
+   "bytes": 21119,
+   "sha256": "f936396711bd9384770e2304cb80fbf5c7db5d977f0ea80d3fb9fffb5c705712",
+   "stage": "pilot",
+   "url": "https://data.cityofnewyork.us/api/views/y6ja-fw4f.json",
+   "utc": "2026-12-27T02:15:25Z"
+  },
+  "meta-park_b": {
+   "bytes": 53302,
+   "sha256": "76276655807e340e186d5caee8d2a844287365d3abee2902c974d32dbdd65ac5",
+   "stage": "pilot",
+   "url": "https://data.cityofnewyork.us/api/views/enfh-gkve.json",
+   "utc": "2026-12-27T02:15:29Z"
+  },
+  "meta-post-access_areas": {
+   "bytes": 11775,
+   "sha256": "0b95a7487d1c0270125f058b2842ab21186fd4117bfc7c9bd3c8fca841c240ed",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/api/views/bug9-xeqp.json",
+   "utc": "2026-12-27T02:35:51Z"
+  },
+  "meta-post-access_points": {
+   "bytes": 16733,
+   "sha256": "1aa41bc2c6ea49dfc62af2280fad3b7f367bb3c1098c83715196ad54163c6b22",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/api/views/9y58-8zvz.json",
+   "utc": "2026-12-27T02:35:49Z"
+  },
+  "meta-post-cscl": {
+   "bytes": 71407,
+   "sha256": "7fbe04c00a854c5b8d7624d6c0b901a0d86b3d9473c026b0f2045874cb0fac98",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/api/views/inkn-q76z.json",
+   "utc": "2026-12-27T02:35:34Z"
+  },
+  "meta-post-curb": {
+   "bytes": 10192,
+   "sha256": "fe85072348201ad6b3a71fe541c2deb6ced6be3d7f5f10582d244a6bcc0489b6",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/api/views/5xvt-8cbk.json",
+   "utc": "2026-12-27T02:35:31Z"
+  },
+  "meta-post-hydro": {
+   "bytes": 14457,
+   "sha256": "8cf761914f1285e66732214831cbbf0cefdc966e8c378760985337329d725fc8",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/api/views/pjs3-c3z5.json",
+   "utc": "2026-12-27T02:35:46Z"
+  },
+  "meta-post-park_a": {
+   "bytes": 21119,
+   "sha256": "f936396711bd9384770e2304cb80fbf5c7db5d977f0ea80d3fb9fffb5c705712",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/api/views/y6ja-fw4f.json",
+   "utc": "2026-12-27T02:35:37Z"
+  },
+  "meta-post-park_b": {
+   "bytes": 53302,
+   "sha256": "76276655807e340e186d5caee8d2a844287365d3abee2902c974d32dbdd65ac5",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/api/views/enfh-gkve.json",
+   "utc": "2026-12-27T02:35:43Z"
+  },
+  "meta-post-roadbed": {
+   "bytes": 12522,
+   "sha256": "98995e7ae8acb39f5fb875ce32d3b349d9e4cc857954372cd6ba1b59c54e2eb3",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/api/views/i36f-5ih7.json",
+   "utc": "2026-12-27T02:35:23Z"
+  },
+  "meta-post-sidewalk": {
+   "bytes": 5657,
+   "sha256": "3e4b571f36fd5a7430242739c2779135b9d24b7fd0263ae8a525119d9488bc9b",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/api/views/vfx9-tbb6.json",
+   "utc": "2026-12-27T02:35:27Z"
+  },
+  "meta-post-sidewalk_table": {
+   "bytes": 12302,
+   "sha256": "d5b6017a98dace3e2b798acb2df2ce425d72ea1efbcdc2a34d75f9810914643d",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/api/views/52n9-sdep.json",
+   "utc": "2026-12-27T02:35:55Z"
+  },
+  "meta-pre-access_areas": {
+   "bytes": 11775,
+   "sha256": "0b95a7487d1c0270125f058b2842ab21186fd4117bfc7c9bd3c8fca841c240ed",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/api/views/bug9-xeqp.json",
+   "utc": "2026-12-27T02:21:06Z"
+  },
+  "meta-pre-access_points": {
+   "bytes": 16733,
+   "sha256": "1aa41bc2c6ea49dfc62af2280fad3b7f367bb3c1098c83715196ad54163c6b22",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/api/views/9y58-8zvz.json",
+   "utc": "2026-12-27T02:21:03Z"
+  },
+  "meta-pre-cscl": {
+   "bytes": 71407,
+   "sha256": "7fbe04c00a854c5b8d7624d6c0b901a0d86b3d9473c026b0f2045874cb0fac98",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/api/views/inkn-q76z.json",
+   "utc": "2026-12-27T02:20:44Z"
+  },
+  "meta-pre-curb": {
+   "bytes": 10192,
+   "sha256": "fe85072348201ad6b3a71fe541c2deb6ced6be3d7f5f10582d244a6bcc0489b6",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/api/views/5xvt-8cbk.json",
+   "utc": "2026-12-27T02:20:39Z"
+  },
+  "meta-pre-hydro": {
+   "bytes": 14457,
+   "sha256": "8cf761914f1285e66732214831cbbf0cefdc966e8c378760985337329d725fc8",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/api/views/pjs3-c3z5.json",
+   "utc": "2026-12-27T02:20:57Z"
+  },
+  "meta-pre-park_a": {
+   "bytes": 21119,
+   "sha256": "f936396711bd9384770e2304cb80fbf5c7db5d977f0ea80d3fb9fffb5c705712",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/api/views/y6ja-fw4f.json",
+   "utc": "2026-12-27T02:20:47Z"
+  },
+  "meta-pre-park_b": {
+   "bytes": 53302,
+   "sha256": "76276655807e340e186d5caee8d2a844287365d3abee2902c974d32dbdd65ac5",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/api/views/enfh-gkve.json",
+   "utc": "2026-12-27T02:20:51Z"
+  },
+  "meta-pre-roadbed": {
+   "bytes": 12522,
+   "sha256": "98995e7ae8acb39f5fb875ce32d3b349d9e4cc857954372cd6ba1b59c54e2eb3",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/api/views/i36f-5ih7.json",
+   "utc": "2026-12-27T02:20:32Z"
+  },
+  "meta-pre-sidewalk": {
+   "bytes": 5657,
+   "sha256": "3e4b571f36fd5a7430242739c2779135b9d24b7fd0263ae8a525119d9488bc9b",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/api/views/vfx9-tbb6.json",
+   "utc": "2026-12-27T02:20:36Z"
+  },
+  "meta-pre-sidewalk_table": {
+   "bytes": 12302,
+   "sha256": "d5b6017a98dace3e2b798acb2df2ce425d72ea1efbcdc2a34d75f9810914643d",
+   "stage": "full",
+   "url": "https://data.cityofnewyork.us/api/views/52n9-sdep.json",
+   "utc": "2026-12-27T02:21:10Z"
+  },
+  "meta-roadbed": {
+   "bytes": 12522,
+   "sha256": "98995e7ae8acb39f5fb875ce32d3b349d9e4cc857954372cd6ba1b59c54e2eb3",
+   "stage": "pilot",
+   "url": "https://data.cityofnewyork.us/api/views/i36f-5ih7.json",
+   "utc": "2026-12-27T02:15:07Z"
+  },
+  "meta-sidewalk": {
+   "bytes": 5657,
+   "sha256": "3e4b571f36fd5a7430242739c2779135b9d24b7fd0263ae8a525119d9488bc9b",
+   "stage": "pilot",
+   "url": "https://data.cityofnewyork.us/api/views/vfx9-tbb6.json",
+   "utc": "2026-12-27T02:15:12Z"
+  },
+  "meta-sidewalk_table": {
+   "bytes": 12302,
+   "sha256": "d5b6017a98dace3e2b798acb2df2ce425d72ea1efbcdc2a34d75f9810914643d",
+   "stage": "pilot",
+   "url": "https://data.cityofnewyork.us/api/views/52n9-sdep.json",
+   "utc": "2026-12-27T02:17:29Z"
+  },
+  "pilot-access_area": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "stage": "pilot",
+   "url": "https://data.cityofnewyork.us/resource/bug9-xeqp.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0101747+40.7315923%2C-74.0040234+40.7315923%2C-74.0040234+40.7362763%2C-74.0101747+40.7362763%2C-74.0101747+40.7315923%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-74.0162372+40.7316445%2C-74.0100863+40.7316445%2C-74.0100863+40.7363281%2C-74.0162372+40.7363281%2C-74.0162372+40.7316445%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9855748+40.7544390%2C-73.9794197+40.7544390%2C-73.9794197+40.7591242%2C-73.9855748+40.7591242%2C-73.9855748+40.7544390%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9733039+40.7635544%2C-73.9671472+40.7635544%2C-73.9671472+40.7682403%2C-73.9733039+40.7682403%2C-73.9733039+40.7635544%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9608860+40.7818917%2C-73.9547267+40.7818917%2C-73.9547267+40.7865783%2C-73.9608860+40.7865783%2C-73.9608860+40.7818917%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9984647+40.7038167%2C-73.9923152+40.7038167%2C-73.9923152+40.7085012%2C-73.9984647+40.7085012%2C-73.9984647+40.7038167%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9983956+40.7084284%2C-73.9922457+40.7084284%2C-73.9922457+40.7131130%2C-73.9983956+40.7131130%2C-73.9983956+40.7084284%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9923353+40.7083753%2C-73.9861849+40.7083753%2C-73.9861849+40.7130602%2C-73.9923353+40.7130602%2C-73.9923353+40.7083753%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9862050+40.7129337%2C-73.9800538+40.7129337%2C-73.9800538+40.7176189%2C-73.9862050+40.7176189%2C-73.9862050+40.7129337%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9552526+40.7541668%2C-73.9490955+40.7541668%2C-73.9490955+40.7588537%2C-73.9552526+40.7588537%2C-73.9552526+40.7541668%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9359558+40.8231735%2C-73.9297909+40.8231735%2C-73.9297909+40.8278613%2C-73.9359558+40.8278613%2C-73.9359558+40.8231735%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9231429+40.8645639%2C-73.9169732+40.8645639%2C-73.9169732+40.8692524%2C-73.9231429+40.8692524%2C-73.9231429+40.8645639%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=8000&%24offset=0",
+   "utc": "2026-12-27T02:18:53Z"
+  },
+  "pilot-access_point": {
+   "bytes": 3,
+   "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+   "stage": "pilot",
+   "url": "https://data.cityofnewyork.us/resource/9y58-8zvz.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Cwpaa_id&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0101747+40.7315923%2C-74.0040234+40.7315923%2C-74.0040234+40.7362763%2C-74.0101747+40.7362763%2C-74.0101747+40.7315923%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-74.0162372+40.7316445%2C-74.0100863+40.7316445%2C-74.0100863+40.7363281%2C-74.0162372+40.7363281%2C-74.0162372+40.7316445%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9855748+40.7544390%2C-73.9794197+40.7544390%2C-73.9794197+40.7591242%2C-73.9855748+40.7591242%2C-73.9855748+40.7544390%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9733039+40.7635544%2C-73.9671472+40.7635544%2C-73.9671472+40.7682403%2C-73.9733039+40.7682403%2C-73.9733039+40.7635544%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9608860+40.7818917%2C-73.9547267+40.7818917%2C-73.9547267+40.7865783%2C-73.9608860+40.7865783%2C-73.9608860+40.7818917%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9984647+40.7038167%2C-73.9923152+40.7038167%2C-73.9923152+40.7085012%2C-73.9984647+40.7085012%2C-73.9984647+40.7038167%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9983956+40.7084284%2C-73.9922457+40.7084284%2C-73.9922457+40.7131130%2C-73.9983956+40.7131130%2C-73.9983956+40.7084284%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9923353+40.7083753%2C-73.9861849+40.7083753%2C-73.9861849+40.7130602%2C-73.9923353+40.7130602%2C-73.9923353+40.7083753%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9862050+40.7129337%2C-73.9800538+40.7129337%2C-73.9800538+40.7176189%2C-73.9862050+40.7176189%2C-73.9862050+40.7129337%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9552526+40.7541668%2C-73.9490955+40.7541668%2C-73.9490955+40.7588537%2C-73.9552526+40.7588537%2C-73.9552526+40.7541668%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9359558+40.8231735%2C-73.9297909+40.8231735%2C-73.9297909+40.8278613%2C-73.9359558+40.8278613%2C-73.9359558+40.8231735%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9231429+40.8645639%2C-73.9169732+40.8645639%2C-73.9169732+40.8692524%2C-73.9231429+40.8692524%2C-73.9231429+40.8645639%29%29%27%29%29&%24order=wpaa_id%2C%3Aid&%24limit=8000&%24offset=0",
+   "utc": "2026-12-27T02:18:49Z"
+  },
+  "pilot-curb": {
+   "bytes": 2472519,
+   "sha256": "67df7b2560afae4ba7ae9fd1394751f98365a6a8e91509f333c9896a43a49335",
+   "stage": "pilot",
+   "url": "https://data.cityofnewyork.us/resource/5xvt-8cbk.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0101747+40.7315923%2C-74.0040234+40.7315923%2C-74.0040234+40.7362763%2C-74.0101747+40.7362763%2C-74.0101747+40.7315923%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-74.0162372+40.7316445%2C-74.0100863+40.7316445%2C-74.0100863+40.7363281%2C-74.0162372+40.7363281%2C-74.0162372+40.7316445%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9855748+40.7544390%2C-73.9794197+40.7544390%2C-73.9794197+40.7591242%2C-73.9855748+40.7591242%2C-73.9855748+40.7544390%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9733039+40.7635544%2C-73.9671472+40.7635544%2C-73.9671472+40.7682403%2C-73.9733039+40.7682403%2C-73.9733039+40.7635544%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9608860+40.7818917%2C-73.9547267+40.7818917%2C-73.9547267+40.7865783%2C-73.9608860+40.7865783%2C-73.9608860+40.7818917%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9984647+40.7038167%2C-73.9923152+40.7038167%2C-73.9923152+40.7085012%2C-73.9984647+40.7085012%2C-73.9984647+40.7038167%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9983956+40.7084284%2C-73.9922457+40.7084284%2C-73.9922457+40.7131130%2C-73.9983956+40.7131130%2C-73.9983956+40.7084284%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9923353+40.7083753%2C-73.9861849+40.7083753%2C-73.9861849+40.7130602%2C-73.9923353+40.7130602%2C-73.9923353+40.7083753%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9862050+40.7129337%2C-73.9800538+40.7129337%2C-73.9800538+40.7176189%2C-73.9862050+40.7176189%2C-73.9862050+40.7129337%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9552526+40.7541668%2C-73.9490955+40.7541668%2C-73.9490955+40.7588537%2C-73.9552526+40.7588537%2C-73.9552526+40.7541668%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9359558+40.8231735%2C-73.9297909+40.8231735%2C-73.9297909+40.8278613%2C-73.9359558+40.8278613%2C-73.9359558+40.8231735%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9231429+40.8645639%2C-73.9169732+40.8645639%2C-73.9169732+40.8692524%2C-73.9231429+40.8692524%2C-73.9231429+40.8645639%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=8000&%24offset=0",
+   "utc": "2026-12-27T02:18:33Z"
+  },
+  "pilot-hydro": {
+   "bytes": 563236,
+   "sha256": "737de849cb538ec67fc7fff02494019d5839c7dad863e80682884602b9ed9012",
+   "stage": "pilot",
+   "url": "https://data.cityofnewyork.us/resource/pjs3-c3z5.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cname&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0101747+40.7315923%2C-74.0040234+40.7315923%2C-74.0040234+40.7362763%2C-74.0101747+40.7362763%2C-74.0101747+40.7315923%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-74.0162372+40.7316445%2C-74.0100863+40.7316445%2C-74.0100863+40.7363281%2C-74.0162372+40.7363281%2C-74.0162372+40.7316445%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9855748+40.7544390%2C-73.9794197+40.7544390%2C-73.9794197+40.7591242%2C-73.9855748+40.7591242%2C-73.9855748+40.7544390%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9733039+40.7635544%2C-73.9671472+40.7635544%2C-73.9671472+40.7682403%2C-73.9733039+40.7682403%2C-73.9733039+40.7635544%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9608860+40.7818917%2C-73.9547267+40.7818917%2C-73.9547267+40.7865783%2C-73.9608860+40.7865783%2C-73.9608860+40.7818917%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9984647+40.7038167%2C-73.9923152+40.7038167%2C-73.9923152+40.7085012%2C-73.9984647+40.7085012%2C-73.9984647+40.7038167%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9983956+40.7084284%2C-73.9922457+40.7084284%2C-73.9922457+40.7131130%2C-73.9983956+40.7131130%2C-73.9983956+40.7084284%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9923353+40.7083753%2C-73.9861849+40.7083753%2C-73.9861849+40.7130602%2C-73.9923353+40.7130602%2C-73.9923353+40.7083753%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9862050+40.7129337%2C-73.9800538+40.7129337%2C-73.9800538+40.7176189%2C-73.9862050+40.7176189%2C-73.9862050+40.7129337%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9552526+40.7541668%2C-73.9490955+40.7541668%2C-73.9490955+40.7588537%2C-73.9552526+40.7588537%2C-73.9552526+40.7541668%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9359558+40.8231735%2C-73.9297909+40.8231735%2C-73.9297909+40.8278613%2C-73.9359558+40.8278613%2C-73.9359558+40.8231735%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9231429+40.8645639%2C-73.9169732+40.8645639%2C-73.9169732+40.8692524%2C-73.9231429+40.8692524%2C-73.9231429+40.8645639%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=8000&%24offset=0",
+   "utc": "2026-12-27T02:18:45Z"
+  },
+  "pilot-open_space": {
+   "bytes": 465658,
+   "sha256": "89de2e2637ff540f174f05313720167df92117bc35c6fa2e3b590437811a5c23",
+   "stage": "pilot",
+   "url": "https://data.cityofnewyork.us/resource/y6ja-fw4f.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus%2Cparknum%2Clanduse&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0101747+40.7315923%2C-74.0040234+40.7315923%2C-74.0040234+40.7362763%2C-74.0101747+40.7362763%2C-74.0101747+40.7315923%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-74.0162372+40.7316445%2C-74.0100863+40.7316445%2C-74.0100863+40.7363281%2C-74.0162372+40.7363281%2C-74.0162372+40.7316445%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9855748+40.7544390%2C-73.9794197+40.7544390%2C-73.9794197+40.7591242%2C-73.9855748+40.7591242%2C-73.9855748+40.7544390%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9733039+40.7635544%2C-73.9671472+40.7635544%2C-73.9671472+40.7682403%2C-73.9733039+40.7682403%2C-73.9733039+40.7635544%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9608860+40.7818917%2C-73.9547267+40.7818917%2C-73.9547267+40.7865783%2C-73.9608860+40.7865783%2C-73.9608860+40.7818917%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9984647+40.7038167%2C-73.9923152+40.7038167%2C-73.9923152+40.7085012%2C-73.9984647+40.7085012%2C-73.9984647+40.7038167%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9983956+40.7084284%2C-73.9922457+40.7084284%2C-73.9922457+40.7131130%2C-73.9983956+40.7131130%2C-73.9983956+40.7084284%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9923353+40.7083753%2C-73.9861849+40.7083753%2C-73.9861849+40.7130602%2C-73.9923353+40.7130602%2C-73.9923353+40.7083753%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9862050+40.7129337%2C-73.9800538+40.7129337%2C-73.9800538+40.7176189%2C-73.9862050+40.7176189%2C-73.9862050+40.7129337%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9552526+40.7541668%2C-73.9490955+40.7541668%2C-73.9490955+40.7588537%2C-73.9552526+40.7588537%2C-73.9552526+40.7541668%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9359558+40.8231735%2C-73.9297909+40.8231735%2C-73.9297909+40.8278613%2C-73.9359558+40.8278613%2C-73.9359558+40.8231735%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9231429+40.8645639%2C-73.9169732+40.8645639%2C-73.9169732+40.8692524%2C-73.9231429+40.8692524%2C-73.9231429+40.8645639%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=8000&%24offset=0",
+   "utc": "2026-12-27T02:18:39Z"
+  },
+  "pilot-park_property": {
+   "bytes": 161921,
+   "sha256": "23f599015b4b80453997fce8f35e444c0e732b0504c036d8f918fb13c47e6043",
+   "stage": "pilot",
+   "url": "https://data.cityofnewyork.us/resource/enfh-gkve.json?%24select=%3Aid+as+row_id%2Cmultipolygon%2Cobjectid%2Cgispropnum%2Ctypecategory%2Cretired%2Cborough&%24where=%28intersects%28multipolygon%2C+%27POLYGON+%28%28-74.0101747+40.7315923%2C-74.0040234+40.7315923%2C-74.0040234+40.7362763%2C-74.0101747+40.7362763%2C-74.0101747+40.7315923%29%29%27%29+OR+intersects%28multipolygon%2C+%27POLYGON+%28%28-74.0162372+40.7316445%2C-74.0100863+40.7316445%2C-74.0100863+40.7363281%2C-74.0162372+40.7363281%2C-74.0162372+40.7316445%29%29%27%29+OR+intersects%28multipolygon%2C+%27POLYGON+%28%28-73.9855748+40.7544390%2C-73.9794197+40.7544390%2C-73.9794197+40.7591242%2C-73.9855748+40.7591242%2C-73.9855748+40.7544390%29%29%27%29+OR+intersects%28multipolygon%2C+%27POLYGON+%28%28-73.9733039+40.7635544%2C-73.9671472+40.7635544%2C-73.9671472+40.7682403%2C-73.9733039+40.7682403%2C-73.9733039+40.7635544%29%29%27%29+OR+intersects%28multipolygon%2C+%27POLYGON+%28%28-73.9608860+40.7818917%2C-73.9547267+40.7818917%2C-73.9547267+40.7865783%2C-73.9608860+40.7865783%2C-73.9608860+40.7818917%29%29%27%29+OR+intersects%28multipolygon%2C+%27POLYGON+%28%28-73.9984647+40.7038167%2C-73.9923152+40.7038167%2C-73.9923152+40.7085012%2C-73.9984647+40.7085012%2C-73.9984647+40.7038167%29%29%27%29+OR+intersects%28multipolygon%2C+%27POLYGON+%28%28-73.9983956+40.7084284%2C-73.9922457+40.7084284%2C-73.9922457+40.7131130%2C-73.9983956+40.7131130%2C-73.9983956+40.7084284%29%29%27%29+OR+intersects%28multipolygon%2C+%27POLYGON+%28%28-73.9923353+40.7083753%2C-73.9861849+40.7083753%2C-73.9861849+40.7130602%2C-73.9923353+40.7130602%2C-73.9923353+40.7083753%29%29%27%29+OR+intersects%28multipolygon%2C+%27POLYGON+%28%28-73.9862050+40.7129337%2C-73.9800538+40.7129337%2C-73.9800538+40.7176189%2C-73.9862050+40.7176189%2C-73.9862050+40.7129337%29%29%27%29+OR+intersects%28multipolygon%2C+%27POLYGON+%28%28-73.9552526+40.7541668%2C-73.9490955+40.7541668%2C-73.9490955+40.7588537%2C-73.9552526+40.7588537%2C-73.9552526+40.7541668%29%29%27%29+OR+intersects%28multipolygon%2C+%27POLYGON+%28%28-73.9359558+40.8231735%2C-73.9297909+40.8231735%2C-73.9297909+40.8278613%2C-73.9359558+40.8278613%2C-73.9359558+40.8231735%29%29%27%29+OR+intersects%28multipolygon%2C+%27POLYGON+%28%28-73.9231429+40.8645639%2C-73.9169732+40.8645639%2C-73.9169732+40.8692524%2C-73.9231429+40.8692524%2C-73.9231429+40.8645639%29%29%27%29%29+AND+borough%3D%27M%27&%24order=objectid%2C%3Aid&%24limit=8000&%24offset=0",
+   "utc": "2026-12-27T02:18:43Z"
+  },
+  "pilot-roadbed": {
+   "bytes": 3705233,
+   "sha256": "34e7c08da0f7cd7d471db7bb8b0be2e155ff28b9955fba97ead16d903511c495",
+   "stage": "pilot",
+   "url": "https://data.cityofnewyork.us/resource/i36f-5ih7.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0101747+40.7315923%2C-74.0040234+40.7315923%2C-74.0040234+40.7362763%2C-74.0101747+40.7362763%2C-74.0101747+40.7315923%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-74.0162372+40.7316445%2C-74.0100863+40.7316445%2C-74.0100863+40.7363281%2C-74.0162372+40.7363281%2C-74.0162372+40.7316445%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9855748+40.7544390%2C-73.9794197+40.7544390%2C-73.9794197+40.7591242%2C-73.9855748+40.7591242%2C-73.9855748+40.7544390%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9733039+40.7635544%2C-73.9671472+40.7635544%2C-73.9671472+40.7682403%2C-73.9733039+40.7682403%2C-73.9733039+40.7635544%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9608860+40.7818917%2C-73.9547267+40.7818917%2C-73.9547267+40.7865783%2C-73.9608860+40.7865783%2C-73.9608860+40.7818917%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9984647+40.7038167%2C-73.9923152+40.7038167%2C-73.9923152+40.7085012%2C-73.9984647+40.7085012%2C-73.9984647+40.7038167%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9983956+40.7084284%2C-73.9922457+40.7084284%2C-73.9922457+40.7131130%2C-73.9983956+40.7131130%2C-73.9983956+40.7084284%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9923353+40.7083753%2C-73.9861849+40.7083753%2C-73.9861849+40.7130602%2C-73.9923353+40.7130602%2C-73.9923353+40.7083753%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9862050+40.7129337%2C-73.9800538+40.7129337%2C-73.9800538+40.7176189%2C-73.9862050+40.7176189%2C-73.9862050+40.7129337%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9552526+40.7541668%2C-73.9490955+40.7541668%2C-73.9490955+40.7588537%2C-73.9552526+40.7588537%2C-73.9552526+40.7541668%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9359558+40.8231735%2C-73.9297909+40.8231735%2C-73.9297909+40.8278613%2C-73.9359558+40.8278613%2C-73.9359558+40.8231735%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9231429+40.8645639%2C-73.9169732+40.8645639%2C-73.9169732+40.8692524%2C-73.9231429+40.8692524%2C-73.9231429+40.8645639%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=8000&%24offset=0",
+   "utc": "2026-12-27T02:18:21Z"
+  },
+  "pilot-sidewalk": {
+   "bytes": 5640051,
+   "sha256": "76b960ecb53e4805bcaf3392daef979d75a5a4ed70522dec0a2d5ba6ed01728f",
+   "stage": "pilot",
+   "url": "https://data.cityofnewyork.us/resource/52n9-sdep.json?%24select=%3Aid+as+row_id%2Cthe_geom%2Csource_id%2Cfeat_code%2Csub_code%2Cstatus&%24where=%28intersects%28the_geom%2C+%27POLYGON+%28%28-74.0101747+40.7315923%2C-74.0040234+40.7315923%2C-74.0040234+40.7362763%2C-74.0101747+40.7362763%2C-74.0101747+40.7315923%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-74.0162372+40.7316445%2C-74.0100863+40.7316445%2C-74.0100863+40.7363281%2C-74.0162372+40.7363281%2C-74.0162372+40.7316445%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9855748+40.7544390%2C-73.9794197+40.7544390%2C-73.9794197+40.7591242%2C-73.9855748+40.7591242%2C-73.9855748+40.7544390%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9733039+40.7635544%2C-73.9671472+40.7635544%2C-73.9671472+40.7682403%2C-73.9733039+40.7682403%2C-73.9733039+40.7635544%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9608860+40.7818917%2C-73.9547267+40.7818917%2C-73.9547267+40.7865783%2C-73.9608860+40.7865783%2C-73.9608860+40.7818917%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9984647+40.7038167%2C-73.9923152+40.7038167%2C-73.9923152+40.7085012%2C-73.9984647+40.7085012%2C-73.9984647+40.7038167%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9983956+40.7084284%2C-73.9922457+40.7084284%2C-73.9922457+40.7131130%2C-73.9983956+40.7131130%2C-73.9983956+40.7084284%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9923353+40.7083753%2C-73.9861849+40.7083753%2C-73.9861849+40.7130602%2C-73.9923353+40.7130602%2C-73.9923353+40.7083753%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9862050+40.7129337%2C-73.9800538+40.7129337%2C-73.9800538+40.7176189%2C-73.9862050+40.7176189%2C-73.9862050+40.7129337%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9552526+40.7541668%2C-73.9490955+40.7541668%2C-73.9490955+40.7588537%2C-73.9552526+40.7588537%2C-73.9552526+40.7541668%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9359558+40.8231735%2C-73.9297909+40.8231735%2C-73.9297909+40.8278613%2C-73.9359558+40.8278613%2C-73.9359558+40.8231735%29%29%27%29+OR+intersects%28the_geom%2C+%27POLYGON+%28%28-73.9231429+40.8645639%2C-73.9169732+40.8645639%2C-73.9169732+40.8692524%2C-73.9231429+40.8692524%2C-73.9231429+40.8645639%29%29%27%29%29&%24order=source_id%2C%3Aid&%24limit=8000&%24offset=0",
+   "utc": "2026-12-27T02:18:28Z"
+  }
+ },
+ "requests": 222,
+ "schema": 1,
+ "stableMetadata": true,
+ "terms": "https://www.nyc.gov/home/terms-of-use.page"
+}

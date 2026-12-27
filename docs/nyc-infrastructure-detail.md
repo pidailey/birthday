@@ -1,0 +1,68 @@
+# Manhattan infrastructure detail: offline evidence atlas
+
+**Review candidate only.** The immutable input is `f0baf02cc56b1a53eb2cd8653a74c4b63eacd92e`, tree `929f4727d5ea5fd1d36530a63ef927d3eefb7b92`. This adds only the offline evidence, compiler, test and this guide; no runtime, geometry placement, paths, collision, gate, estate, deployment or production assets are changed. The 334 mapped 512m tiles and all 45,168 existing building parts are read, not replaced. The original infrastructure v1 sidecars, CSCL/controls archives and LiDAR provenance remain immutable. Concurrent primary changes at `4f5ca0576e1555605bb3241d6c476e86879ccf91` affected 21 disjoint paths (parked vehicle and near PBR features); all 39 pinned inputs, including descendants of the prior compiler tree, were checked.
+
+## Source hierarchy, meaningful limitations
+
+Official [NYC Open Data terms/policies](https://cityofnewyork.github.io/opendatatsm/publicpolicies.html) and [city terms](https://www.nyc.gov/home/terms-of-use.page) apply. No blanket CC0 assertion is made; metadata license fields and dates are retained. No photographs, imagery, private records, external tracking or modeled live access. The query/response SHA-256, exact URL and metadata editions are recorded in `receipts.json`. `rowsUpdatedAt` denotes the source edition, **not** a field-survey date. The following datasets provide a physical or administrative observation, not a promise of access:
+
+| Layer | Official source | Meaning |
+|---|---|---|
+| Roadbed | [OTI planimetrics i36f-5ih7](https://data.cityofnewyork.us/d/i36f-5ih7) | Pavement and intersection footprint, not lanes or grade. |
+| Sidewalk | [OTI map vfx9-tbb6](https://data.cityofnewyork.us/d/vfx9-tbb6), [linked table 52n9-sdep](https://data.cityofnewyork.us/d/52n9-sdep) | Map has no query geometry field; official datasetUid and matching edition identify linked data. ROW vs interior kept distinct. |
+| Curb | [OTI 5xvt-8cbk](https://data.cityofnewyork.us/d/5xvt-8cbk) | Surveyed planimetric line; neither height nor dropped-curb grade. |
+| Centreline | [CSCL inkn-q76z](https://data.cityofnewyork.us/d/inkn-q76z) | Same exact edition as pinned borough + Brooklyn named bridge archives. |
+| Open space | [OTI y6ja-fw4f](https://data.cityofnewyork.us/d/y6ja-fw4f) | Physical open-space polygons, independent of ownership. |
+| Park property | [DPR enfh-gkve](https://data.cityofnewyork.us/d/enfh-gkve) | Administrative property polygons, Manhattan filter; not an entrance. |
+| Hydro | [OTI pjs3-c3z5](https://data.cityofnewyork.us/d/pjs3-c3z5) | Planimetric water feature, not tide/water-level model. |
+| Waterfront points and areas | [DCP 9y58-8zvz](https://data.cityofnewyork.us/d/9y58-8zvz), [bug9-xeqp](https://data.cityofnewyork.us/d/bug9-xeqp) | Published WPAA features; point and footprint differ from a reachable public route. |
+| Bridges | Prior exact OTI structure outline and [NYC DOT official Brooklyn Bridge page](https://www.nyc.gov/html/dot/html/infrastructure/brooklyn-bridge.shtml) | Planimetric outline + operator context on promenade/bike separation, no measured deck geometry, grade, vertical datum or legal route. |
+
+[OTI capture rules](https://github.com/CityOfNewYork/nyc-planimetrics/blob/main/Capture_Rules.md) fetched and hash-receipted: roadbed may overlap grade-separated ramps; intersection code 350010 captures 3+ road intersection areas (not T intersections); sidewalk 380000 is public ROW physical sidewalk vs interior 380010. Capture excludes some tiny tree pits, obstacles and construction gaps, and permits sidewalk/driveway overlaps. None alone determines navigability. Original source WGS84 GeoJSON longitude/latitude is projected to EPSG:32618 UTM zone 18N, game local `x=E−580000`, `z=4512000−N`; horizontal only. The pinned prior CSCL data dictionary defines paved width in feet, converted using 304.8 mm/ft; missing, zero and implausible values are null, not inferred from name. Ordinal relative source level is never converted to height. Existing 2017 LiDAR receipt (EPSG:6347/5703) is historical and is **not used** as a bridge deck survey. The optional ground-segment grade diagnostic samples the existing simulated 32m terrain grid only (maximum absolute slope in per-mille), not measured grade or ADA suitability. It is null near conflicting geometry, non-ground levels, unconstructed roads or uncertain water.
+
+## Format, uncertainty, and use
+
+All tiles have per-layer `complete`, `partial`, `unknown`, or `unavailable`. Complete means the bounded query ended and retained geometry/flags passed processing, not the real world has no changes or barriers. Invalid geometry is quarantined, source-row ID conflicts are not silently resolved; repeated nominal source IDs are explicitly flagged with system-row IDs and byte-identical observations deduplicated. Original polygon holes and directed source line order are preserved; shared tile boundaries quantize in global metric coordinates. Fixed-point precision is 0.1m, retry 0.01m only when needed to prevent invalid/collapsed components; this is encoding resolution, not source survey accuracy. Rejected components count against completeness. Source observations and derived matches are always separated; no runtime use.
+
+`index.json` records each bounded gzip member, pack offset/length, content and decompressed hashes, row counts and encoding. `coverage.json` records source/encoded/conflict/reject counts, real overlap with inferred game road/sidewalk (IoU, area), park physical/property screening, and examples. `pilot.json` records 12-tile acquisition/replay counts, hashes and old archive verification. `receipts.json` records request ledger, hashes and all editions, and prior archives rather than duplicating raw sources. `examples.json` and `pilot-diagrams.svg` are original diagrams and real indexed IDs; diagrams simplify only the **visualization** by 0.9m, not data. No street connection is implied by a 2D crossing. Node chunks list exact original endpoint lon/lat + relative level, occurrence count and number of ordinal levels at XY; no turns/access graph.
+
+Each feature is `[id, attrs, flags, geometry]`. Geometry is `["A", [[scale, [ring delta,...]],...]]`, `["L", [[scale,line delta],...]]` or `["P",[[x,z],...]]` (points decimetres). Each ring/line starts from tile origin (first pair absolute local integer, successive pairs deltas; rings implicitly closed). `attrs` order follows `collect.py` for physical observations. Curb adds two `[matchStatus, sourceId, coveragePermille, minimumDistanceMm]` candidates for roadbed/sidewalk; unique only for ≥80% captured line within 0.35m of exactly one original boundary and complete evidence, otherwise unknown/ambiguous. CSCL adds `[physicalid,rw_type,status,widthRawFt,widthMm,fromLevel,toLevel,nodeIds,nonped,accessible,derivedGridSlopePermille,null]`; raw nonped/accessible are dated source fields, never interpreted as permission. WPAA point adds `[wpaa_id, [status, areaRowId, distanceCm], nearbyROWFootprintCount, null, null]`; matching requires same source ID and unique actual footprint within 1m, adjacency is not approach/access. WPAA area contains only `wpaa_id`. Bridge outline attributes `[feat_code,sub_code,status,null,null]`. Flags: fictional estate lot 1, existing building overlap 2, water overlap 4, access unknown 8 (always set), relative level or unknown 16, incomplete water evidence 32, ambiguous source identity 64. Flagged geometry cannot be used as a route clearance claim. All deck/approach/access values stay null unless actual evidence supports them; this atlas deliberately has no route or game update.
+
+## Reproduce
+
+Use the exact immutable base and this scoped patch, Python with existing infrastructure study versions `shapely==2.1.2`, `pyproj==3.7.2`, `numpy==2.3.5` (temporary isolated environment only), and existing Node dependencies. No new game dependency. Raw source cache is outside Git; exact acquisition receipts permit verification against the same source edition. Do not rebuild against a changed edition as if it were this evidence. The acquisition ledger checkpoints each request and bytes, checks cache hashes on reuse, uses stable ordered bounded bbox pages, waits between starts, honors numeric Retry-After and fixed request/byte caps. The compiler never contacts a network.
+
+```sh
+P=scripts/nyc-infrastructure-detail
+C=/tmp/infrastructure-source-cache
+O=offline/nyc-infrastructure-detail
+python "$P/acquire.py" "$C" --stage pilot
+python "$P/collect.py" . "$C" --stage pilot
+python "$P/pilot_check.py" . "$C"
+python "$P/collect.py" . "$C" --stage full
+python "$P/compile_atlas.py" . "$C" "$O"
+python "$P/preview.py" "$O"
+python "$P/verify_atlas.py" "$O"
+python -m unittest discover -s "$P" -p 'test_*.py'
+node --test tests/nyc-infrastructure-detail.test.mjs
+npm test
+npm run build -- --base=./
+```
+
+For offline replay, repeat compiler and preview to an empty second output directory using **the same verified cache**; recursively compare SHA-256. Check each compressed chunk ≤128KiB and decoded ≤1,000,000 bytes, total sidecars ≤8MiB, tracked output ≤12MiB. Acquisition cap ≤400 attempts (including retry), ≤250MiB, scratch ≤1GiB, sequential ≤1/s, 60s timeout, at most two retries, pilot ≤20 attempts/25MiB. If limits or source metadata change, stop; retain partial evidence with explicit coverage instead of extending the budget.
+
+## Acquisition evidence
+
+Pilot: exactly 20 HTTP 200 requests, 13,349,673 bytes. Validated 593 roadbed, 355 sidewalk, 1,315 curb, 137 open-space, 25 park-property and 8 hydro rows (one park-property source polygon rejected); pilot WPAAs had no point or area rows, consistent with the pinned prior point evidence. The pinned CSCL archive contained 14,116 rows, 737 intersected pilot tiles; 21 of 175 pinned Brooklyn named-query rows hit pilot tiles. Repeated offline pilot geometry and counts were byte-identical.
+
+Full: 18 geographic clusters covering all 334 mapped tiles, 144 official layer query groups completed; 222 HTTP 200 attempts total including pilot and metadata rereads, 235,745,669 bytes (224.82 MiB), below 250 MiB; 10 source metadata records checked before and after unchanged (including linked sidewalk view/table). No retry or rate-limit failure, no unfiltered download. Editions: OTI roadbed/sidewalk/curb/hydro 2024-04-24, open space 2024-04-25; DPR park property 2026-12-25; CSCL 2026-12-20; waterfront footprints and points 2023-11-01. Source precision is not independently surveyed; all source IDs and receipt hashes are in the output.
+
+Verified raw-cache archive (not tracked in Git): 87,215,842 bytes, SHA-256 `c12aabc09863fba38e8ac1805f138bb4f8cf149e4200d28a4825e6dd3b144aca`. It is retained in the owner's private saved files for exact historical offline replay; no private link is published. `tar -xzf source-cache.tar.gz -C <scratch>` restores `cache/` for the compiler commands above.
+
+### Full atlas measured outcome
+
+7,420,369 compressed sidecar bytes; 77,104 valid feature clips: roadbed 14,490, sidewalk 8,394, curb 33,007, open space 2,825, park property 688, hydro 252, waterfront areas 17/points 20, CSCL 17,406, pinned bridge outline 5. Max feature chunk 26,808 bytes, 9,642 constructed source endpoint/relative-level keys, 1,112 same-XY multiple-level locations. Roadbed: 10 complete / 324 partial; sidewalk 77 / 257; curb 68 / 266; open space 248 / 86; park administrative property 227 / 107; hydro 332 / 2; access area 298 / 36, access point 334 / 0; CSCL 324 complete / 10 unknown; bridge outline 5 complete / 329 unknown (the pinned Brooklyn outline is the only documented outline). Partial includes source identity ambiguity or invalid geometry/components, conservatively propagated to affected queried tiles. Exact per-tile source/encoded/reject/conflict counts prevent treating partial absence as evidence. Missing features remain unknown, not drawn generically.
+
+Curb geometric matches: 92 unique roadbed and 3,874 unique sidewalk comparisons; 23,991 and 20,764 candidate comparisons respectively withheld because the target layer is partial. Waterfront points: 3 exact ID/footprint contacts, 3 within 1m, 14 unknown; all connectivity/access null. Derived grid grade screening counted 13,016 ground-level source-feature clips, 4,390 unknown; zero surveyed deck elevations. Real encoded water overlap 1,263 clips, building overlap 5,132, source-identity ambiguity 6,678; all 77,104 flagged access unknown. No observed infrastructure clip intersects fictional lot (tile 7,4; nearest sidewalk 3.80m, roadbed 7.37m, curb 7.34m, CSCL 10.09m); synthetic estate/water flag regression independently exercises those conflict paths. No gate, collision or mansion modification.
+
+Offline replay compiled independently from verified cache: all 30 files including diagrams/examples matched byte-for-byte. SHA-256 of sorted `sha256sum *` manifest (sorted by filename) `0c2286bf0c56508fe71912e37052236e0e0dedb1c40cf5da01aa258108ebd990`. Final tracked sidecar output including diagrams 9,192,232 bytes; acquisition scratch stayed below 610 MiB. Bounded readback independently verified 77,104 feature clips including valid polygons/holes and all 9,642 node keys, no orphan compressed pack range. 11 Python regression tests passed; 715 whole-repository Node tests passed, including three new actual-atlas tests; TypeScript and Vite production build passed. This is offline data only; actual browser visuals/FPS unchanged by design and are not claimed. To integrate, cherry-pick the exact reviewed task commit on primary after verifying read/allowed paths remain disjoint; rerun tests/build on combined main. To roll back, revert only this addition; no shared code or public assets were changed.

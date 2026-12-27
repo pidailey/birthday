@@ -1,0 +1,140 @@
+[
+ {
+  "coverage": "partial",
+  "flags": 8,
+  "layer": "roadbed",
+  "location": "estate/Charles Street",
+  "source": "https://data.cityofnewyork.us/d/i36f-5ih7",
+  "sourceId": "12350000125.0",
+  "tile": "7,4"
+ },
+ {
+  "coverage": "complete",
+  "flags": 8,
+  "layer": "curb",
+  "location": "Hudson piers/shore",
+  "source": "https://data.cityofnewyork.us/d/5xvt-8cbk",
+  "sourceId": "12225000148.0",
+  "tile": "6,4"
+ },
+ {
+  "coverage": "complete",
+  "flags": 10,
+  "layer": "sidewalk",
+  "location": "Times Square dense junction",
+  "source": "https://data.cityofnewyork.us/d/52n9-sdep",
+  "sourceId": "12380000550.0",
+  "tile": "11,-1"
+ },
+ {
+  "coverage": "complete",
+  "flags": 8,
+  "layer": "cscl",
+  "location": "Central Park south/underpass",
+  "source": "https://data.cityofnewyork.us/d/inkn-q76z",
+  "sourceId": "cscl:105069",
+  "tile": "13,-3"
+ },
+ {
+  "coverage": "complete",
+  "flags": 12,
+  "layer": "open_space",
+  "location": "park edge",
+  "source": "https://data.cityofnewyork.us/d/y6ja-fw4f",
+  "sourceId": "12498000628.0",
+  "tile": "15,-7"
+ },
+ {
+  "coverage": "complete",
+  "flags": 8,
+  "layer": "hydro",
+  "location": "Brooklyn bridge over water",
+  "source": "https://data.cityofnewyork.us/d/pjs3-c3z5",
+  "sourceId": "21260000005.0",
+  "tile": "9,10"
+ },
+ {
+  "coverage": "partial",
+  "flags": 8,
+  "layer": "park_property",
+  "location": "bridge approach and streets",
+  "source": "https://data.cityofnewyork.us/d/enfh-gkve",
+  "sourceId": "169096",
+  "tile": "9,9"
+ },
+ {
+  "coverage": "partial",
+  "flags": 8,
+  "layer": "park_property",
+  "location": "Manhattan bridge approach",
+  "source": "https://data.cityofnewyork.us/d/enfh-gkve",
+  "sourceId": "169153",
+  "tile": "10,9"
+ },
+ {
+  "coverage": "partial",
+  "flags": 8,
+  "layer": "roadbed",
+  "location": "Williamsburg bridge approach",
+  "source": "https://data.cityofnewyork.us/d/i36f-5ih7",
+  "sourceId": "10350004895.0",
+  "tile": "11,8"
+ },
+ {
+  "coverage": "partial",
+  "flags": 14,
+  "layer": "curb",
+  "location": "Queensboro bridge waterfront",
+  "source": "https://data.cityofnewyork.us/d/5xvt-8cbk",
+  "sourceId": "10225000145.0",
+  "tile": "16,-1"
+ },
+ {
+  "coverage": "partial",
+  "flags": 8,
+  "layer": "sidewalk",
+  "location": "Macombs Dam approach",
+  "source": "https://data.cityofnewyork.us/d/52n9-sdep",
+  "sourceId": "13380000151.0",
+  "tile": "19,-16"
+ },
+ {
+  "coverage": "complete",
+  "flags": 8,
+  "layer": "cscl",
+  "location": "Inwood dense and park edge",
+  "source": "https://data.cityofnewyork.us/d/inkn-q76z",
+  "sourceId": "cscl:114961",
+  "tile": "21,-25"
+ },
+ {
+  "attributes": [
+   "1030001",
+   [
+    "unknown",
+    null,
+    null
+   ],
+   0,
+   null,
+   null
+  ],
+  "coverage": "complete",
+  "flags": 8,
+  "layer": "access_point",
+  "source": "https://data.cityofnewyork.us/d/9y58-8zvz",
+  "sourceId": "row-3kfs_79rj.u2kh",
+  "tile": "11,9"
+ },
+ {
+  "attributes": [
+   "1060005"
+  ],
+  "coverage": "complete",
+  "flags": 8,
+  "layer": "access_area",
+  "source": "https://data.cityofnewyork.us/d/bug9-xeqp",
+  "sourceId": "row-38yz-pbnt-yxnn",
+  "tile": "13,2"
+ }
+]
