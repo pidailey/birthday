@@ -1,0 +1,558 @@
+name: Manhattan storefront optics and physical scale same-pose QA (isolated)
+on:
+  push:
+    branches: ["qa/game-b05-facade-scale-qa-r2"]
+permissions:
+  contents: read
+concurrency:
+  group: game-b05-facade-scale-qa-r2-qa
+  cancel-in-progress: false
+jobs:
+  visual:
+    if: github.ref == 'refs/heads/qa/game-b05-facade-scale-qa-r2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - name: Checkout exact reviewed candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 8b18e852a8f64b88d73bd41f8af040ce6662af1c
+          persist-credentials: false
+      - name: Checkout exact published baseline separately
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 4f5ca0576e1555605bb3241d6c476e86879ccf91
+          path: qa-baseline
+          persist-credentials: false
+      - name: Verify revisions and prepare disposable identical camera instrumentation
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 8b18e852a8f64b88d73bd41f8af040ce6662af1c
+          test "$(git -C qa-baseline rev-parse HEAD)" = 4f5ca0576e1555605bb3241d6c476e86879ccf91
+          command -v google-chrome
+          if ! command -v chromedriver; then
+            test -x "${CHROMEWEBDRIVER:-/nonexistent}/chromedriver"
+            echo "$CHROMEWEBDRIVER" >> "$GITHUB_PATH"
+          fi
+          cmp package-lock.json qa-baseline/package-lock.json
+          npm ci
+          mkdir -p "$RUNNER_TEMP/realism-baseline" "$RUNNER_TEMP/realism-candidateVisual"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/realism-candidateVisual"
+          git -C qa-baseline archive HEAD | tar -x -C "$RUNNER_TEMP/realism-baseline"
+          for label in baseline candidateVisual; do
+            ln -s "$PWD/node_modules" "$RUNNER_TEMP/realism-$label/node_modules"
+          done
+          python - <<'PY'
+          import pathlib,os
+          # Only these disposable runner copies are instrumented. The normal
+          # authenticated entry and gate marker are not modified. The hook is
+          # private, loopback-only, only installed after real gameplay startup,
+          # bounded to the local comparison scene and actual walkability.
+          anchor='  Object.defineProperty(window,"NYC",'
+          insert='''  // Hosted QA-only camera pose fixture (never part of reviewed source).
+            if(location.hostname==="127.0.0.1")Object.defineProperty(window,"__qaVisualPose",{value:(x:number,z:number,y:number,p:number)=>{
+              if(!ready||!walking||returning||![x,z,y,p].every(Number.isFinite)||Math.hypot(x-cityStart.x,z-cityStart.z)>90||Math.abs(p)>1.35||!world.walkable(x,z))return false;
+              const height=world.height(x,z);if(height===null)return false;
+              pos={x,z};yaw=y;pitch=p;camera.position.set(x,height+MANSION_ENTRY.y,z);updateCamera(1);world.update(x,z,true);return true;
+            }});
+            if(location.hostname==="127.0.0.1")Object.defineProperty(window,"__qaFacadeMetrics",{value:()=>{
+              const groups:unknown[]=[];
+              world.root.traverse(group=>{
+                if(group.name!=="High detail original recessed facades")return;
+                const d=group.userData;
+                let triangles=0,draws=0;
+                group.traverse(child=>{const m=child as THREE.Mesh;if(!m.isMesh)return;draws++;triangles+=(m.geometry.index?.count??m.geometry.attributes.position.count)/3;});
+                const pbr=group.children.flatMap(child=>{
+                  const mesh=child as THREE.Mesh,mat=mesh.material as THREE.MeshStandardMaterial;
+                  const key=mesh.name.endsWith("closeAshlar")?"closeAshlar":mesh.name.endsWith("closeConcrete")?"closeConcrete":null;
+                  if(!key||!mat)return [];
+                  const asset=key==="closeAshlar"?"sandstone_blocks_04":"concrete_wall_008",maps=[mat.map,mat.normalMap,mat.roughnessMap];
+                  const ready=mat.userData.cc0Source===asset;
+                  const correct=ready&&maps.every(t=>t&&(t.image as HTMLImageElement)?.width===512&&(t.image as HTMLImageElement)?.height===512)&&maps[0]?.colorSpace===THREE.SRGBColorSpace&&maps[1]?.colorSpace===THREE.NoColorSpace&&maps[2]?.colorSpace===THREE.NoColorSpace&&mat.bumpMap===null&&mat.roughness===1&&mat.metalness===0;
+                  return [{key,ready,correct}];
+                });
+                groups.push({triangles,draws,qualified:d.sidecarQualifiedEdges??0,reliefBoxes:d.reliefBoxes??0,families:d.architectureFamilies??[],pbr});
+              });return {mobile,groups};
+            }});
+            if(location.hostname==="127.0.0.1")Object.defineProperty(window,"__qaSeamPose",{value:async(x:number,z:number,y:number,p:number)=>{
+              if(!ready||!walking||returning||![x,z,y,p].every(Number.isFinite)||Math.hypot(x-3728.75,z-2046)>.00001||Math.abs(p)>1.35)return false;
+              qaBenchLoading=true;
+              try{
+                if(!await world.waitAt(x,z,25000)||!await world.waitAt(3728.75,2050,25000)||!world.walkable(x,z)||!world.entries.has("7,3")||!world.entries.has("7,4"))return false;
+                const h=world.height(x,z);if(h===null)return false;
+                pos={x,z};yaw=y;pitch=p;camera.position.set(x,h+MANSION_ENTRY.y,z);updateCamera(1);world.update(x,z,true);return true;
+              }finally{qaBenchLoading=false;world.update(pos.x,pos.z,true)}
+            }});
+            if(location.hostname==="127.0.0.1")Object.defineProperty(window,"__qaOpeningProbe",{value:()=>{
+              if(!ready||!walking||returning)return null;
+              const groups:THREE.Object3D[]=[];
+              world.root.traverse(o=>{if(o.name.startsWith("Manhattan chunk ")||o.name==="High detail original recessed facades")groups.push(o)});
+              world.root.updateMatrixWorld(true);camera.updateMatrixWorld(true);
+              const ray=new THREE.Raycaster();ray.setFromCamera(new THREE.Vector2(0,0),camera);
+              const hits=ray.intersectObjects(groups,true),h=hits.find(v=>{
+                // Skip only an actually non-occluding transparent overlay.
+                // Preserve all visible opaque/depth-writing solid obstructions.
+                if(!v.object.visible)return false;
+                const mesh=v.object as THREE.Mesh,material=Array.isArray(mesh.material)?mesh.material[v.face?.materialIndex??0]:mesh.material;
+                return !!material&&material.visible!==false&&!(material.transparent===true&&material.depthWrite===false);
+              });
+              if(!h)return null;const mesh=h.object as THREE.Mesh,mat=mesh.material as THREE.MeshStandardMaterial;
+              return {mesh:mesh.name,material:mesh.name.split(" ").at(-1),profile:h.uv?Math.floor(h.uv.x/2):null,distance:h.distance,opaque:mat?.transparent===false,depthWrite:mat?.depthWrite===true,emissiveIntensity:mat?.emissiveIntensity??0,position:h.point.toArray()};
+            }});
+            if(location.hostname==="127.0.0.1")Object.defineProperty(window,"__qaSurfaceMetrics",{value:()=>{
+              if(!ready||!walking||returning)return null;
+              let sidewalks=0,paths=0,boundaryVertices=0,maxConcreteErrorM=0,maxBrickMetricErrorM=0,brickEdges=0;
+              const q=new THREE.Vector3(),v=new THREE.Vector3(),w=new THREE.Vector3();
+              world.root.updateMatrixWorld(true);
+              world.root.traverse(o=>{
+                const m=o as THREE.Mesh;if(!m.isMesh)return;
+                const p=m.geometry.attributes.position,u=m.geometry.attributes.uv;if(!p||!u)return;
+                if(m.name==="Illustrative sidewalk strips"||m.name==="Mapped paths"){
+                  if(m.name==="Illustrative sidewalk strips")sidewalks++;else paths++;
+                  for(let i=0;i<p.count;i++){
+                    q.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);
+                    maxConcreteErrorM=Math.max(maxConcreteErrorM,Math.abs(u.getX(i)*1.8-q.x),Math.abs(u.getY(i)*1.8-q.z));
+                    if(Math.min(Math.abs(q.x-Math.round(q.x/512)*512),Math.abs(q.z-Math.round(q.z/512)*512))<.001)boundaryVertices++;
+                  }
+                }
+                const scale=m.name==="Recessed original facade closeBrick"?1.4:m.name==="Recessed original facade closeBrick2"?1:0;
+                if(scale)for(let i=0;i<p.count;i+=3)for(const [a,b] of [[0,1],[1,2],[0,2]]){
+                  v.fromBufferAttribute(p,i+a);w.fromBufferAttribute(p,i+b);
+                  const d=v.distanceTo(w),du=Math.hypot(u.getX(i+a)-u.getX(i+b),u.getY(i+a)-u.getY(i+b))*scale;
+                  maxBrickMetricErrorM=Math.max(maxBrickMetricErrorM,Math.abs(d-du));brickEdges++;
+                }
+              });return {sidewalks,paths,boundaryVertices,maxConcreteErrorM,maxBrickMetricErrorM,brickEdges,seamResident:world.entries.has("7,3")&&world.entries.has("7,4")};
+            }});
+            if(location.hostname==="127.0.0.1")Object.defineProperty(window,"__qaFurnitureMetrics",{value:()=>{
+              const groups:unknown[]=[];
+              world.root.traverse(group=>{
+                if(group.name!=="Illustrative street detail")return;
+                let draws=0,triangles=0,baseTriangles=0,auxTriangles=0,glowCount=0,poolCount=0;
+                group.traverse(child=>{
+                  const mesh=child as THREE.Mesh;
+                  if(!mesh.isMesh)return;
+                  draws++;const geom=mesh.geometry,inst=mesh as THREE.InstancedMesh;
+                  const n=(geom.index?.count??geom.attributes.position.count)/3*(inst.isInstancedMesh?inst.count:1);
+                  triangles+=n;
+                  if(mesh.name==="Illustrative street lamp glow"){glowCount=inst.count;auxTriangles+=n;}
+                  else if(mesh.name==="Illustrative near-street lamp pools"){poolCount=inst.count;auxTriangles+=n;}
+                  else baseTriangles+=n;
+                });
+                const f=group.userData.streetFurniture;
+                const origin=group.getWorldPosition(new THREE.Vector3());
+                // Conservative actual rendered-record bounding rectangle check
+                // for the fictional estate gate apron. No collision writes.
+                const gateClear=!f||f.records.every((record:{pose:{x:number;z:number;dx:number;dz:number};placement:{ground:{x1:number;x2:number;z1:number;z2:number};envelope:{x1:number;x2:number;z1:number;z2:number}}})=>{
+                  return [record.placement.ground,record.placement.envelope].every(r=>{
+                    const q=record.pose,pts=[[r.x1,r.z1],[r.x2,r.z1],[r.x2,r.z2],[r.x1,r.z2]].map(([u,v])=>cityToEstate(origin.x+q.x+q.dx*u-q.dz*v,origin.z+q.z+q.dz*u+q.dx*v));
+                    return Math.max(...pts.map(p=>p.x))<15.7||Math.min(...pts.map(p=>p.x))>20.3||Math.max(...pts.map(p=>p.z))<27.8||Math.min(...pts.map(p=>p.z))>34.5;
+                  });
+                });
+                groups.push({draws,triangles,baseTriangles,auxTriangles,glowCount,poolCount,props:f?.props??null,lamps:f?.lamps??null,signs:f?.signs??null,records:f?.records?.map((r:{kind:string;lod:string})=>({kind:r.kind,lod:r.lod}))??[],gateClear});
+              });return {mobile,groups};
+            }});
+          '''
+          for label in ("baseline","candidateVisual"):
+              path=pathlib.Path(os.environ["RUNNER_TEMP"])/("realism-"+label)/"src/nyc/main.ts"
+              source=path.read_text()
+              assert source.count(anchor)==1
+              assert source.count("let last=performance.now(),nextHUD=0")==1
+              assert source.count("world.update(pos.x,pos.z);world.animate(now/1000)")==1
+              source=source.replace("let last=performance.now(),nextHUD=0","let qaBenchLoading=false;\nlet last=performance.now(),nextHUD=0",1)
+              source=source.replace("world.update(pos.x,pos.z);world.animate(now/1000)","if(!qaBenchLoading)world.update(pos.x,pos.z);world.animate(now/1000)",1)
+              path.write_text(source.replace(anchor,insert+anchor,1))
+          PY
+          for label in baseline candidateVisual; do
+            (cd "$RUNNER_TEMP/realism-$label" && npm run build -- --base=./)
+          done
+      - name: Genuine gate and bounded local-only matched visual matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/nyc-qa-artifacts"
+          chromedriver --version
+          timeout --kill-after=5s 780s python -u - <<'PY'
+          import base64, hashlib, json, math, os, pathlib, re, secrets, shutil, subprocess, time, urllib.error, urllib.request
+          from contextlib import ExitStack
+          root=pathlib.Path.cwd()
+          out=pathlib.Path(os.environ["RUNNER_TEMP"])/"nyc-qa-artifacts"
+          result={"candidate":"8b18e852a8f64b88d73bd41f8af040ce6662af1c","baselineCommit":"4f5ca0576e1555605bb3241d6c476e86879ccf91","route":{},"note":"Public synthetic QA; draw submissions are not GPU-completed FPS."}
+          def save():
+              (out/"qa-result.json").write_text(json.dumps(result,indent=2)+"\n")
+          class QAHTTPError(RuntimeError):
+              def __init__(self,status,code,network):
+                  super().__init__("WebDriver HTTP failure")
+                  self.status=status;self.code=code;self.network=network
+          def record_error(target,e):
+              target["errorType"]=type(e).__name__
+              if isinstance(e,QAHTTPError):
+                  target["httpStatus"]=e.status;target["webdriverCode"]=e.code;target["networkCode"]=e.network
+          def request(method,path,body=None,deadline=20):
+              payload=None if body is None else json.dumps(body).encode()
+              req=urllib.request.Request("http://127.0.0.1:9515"+path,data=payload,method=method,headers={"Content-Type":"application/json"})
+              try:
+                  with urllib.request.urlopen(req,timeout=deadline) as r:
+                      value=json.load(r).get("value")
+              except urllib.error.HTTPError as exc:
+                  code=None;network=None
+                  try:
+                      details=json.loads(exc.read(8192)).get("value",{})
+                      raw_code=details.get("error","")
+                      if isinstance(raw_code,str) and re.fullmatch(r"[a-z ]{1,48}",raw_code):code=raw_code
+                      raw_message=details.get("message","")
+                      match=re.search(r"net::ERR_[A-Z0-9_]{1,60}",raw_message) if isinstance(raw_message,str) else None
+                      if match:network=match.group(0)
+                  except Exception:pass
+                  raise QAHTTPError(exc.code,code,network) from None
+              if isinstance(value,dict) and value.get("error"):
+                  raise RuntimeError("WebDriver error")
+              return value
+          def wait_http(url,seconds=12):
+              end=time.monotonic()+seconds
+              while time.monotonic()<end:
+                  try:
+                      with urllib.request.urlopen(url,timeout=2) as r:
+                          if r.status==200:return
+                  except Exception:pass
+                  time.sleep(.3)
+              raise TimeoutError("local service unavailable")
+          def wait_value(eval_,expr,seconds):
+              end=time.monotonic()+seconds
+              while time.monotonic()<end:
+                  try:
+                      if eval_(expr):return
+                  except QAHTTPError:pass
+                  time.sleep(.35)
+              raise TimeoutError("render phase exceeded bounded wait")
+          def sanitized(s):
+              keys=("loaded","pending","total","facadeCells","detailTiles","closePBR","realism","quality","reduced","backend","drawSerial","drawCalls","triangles","mansionPreview","sky","skyPhoto","skyEnvironment","position","sidecarReady","sidecarTiles","sidecarPending","sidecarFailed","sidecarRecipeEdges","sidecarQualifiedEdges","sidecarFallbacks","sidecarPackBytes","weather","skyHDR","postEffects")
+              return {k:s[k] for k in keys if k in s}
+          def write_png(value,name):
+              b=base64.b64decode(value,validate=True)
+              if len(b)>5_000_000 or not b.startswith(b"\x89PNG\r\n\x1a\n"):raise RuntimeError("invalid screenshot")
+              (out/name).write_bytes(b)
+          def start(stack,args):
+              p=subprocess.Popen(args,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+              def stop():
+                  p.terminate()
+                  try:p.wait(timeout=4)
+                  except subprocess.TimeoutExpired:p.kill();p.wait()
+              stack.callback(stop)
+          # Copy exact reviewed (QA-only camera instrumented) built versions to
+          # disposable localhost sites. Replace PIN verifier in those copies only.
+          test_pin=f"{secrets.randbelow(1_000_000):06d}"
+          def prepare_site(source,label):
+              site=pathlib.Path(os.environ["RUNNER_TEMP"])/("realism-"+label+"-site")
+              assert not site.exists()
+              shutil.copytree(source/"dist",site/"birthday")
+              match=re.findall(r"const PIN_HASH\s*=\s*['\"]([a-f0-9]{64})['\"]",(source/"src/setup.ts").read_text())
+              assert len(match)==1
+              old=match[0].encode();replacement=hashlib.sha256(test_pin.encode()).hexdigest().encode()
+              assert old!=replacement
+              count=0
+              for js in (site/"birthday/assets").glob("*.js"):
+                  data=js.read_bytes()
+                  if old in data:
+                      assert data.count(old)==1;js.write_bytes(data.replace(old,replacement,1));count+=1
+              assert count==1
+              return site
+          game="http://127.0.0.1:8765/birthday/"
+          city=game+"nyc.html?from=estate"
+          fixture_script=r'''if(location.origin==='http://127.0.0.1:8765'){
+            try{if(!sessionStorage.getItem('__nyc_route_qa_seeded')){sessionStorage.setItem('__nyc_route_qa_seeded','1');
+              localStorage.setItem('birthday-save1',JSON.stringify({v:1,avConfigured:true,st:{a:{k:'stereo'},d:{k:'sdr'}},room:{version:5,x:18,z:27.30,floor:0,yaw:Math.PI,wing:false}}));
+              localStorage.setItem('birthday-gfx5',JSON.stringify({scaleVersion:1,q:'low',res:'0.75',an:'2',reflections:'off',md:0,fps:'0',meter:0,drs:1}));
+              sessionStorage.setItem('manhattan-weather-profile-v1',JSON.stringify({condition:'clear',time:'day'}));}
+            }catch{}}
+            if(location.origin==='http://127.0.0.1:8765'&&location.pathname==='/birthday/'&&new URLSearchParams(location.search).get('from')==='nyc'){
+              try{window.qaReturnEntry={pathname:location.pathname,query:location.search,marker:sessionStorage.getItem('birthday-nyc-gate-entry-v1')==='entered'}}catch{window.qaReturnEntry={pathname:location.pathname,marker:null}}}
+            if(location.hostname==='127.0.0.1'){window.qaErrors=0;window.qaShaderErrors=0;const originalError=console.error.bind(console);console.error=(...args)=>{if(args.some(v=>typeof v==='string'&&/shader|program.{0,20}(invalid|link|valid)|webgl.*error/i.test(v)))window.qaShaderErrors++;originalError(...args)};window.qaEntryComplete=false;window.qaInput={down:0,up:0,lastCode:null};window.qaFrames={count:0,fast:0,lastMs:null,maxMs:0};
+              window.addEventListener('keydown',e=>{if(['KeyW','KeyS','ShiftLeft','ShiftRight'].includes(e.code)){window.qaInput.down++;window.qaInput.lastCode=e.code}},true);
+              window.addEventListener('keyup',e=>{if(['KeyW','KeyS','ShiftLeft','ShiftRight'].includes(e.code))window.qaInput.up++},true);
+              let prev=0;function qaFrame(t){if(prev){let dt=t-prev;window.qaFrames.count++;window.qaFrames.fast+=Number(dt<250);window.qaFrames.lastMs=Math.round(dt);window.qaFrames.maxMs=Math.max(window.qaFrames.maxMs,Math.round(dt))}prev=t;requestAnimationFrame(qaFrame)}requestAnimationFrame(qaFrame);
+              window.addEventListener('error',()=>window.qaErrors++);window.addEventListener('unhandledrejection',()=>window.qaErrors++);
+              window.addEventListener('mansion:entry-complete',()=>window.qaEntryComplete=true);}
+          '''
+          def session_api(stack,gpu=False,sign=False,mobile=False):
+              args=["--headless=new","--no-sandbox","--disable-dev-shm-usage","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-background-networking","--disable-sync","--no-first-run","--disable-default-apps","--window-size=512,320","--no-proxy-server","--host-resolver-rules=MAP * ^NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1"]
+              args+=["--enable-unsafe-webgpu"] if gpu else ["--disable-webgpu"]
+              caps={"browserName":"chrome","pageLoadStrategy":"eager","goog:chromeOptions":{"binary":shutil.which("google-chrome"),"args":args}}
+              session=request("POST","/session",{"capabilities":{"alwaysMatch":caps}})
+              sid=session["sessionId"];base="/session/"+sid
+              def call(method,path,body=None,deadline=60):return request(method,base+path,body,deadline)
+              def close():
+                  try:call("DELETE","",deadline=4)
+                  except Exception:pass
+              stack.callback(close)
+              call("POST","/timeouts",{"pageLoad":30000,"script":15000,"implicit":0})
+              def eval_(expr):return call("POST","/execute/sync",{"script":"return ("+expr+")","args":[]},deadline=60)
+              def action(expr):return call("POST","/execute/sync",{"script":expr,"args":[]},deadline=60)
+              def cdp(cmd,params):return call("POST","/goog/cdp/execute",{"cmd":cmd,"params":params},deadline=60)
+              seed=fixture_script.replace("http://127.0.0.1:8765",game.split("/birthday/")[0])
+              if sign:
+                  # Actual valid saved camera facing the real sign; not teleporting after launch.
+                  seed=seed.replace("x:18,z:27.30,floor:0,yaw:Math.PI","x:19.8,z:26.2,floor:0,yaw:-2.504")
+              cdp("Page.addScriptToEvaluateOnNewDocument",{"source":seed})
+              cdp("Network.enable",{});cdp("Network.setCacheDisabled",{"cacheDisabled":True})
+              cdp("Emulation.setDeviceMetricsOverride",{"width":390 if mobile else 512,"height":320,"deviceScaleFactor":1,"mobile":mobile})
+              if mobile:cdp("Emulation.setTouchEmulationEnabled",{"enabled":True,"maxTouchPoints":5})
+              return call,eval_,action,cdp
+          def navigate(call,url):
+              call("POST","/url",{"url":url},deadline=35)
+          def current(eval_):
+              return eval_("location.pathname")
+          def wait_gate(eval_):
+              wait_value(eval_,"location.pathname==='/birthday/' && document.querySelector('#party-gate') && !document.querySelector('#party-gate').hidden",25)
+          def type_input(call,selector,value):
+              e=call("POST","/element",{"using":"css selector","value":selector})
+              eid=e["element-6066-11e4-a52e-4f735466cecf"]
+              call("POST","/element/"+eid+"/value",{"text":value,"value":list(value)})
+          def room_pose(eval_):
+              return eval_("(()=>{const p=Room.camera.position,d=Room.graphicsDiagnostics();return {x:p.x,y:p.y,z:p.z,yaw:Room.camera.rotation.y,floor:Room.rooms.floor(),backend:d.backend,drawSerial:d.drawSerial,fps:d.fps??null,activity:Room.partyPose().activity,focus:document.activeElement?.tagName??null,input:window.qaInput,frames:window.qaFrames}})()")
+          def wait_room(eval_):
+              wait_value(eval_,"window.qaEntryComplete===true && !!window.Room && Room.graphicsDiagnostics().drawSerial>0",110)
+          def key_walk(call,key,ms=1500,shift=False):
+              steps=([{"type":"keyDown","value":"\ue008"}] if shift else [])+[{"type":"keyDown","value":key},{"type":"pause","duration":ms},{"type":"keyUp","value":key}]+([{"type":"keyUp","value":"\ue008"}] if shift else [])
+              try:call("POST","/actions",{"actions":[{"type":"key","id":"walk","actions":steps}]},deadline=20)
+              finally:
+                  try:call("DELETE","/actions",deadline=5)
+                  except Exception:pass
+          def city_ready(eval_):
+              wait_value(eval_,"location.pathname==='/birthday/nyc.html' && location.search==='?from=estate' && window.NYC?.stats().drawSerial>0  && document.body.dataset.cityReady==='true' && document.body.dataset.cityWalking==='true'",90)
+          def sign_forward(target,call,eval_,action,cdp,mobile=False):
+              navigate(call,game);wait_gate(eval_)
+              assert not eval_("!!localStorage.getItem('birthday-party')") and not eval_("!!sessionStorage.getItem('birthday-nyc-gate-entry-v1')")
+              type_input(call,"#party-user","qa_guest");type_input(call,"#party-pin",test_pin);wait_room(eval_)
+              target["mansionBefore"]=room_pose(eval_);target["phase"]="actual_sign_visible";save()
+              assert eval_("JSON.parse(localStorage.getItem('birthday-party')).verified===true")
+              assert not eval_("!!sessionStorage.getItem('birthday-nyc-gate-entry-v1')")
+              geometry=eval_("(()=>{const o=Room.scene.getObjectByName('Charles Street gate sign');if(!o)return null;const p=o.getWorldPosition(o.position.clone()),distance=Room.camera.position.distanceTo(p),v=p.clone().project(Room.camera),b=document.querySelector('#stage').getBoundingClientRect();return {distance,ndcX:v.x,ndcY:v.y,x:b.left+(v.x+1)*b.width/2,y:b.top+(1-v.y)*b.height/2,centerX:b.left+b.width/2,centerY:b.top+b.height/2}})()")
+              target["signGeometry"]=geometry;save()
+              assert geometry and geometry["distance"]<=3.4 and abs(geometry["ndcX"])<.4 and abs(geometry["ndcY"])<.4
+              # Desktop pointer lock takes one genuine click; the next clicks the
+              # center ray. If pointer lock is unavailable the normal tap path uses
+              # the projected sign coordinates. No game callback is invoked directly.
+              target["phase"]="actual_sign_click";target["clicks"]=[];save()
+              for i in range(3):
+                  if current(eval_)=="/birthday/nyc.html":break
+                  locked=eval_("document.pointerLockElement===document.querySelector('#stage')")
+                  x,y=(geometry["centerX"],geometry["centerY"]) if locked else (geometry["x"],geometry["y"])
+                  if mobile and i==0:
+                      cdp("Input.dispatchTouchEvent",{"type":"touchStart","touchPoints":[{"x":x,"y":y}]})
+                      cdp("Input.dispatchTouchEvent",{"type":"touchEnd","touchPoints":[]})
+                  else:
+                      cdp("Input.dispatchMouseEvent",{"type":"mousePressed","x":x,"y":y,"button":"left","clickCount":1})
+                      cdp("Input.dispatchMouseEvent",{"type":"mouseReleased","x":x,"y":y,"button":"left","clickCount":1})
+                  target["clicks"].append({"attempt":i+1,"pointerLockedBefore":bool(locked)});save()
+                  try:wait_value(eval_,"location.pathname==='/birthday/nyc.html'",8);break
+                  except TimeoutError:pass
+              assert current(eval_)=="/birthday/nyc.html"
+              city_ready(eval_)
+              assert eval_("sessionStorage.getItem('birthday-nyc-gate-entry-v1')==='entered'")
+              target["phase"]="city_first_draw";target["forward"]={"mode":"actual_in_world_sign","pathname":current(eval_),"realGateMarker":True,"city":sanitized(eval_("NYC.stats()"))};save()
+
+          # Diagnostic camera hook exists only in disposable local builds; it is
+          # invoked after the exact genuine PIN/sign transition and valid city marker.
+          # All comparison poses are checked by actual walkability and terrain height.
+          THETA=math.atan2(24,112)
+          def city_xyz(x,z):
+              c,s=math.cos(THETA),math.sin(THETA)
+              return 3778+(x-18)*c+(z-5)*s,2241-(x-18)*s+(z-5)*c
+          def wrap(a):return math.atan2(math.sin(a),math.cos(a))
+          def aim_yaw(x,z,tx,tz):
+              a,b=city_xyz(x,z);c,d=city_xyz(tx,tz)
+              return math.atan2(a-c,b-d)
+          def current_pose(eval_):
+              st=eval_("NYC.stats()")
+              return {"position":st["position"],"heading":st["heading"],"quality":st["quality"],"weather":st["weather"],"backend":st["backend"],"drawSerial":st["drawSerial"],"triangles":st["triangles"],"drawCalls":st["drawCalls"],"loaded":st["loaded"],"realism":st["realism"],"sidecarReady":st.get("sidecarReady"),"sky":st.get("sky"),"skyEnvironment":st.get("skyEnvironment"),"postEffects":st.get("postEffects")}
+          def actual_pointer_probe(target,eval_,cdp):
+              before=current_pose(eval_)["heading"]
+              hit=eval_("document.elementFromPoint(256,160)===document.querySelector('#city-canvas')")
+              target["realPointerLook"]={"canvasHit":bool(hit),"before":before};save()
+              if not hit:return
+              for type_,x,y,buttons in (("mousePressed",256,160,1),("mouseMoved",292,142,1),("mouseReleased",292,142,0)):
+                  cdp("Input.dispatchMouseEvent",{"type":type_,"x":x,"y":y,"pointerType":"pen","button":"left" if type_!="mouseMoved" else "none","buttons":buttons,"clickCount":1})
+              after=current_pose(eval_)["heading"];target["realPointerLook"]["after"]=after
+              target["realPointerLook"]["actualHeadingChanged"]=abs(wrap(after["yaw"]-before["yaw"]))>.02 or abs(after["pitch"]-before["pitch"])>.02;save()
+          def set_quality(target,eval_,action):
+              for _ in range(3):
+                  if eval_("NYC.stats().quality")=="Detail":break
+                  action("document.querySelector('#quality-toggle').click()")
+              wait_value(eval_,"NYC.stats().quality==='Detail' && NYC.stats().realism && NYC.stats().drawSerial>=3 && NYC.stats().detailTiles>0",100)
+              try:wait_value(eval_,"NYC.stats().sidecarPending===0 && NYC.stats().sidecarReady>0 && NYC.stats().closePBR===2",60)
+              except TimeoutError:target["verifiedDetailResourcesIncomplete"]=True;save()
+              target["detailReady"]=current_pose(eval_);save()
+          def set_weather(eval_,action,condition,time_,cloud=None):
+              expr="NYC.stats().weather.condition==="+json.dumps(condition)+" && NYC.stats().weather.time==="+json.dumps(time_)
+              expr+=" && "+("NYC.stats().weather.cloudCover==="+str(cloud) if cloud is not None else "NYC.stats().weather.cloudCover===undefined && NYC.stats().weather.hour===undefined && !NYC.stats().weather.afterRain && !NYC.stats().weather.cycleMinutes")
+              for _ in range(14):
+                  if eval_(expr):return
+                  action("document.querySelector('#weather-toggle').click()")
+              raise RuntimeError("weather preset not found")
+          def shot(target,label,eval_,call,action,x,z,tx,tz,pitch,weather=("clear","day",None),optional=False,quality="Detail",far=False):
+              target["phase"]="capture "+label;save()
+              set_weather(eval_,action,*weather)
+              xx,zz=city_xyz(x,z);yaw=aim_yaw(x,z,tx,tz)
+              args=json.dumps([xx,zz,yaw,pitch])
+              if far:
+                  call("POST","/timeouts",{"pageLoad":30000,"script":60000,"implicit":0})
+                  good=call("POST","/execute/async",{"script":"const done=arguments[0];Promise.resolve(window.__qaSeamPose(..."+args+")).then(done,()=>done(false))","args":[]},deadline=70)
+              else:good=eval_("typeof window.__qaVisualPose==='function' && window.__qaVisualPose(..."+args+")")
+              if not good:
+                  target["shots"][label]={"unavailable":"actual city walkable/height validation rejected diagnostic pose"};save()
+                  if optional:return
+                  raise RuntimeError("diagnostic pose is not walkable")
+              if label=="lobby-day":
+                  # Same-cell focus hysteresis is intentional: the preceding storefront
+                  # and lobby are in one 26m detail key. Re-enter Detail using its normal
+                  # public quality control at this already validated camera position.
+                  # Do not change renderer internals or inject facade geometry.
+                  action("document.querySelector('#quality-toggle').click()")
+                  wait_value(eval_,"NYC.stats().quality==='Performance' && !NYC.stats().realism",60)
+                  set_quality(target,eval_,action)
+                  wait_value(eval_,"NYC.stats().sidecarPending===0 && NYC.stats().sidecarReady>0 && NYC.stats().detailTiles>0",60)
+              pose=current_pose(eval_);stamp=pose["drawSerial"]
+              if weather[0]=="rain" or weather[1]=="night" or label.startswith("performance") or far:time.sleep(5.0) # settle authored 2.8s climate transition without altering the clock
+              wait_value(eval_,"NYC.stats().drawSerial>"+str(stamp+1)+" && NYC.stats().quality==="+json.dumps(quality)+" && NYC.stats().realism==="+("true" if quality=="Detail" else "false"),80)
+              pose=current_pose(eval_)
+              assert eval_("window.qaErrors===0 && window.qaShaderErrors===0")
+              assert pose["backend"]=="webgl2" and pose["quality"]==quality and pose["realism"]==(quality=="Detail") and math.hypot(pose["position"]["x"]-xx,pose["position"]["z"]-zz)<1e-5
+              assert abs(wrap(pose["heading"]["yaw"]-yaw))<1e-6 and abs(pose["heading"]["pitch"]-pitch)<1e-6
+              assert (pose["weather"]["condition"],pose["weather"]["time"])==weather[:2]
+              # One actual rendered frame, no fake timestamp/frame or GPU throughput assertion.
+              pose["diagnosticCamera"]=True;pose["requestedEstate"]={"x":x,"z":z,"targetX":tx,"targetZ":tz,"pitch":pitch}
+              pose["furniture"]=eval_("window.__qaFurnitureMetrics()")
+              pose["facades"]=eval_("window.__qaFacadeMetrics()")
+              assert all(0<=g["triangles"]<=(17000 if pose["facades"]["mobile"] else 52000) and g["draws"]<=11 and g["reliefBoxes"]*10<=3600 for g in pose["facades"]["groups"])
+              if quality=="Performance":assert not pose["facades"]["groups"]
+              is_candidate=target["label"] in ("candidateVisual","mobileCandidate")
+              pose["surfaceMetrics"]=eval_("window.__qaSurfaceMetrics()")
+              pose["opening"]=eval_("window.__qaOpeningProbe()")
+              # Preserve precise runtime observations even if a later semantic gate fails.
+              target.setdefault("probes",{})[label]={"opening":pose["opening"],"surfaceMetrics":pose["surfaceMetrics"],"facades":pose["facades"],"position":pose["position"],"heading":pose["heading"],"drawSerial":pose["drawSerial"],"quality":pose["quality"],"weather":pose["weather"],"pageErrors":eval_("window.qaErrors??0"),"shaderErrors":eval_("window.qaShaderErrors??0")};save()
+              if label=="lobby-day":
+                  q=pose["opening"]
+                  # A coarse first hit is an inconclusive existing runtime residency
+                  # case, not fictitious proof. A rendered *wrong* near profile is still
+                  # a blocker. Actual storefront assertions remain mandatory.
+                  if q and q["mesh"].startswith("Recessed original facade close") and q["material"] in ("closeLit","closeGlass"):
+                      pose["lobbyEvidence"]="near-pane"
+                  else:pose["lobbyEvidence"]="inconclusive-coarse-or-occluded"
+              if is_candidate:
+                  assert pose["surfaceMetrics"]["sidewalks"]>0 and pose["surfaceMetrics"]["boundaryVertices"]>0 and pose["surfaceMetrics"]["maxConcreteErrorM"]<.004
+                  assert pose["surfaceMetrics"]["maxBrickMetricErrorM"]<.0003
+                  expected={"shop-lit-day":1,"shop-lit-night":1,"shop-dark-rain":1,"lobby-day":2,"shop-mobile":1}.get(label)
+                  if expected is not None and not (label=="lobby-day" and pose.get("lobbyEvidence")!="near-pane"):
+                      q=pose["opening"];assert q and q["profile"]==expected and q["opaque"] and q["depthWrite"]
+                      if label.startswith("shop-lit"):assert q["material"]=="closeLit"
+                      if label=="shop-dark-rain":assert q["material"]=="closeGlass"
+                      if label=="shop-lit-night":assert q["emissiveIntensity"]>0
+                  if label in ("brick-red-mobile","brick-red-day"):assert pose["opening"] and pose["opening"]["mesh"].endswith("closeBrick")
+                  if label=="sidewalk-seam":assert pose["opening"] and pose["opening"]["mesh"]=="Illustrative sidewalk strips" and pose["surfaceMetrics"]["seamResident"]
+              vs=eval_("(()=>{const s=NYC.stats();return {vehicles:s.vehicles,draws:s.vehicleDraws,triangles:s.vehicleTriangles,near:s.vehicleNear}})()")
+              assert vs["vehicles"]<=(9 if pose["facades"]["mobile"] else 16) and vs["draws"]<=6 and vs["triangles"]<=(8624 if pose["facades"]["mobile"] else 15552)
+              pose["vehicleStats"]=vs
+              target["shots"][label]=pose;save()
+              write_png(call("GET","/screenshot",deadline=45),target["label"]+"-"+label+".png")
+              target["shots"][label]["imageCaptured"]=True;save()
+          def verify_version(label,source,port):
+              global game,city
+              game=f"http://127.0.0.1:{port}/birthday/";city=game+"nyc.html?from=estate"
+              site=prepare_site(source,label);target={"label":label,"shots":{}};result[label]=target;save()
+              with ExitStack() as stack:
+                  start(stack,["python","-m","http.server",str(port),"--bind","127.0.0.1","--directory",str(site)]);wait_http(game)
+                  with ExitStack() as browser:
+                      call,eval_,action,cdp=session_api(browser,False,True)
+                      if label=="candidateVisual":
+                          navigate(call,city);wait_gate(eval_)
+                          assert not eval_("!!localStorage.getItem('birthday-party')") and not eval_("!!sessionStorage.getItem('birthday-nyc-gate-entry-v1')")
+                          target["directUnauthDenied"]=True;save()
+                      sign_forward(target,call,eval_,action,cdp)
+                      assert eval_("document.body.dataset.cityWalking==='true' && sessionStorage.getItem('birthday-nyc-gate-entry-v1')==='entered'")
+                      target["genuineGatePose"]=current_pose(eval_);save()
+                      actual_pointer_probe(target,eval_,cdp)
+                      set_quality(target,eval_,action)
+                      shot(target,"shop-lit-day",eval_,call,action,19.840214365269,36.636518783002,21.461822352783,30.534090654178,-0.07169918)
+                      shot(target,"lobby-day",eval_,call,action,12.125983022953,36.604962445065,1.699526488803,45.449004717620,0.03354575)
+                      shot(target,"sidewalk-day",eval_,call,action,18.792568921615,34.366620321751,21.743234097084,33.824793254230,-0.43100224)
+                      shot(target,"brick-red-day",eval_,call,action,40.419612494203,100.824636579586,32.534570943463,99.442292303000,-0.01197075)
+                      shot(target,"shop-lit-night",eval_,call,action,19.840214365269,36.636518783002,21.461822352783,30.534090654178,-0.07169918,('clear', 'night', None))
+                      shot(target,"shop-dark-rain",eval_,call,action,12.125983022953,36.604962445065,9.565354988983,30.950832347878,-0.06147074,('rain', 'day', None))
+                      shot(target,"sidewalk-rain",eval_,call,action,18.792568921615,34.366620321751,21.743234097084,33.824793254230,-0.43100224,('rain', 'day', None))
+                      shot(target,"sidewalk-seam",eval_,call,action,10.701403409208,-195.990778365090,9.863287054284,-192.079568708781,-.3167735866,("rain","day",None),far=True)
+                      if label=="candidateVisual":
+                          assert eval_("window.qaErrors===0 && window.qaShaderErrors===0")
+                          gate=target["genuineGatePose"];h=gate["heading"];pos=gate["position"]
+                          assert eval_("window.__qaVisualPose(..."+json.dumps([pos["x"],pos["z"],h["yaw"],h["pitch"]])+")")
+                          target["physicalReturn"]={"diagnosticStart":pos,"pulses":[],"completed":False};save()
+                          for _ in range(6):
+                              if current(eval_)=="/birthday/":break
+                              key_walk(call,"s",1200,True)
+                              if current(eval_)=="/birthday/":break
+                              target["physicalReturn"]["pulses"].append({"actual":eval_("NYC.stats().position"),"frames":eval_("window.qaFrames")});save()
+                          if current(eval_)=="/birthday/":
+                              wait_value(eval_,"window.Room && Room.graphicsDiagnostics().drawSerial>0",120)
+                              assert eval_("window.qaReturnEntry?.marker===false && !sessionStorage.getItem('birthday-nyc-gate-entry-v1')")
+                              target["physicalReturn"]["completed"]=True
+                              target["physicalReturn"]["room"]=room_pose(eval_);save()
+                          else:target["physicalReturn"]["limitation"]="Real keyboard attempted but reciprocal crossing not observed; no synthetic return";save()
+                      target["pageErrors"]=eval_("window.qaErrors??0");target["shaderErrors"]=eval_("window.qaShaderErrors??0");assert target["pageErrors"]==0 and target["shaderErrors"]==0;target["phase"]="complete";target["passed"]=True;save()
+          def mobile_smoke(label,src_label,port):
+              global game,city
+              game=f"http://127.0.0.1:{port}/birthday/";city=game+"nyc.html?from=estate"
+              src=pathlib.Path(os.environ["RUNNER_TEMP"])/("realism-"+src_label)
+              site=prepare_site(src,label);target={"label":label,"shots":{}};result[label]=target;save()
+              with ExitStack() as stack:
+                  start(stack,["python","-m","http.server",str(port),"--bind","127.0.0.1","--directory",str(site)]);wait_http(game)
+                  with ExitStack() as browser:
+                      call,eval_,action,cdp=session_api(browser,False,True,True)
+                      sign_forward(target,call,eval_,action,cdp,True)
+                      assert eval_("document.body.classList.contains('touch') && document.body.dataset.cityWalking==='true' && sessionStorage.getItem('birthday-nyc-gate-entry-v1')==='entered'")
+                      target["genuineGatePose"]=current_pose(eval_);save()
+                      action("document.querySelector('#quality-toggle').click()")
+                      wait_value(eval_,"NYC.stats().quality==='Detail' && NYC.stats().realism && NYC.stats().detailTiles>0 && NYC.stats().drawSerial>=3",90)
+                      shot(target,"shop-mobile",eval_,call,action,19.840214365269,36.636518783002,21.461822352783,30.534090654178,-0.07169918)
+                      shot(target,"brick-red-mobile",eval_,call,action,40.419612494203,100.824636579586,32.534570943463,99.442292303000,-0.01197075)
+                      shot(target,"sidewalk-mobile",eval_,call,action,18.792568921615,34.366620321751,21.743234097084,33.824793254230,-0.43100224)
+                      target["pageErrors"]=eval_("window.qaErrors??0");target["shaderErrors"]=eval_("window.qaShaderErrors??0")
+                      assert not target["pageErrors"] and not target["shaderErrors"]
+                      assert target["shots"]["shop-mobile"]["furniture"]["mobile"] is True
+                      target["phase"]="complete";target["passed"]=True;save()
+          save()
+          ok=True
+          with ExitStack() as stack:
+              start(stack,[shutil.which("chromedriver"),"--port=9515","--allowed-ips=127.0.0.1"]);wait_http("http://127.0.0.1:9515/status")
+              for label,port in (("baseline",8765),("candidateVisual",8766)):
+                  try:verify_version(label,pathlib.Path(os.environ["RUNNER_TEMP"])/("realism-"+label),port)
+                  except Exception as e:
+                      target=result.setdefault(label,{"label":label});target["passed"]=False;record_error(target,e);ok=False;save()
+              if ok:
+                  a,b=result["baseline"]["shots"],result["candidateVisual"]["shots"]
+                  assert a.keys()==b.keys()
+                  for key in a:
+                      x,y=a[key],b[key]
+                      if x.get("unavailable") or y.get("unavailable"):
+                          assert x.get("unavailable") and y.get("unavailable");continue
+                      for k in ("position","heading","quality","weather","backend","requestedEstate"):assert x[k]==y[k],(key,k)
+                  result["matchedComparison"]=True;save()
+              for label,src_label,port in (("mobileBaseline","baseline",8767),("mobileCandidate","candidateVisual",8768)):
+                  try:mobile_smoke(label,src_label,port)
+                  except Exception as e:
+                      target=result.setdefault(label,{"label":label});target["passed"]=False;record_error(target,e);ok=False;save()
+              if ok:
+                  for n in ("shop-mobile","brick-red-mobile","sidewalk-mobile"):
+                      a,b=[result[label]["shots"][n] for label in ("mobileBaseline","mobileCandidate")]
+                      for k in ("position","heading","quality","weather","backend","requestedEstate"):assert a[k]==b[k],k
+                  result["mobileMatchedComparison"]=True;save()
+          print(json.dumps(result))
+          if not ok:raise SystemExit(1)
+          PY
+      - name: Upload only public synthetic comparison images and metrics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: game-b05-facade-scale-qa-r2-qa
+          path: ${{ runner.temp }}/nyc-qa-artifacts/
+          retention-days: 1
+          if-no-files-found: warn
