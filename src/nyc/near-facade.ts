@@ -3,6 +3,8 @@ import type {CityMaterials} from "./materials.ts";
 import type {DetailRecipe,TileDetail} from "./detail-sidecars.ts";
 import {appearance,buildingBounds,distanceToSegment,type Tile,type Building} from "./model.ts";
 import {architecturePlan,facadeRandom,qualifiedEdgeRecipe} from "./facade-architecture/plan.ts";
+import {MATERIAL_SPAN_METRES} from "./material-scale.ts";
+import {openingKind,openingUV,type OpeningKind} from "./facade-glazing.ts";
 import {illustrativePbrWall,isNearPbrKey,NEAR_PBR,prepareNearPbr,type NearPbrKey} from "./near-pbr.ts";
 
 type V=[number,number,number];
@@ -33,7 +35,7 @@ export function streetLevelPlan(b:Building,length:number,columns:number,edgeInde
   const roll=(salt:number)=>{let x=Math.imul(id|0,0x9e3779b1)^Math.imul(edgeIndex+salt,0x85ebca6b);x=Math.imul(x^(x>>>16),0x7feb352d);return ((x^(x>>>15))>>>0)/4294967296;};
   // Unknown construction year does not imply a known use: variation remains
   // explicitly illustrative, including unbranded storefront-like fronts.
-  const kind=recipe?(
+  const kind:"residential"|"storefront"|"lobby"=recipe?(
     recipe.profile==="commercial"||recipe.profile==="mixed"?wide?"storefront":"lobby":
     recipe.profile==="elevator"||recipe.profile==="civic"||recipe.profile==="industrial"||recipe.profile==="utility"?"lobby":"residential"
   ):glass?"lobby":wide&&roll(113)>.60?"storefront":"residential";
@@ -76,6 +78,20 @@ function box(b:Batch,e:Edge,u:number,y:number,w:number,h:number,depth:number,bac
   b.quad(aa,bbb,bb,a,u,back,w,depth-back,tint);
 }
 function face(b:Batch,e:Edge,u:number,y:number,w:number,h:number,depth:number,tint=white){box(b,e,u,y,w,h,depth,depth,tint)}
+// Same mapped aperture and outward winding as face(), but normalized
+// profile-local UVs for the two existing glazing material batches only.
+function pane(b:Batch,e:Edge,u:number,y:number,w:number,h:number,depth:number,kind:OpeningKind,tint:THREE.Color){
+  if(![u,y,w,h,depth].every(Number.isFinite)||w<=.008||h<=.008)return;
+  const x0=u,y0=y,w0=w,h0=h;
+  if(e.clip){const right=Math.min(e.length,u+w),top=Math.min(e.clip.top,y+h);u=Math.max(0,u);y=Math.max(e.clip.bottom,y);w=right-u;h=top-y;depth=Math.min(.95,Math.max(.02,depth))}
+  if(w<=.008||h<=.008)return;
+  const p=(x:number,z:number):V=>[e.ax+e.tx*x+e.nx*depth,z,e.az+e.tz*x+e.nz*depth];
+  const a=p(u,y),bb=p(u+w,y),c=p(u+w,y+h),d=p(u,y+h);
+  const x1=(u-x0)/w0,x2=(u+w-x0)/w0,z1=(y-y0)/h0,z2=(y+h-y0)/h0;
+  const aa=openingUV(kind,x1,z1),tb=openingUV(kind,x2,z1),tc=openingUV(kind,x2,z2),td=openingUV(kind,x1,z2);
+  if(e.tx*e.nz-e.tz*e.nx>0){b.tri(a,bb,c,aa,tb,tc,tint);b.tri(a,c,d,aa,tc,td,tint)}
+  else{b.tri(bb,a,d,tb,aa,td,tint);b.tri(bb,d,c,tb,td,tc,tint)}
+}
 function materialFor(b:Building):Palette{
   const kind=appearance(b).material;if(kind==="glass")return "closeMetal";
   if(kind==="stone")return "closeStone";
@@ -84,7 +100,7 @@ function materialFor(b:Building):Palette{
 export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{x:number;z:number},detail?:TileDetail){
   const out=new THREE.Group();out.name="High detail original recessed facades";
   const budget=nearFacadeBudget(mobile),keys:Palette[]=["closeBrick","closeBrick2","closeStone","closeTrim","closeMetal","closeGlass","closeLit","closeRecess","closeWood","closeAshlar","closeConcrete"];
-  const batches=Object.fromEntries(keys.map(k=>[k,new Batch(isNearPbrKey(k)?NEAR_PBR[k].metres:k==="closeBrick"||k==="closeBrick2"?1.55:k==="closeStone"?1.35:1)])) as MeshMap;
+  const batches=Object.fromEntries(keys.map(k=>[k,new Batch(isNearPbrKey(k)?NEAR_PBR[k].metres:k==="closeBrick"?MATERIAL_SPAN_METRES.redBrick:k==="closeBrick2"?MATERIAL_SPAN_METRES.brownBrick:k==="closeStone"?1.35:1)])) as MeshMap;
   const candidates:{building:Building;edge:Edge;distance:number;edgeIndex:number}[]=[];
   for(const b of tile.b){
     const [h,base,,,approx,poly]=b;
@@ -172,15 +188,15 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
             box(trim,e,wx+windowW,wy,.075,doorH+.08,outer+.064,outer-.01,warm);
             box(trim,e,wx-.075,wy+windowH+.025,windowW+.15,.11,outer+.095,outer-.02,warm);
           }else{
-            face(target,e,gx,gy,wi,doorH,inner+.037,glassTint);
+            pane(target,e,gx,gy,wi,doorH,inner+.037,"door",glassTint);
             if(wi>1.05)box(framing,e,gx+wi*.50-.027,gy,.054,doorH,inner+.082,inner+.028);
           }
-          face(batches.closeGlass,e,gx,gy+doorH+.055,wi,transom,inner+.038,glassTint.clone().multiplyScalar(.83));
+          pane(batches.closeGlass,e,gx,gy+doorH+.055,wi,transom,inner+.038,"transom",glassTint.clone().multiplyScalar(.83));
           box(framing,e,gx,gy+doorH,wi,.055,inner+.084,inner+.027);
           box(metal,e,gx,gy,wi,.115,inner+.087,inner+.025);
           box(trim,e,gx+wi*(wi>1.05?.54:.80),gy+doorH*.45,.035,.19,inner+.13,inner+.071);
         }else{
-          face(target,e,gx,gy,wi,hi,inner+.037,glassTint);
+          pane(target,e,gx,gy,wi,hi,inner+.037,openingKind(ground,street.kind),glassTint);
           if(windowW>.9){const mid=wx+windowW/2;box(framing,e,mid-.024,gy,.048,hi,inner+.079,inner+.03)}
           if(!store&&windowH>1.2&&(!plan.isGlass||style>.67))box(framing,e,gx,wy+windowH*.54,wi,.043,inner+.077,inner+.032);
         }
@@ -196,7 +212,12 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
         if(store){
           // Restrained blank fascia and door kickplate; never invent a
           // real tenant, signage, address, or business.
-          box(trim,e,u+.05,bottom+height-.30,cellW-.10,.22,outer+.025,outer-.02,warm);
+          if(col===0){
+            // One coherent unlettered entablature over the complete frontage,
+            // with a narrow drip edge, instead of repeated disconnected signs.
+            box(trim,e,.05,bottom+height-.30,e.length-.10,.22,outer+.025,outer-.02,warm);
+            box(trim,e,.05,bottom+height-.33,e.length-.10,.035,outer+.065,outer-.012,warm.clone().multiplyScalar(.82));
+          }
           if(!mobile&&style>.76&&floor===0&&triangleCount()<budget.triangles-80){
             const awningTint=new THREE.Color().setHSL(.40+style*.08,.18,.39);
             box(batches.closeWood,e,u+.10,bottom+height-.55,cellW-.20,.08,outer+.52,outer-.02,awningTint);

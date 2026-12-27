@@ -1,4 +1,5 @@
-import {paving,glazing,buildingSkin} from "./pavement.ts";
+import {paving,buildingSkin} from "./pavement.ts";
+import {glazing} from "./facade-glazing.ts";
 import * as THREE from "three";
 import {createTreeDetailMaterials} from "./tree-detail.ts";
 import {nearPbrMaterial} from "./near-pbr.ts";

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { CityMaterials } from "./materials.ts";
+import {applyConcreteApproachUV} from "./material-scale.ts";
 import { CITY_SITE, MANSION_LOT } from "./site.ts";
 import {createGateApproachMesh} from "./gate-approach-mesh.ts";
 import { Batch } from "../rooms/auditorium/prop";
@@ -31,7 +32,10 @@ export function createPropertyGround(m:CityMaterials){
   // scale even on the long approach and give drainage covers real depth.
   for(const slab of [land,approach,foundation]){
     const {position,uv}=slab.geometry.attributes;
-    for(let i=0;i<position.count;i++)uv.setXY(i,(position.getX(i)+slab.position.x)/3,(position.getZ(i)+slab.position.z)/3);
+    // Same concrete material as city sidewalks. Align only the existing
+    // fictional approach, keeping parcel/driveway procedural UVs at 3m.
+    if(slab===approach)applyConcreteApproachUV(slab);
+    else for(let i=0;i<position.count;i++)uv.setXY(i,(position.getX(i)+slab.position.x)/3,(position.getZ(i)+slab.position.z)/3);
     slab.receiveShadow=true;
   }
   const metal=new Batch(),unit=new THREE.BoxGeometry();

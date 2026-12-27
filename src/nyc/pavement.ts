@@ -1,7 +1,7 @@
 import {DoubleSide,DataTexture,LinearFilter,LinearMipmapLinearFilter,RepeatWrapping,type Material,type Texture} from "three";
 import {MeshStandardNodeMaterial} from "three/webgpu";
 import {PAVEMENT_WEAR_METRES,PAVEMENT_WEAR_SIZE,pavementWearPixels} from "./pavement-field.ts";
-import {attribute,materialEmissive,materialColor,materialNormal,materialRoughness,mix,normalView,positionWorld,smoothstep,texture,uniform,uv,vec3} from "three/tsl";
+import {attribute,materialEmissive,materialColor,materialNormal,materialRoughness,mix,normalView,positionWorld,smoothstep,texture,uniform,uv} from "three/tsl";
 
 // A single seamless height field per world. Sample it again at a different
 // scale to break up repeated aggregate and to collect water in local lows.
@@ -65,28 +65,6 @@ export function paving(){
     m.normalNode=mix(materialNormal,normalView,puddle.mul(.96)).normalize();
     return m;
   };
-}
-
-// Glazed openings already have a constant tint per pane. Derive blind drop,
-// lamellae and occupancy from that attribute, never from camera coordinates.
-export function glazing(occupied:boolean){
-  const m=new MeshStandardNodeMaterial({side:DoubleSide,vertexColors:true,roughness:.19,metalness:.08});
-  const tint=attribute("color","vec3");
-  const tenant=tint.dot(vec3(23.1,36.3,18.7)).fract();
-  const v=uv().y.mul(.302).fract();
-  const slat=uv().y.mul(21).fract();
-  const blind=smoothstep(tenant.mul(.39).add(.55),tenant.mul(.39).add(.56),v);
-  const pleats=uv().x.mul(29).sin().mul(.13).add(.76);
-  const fabric=blind.mul(slat.mul(.34).add(.66)).add(pleats.mul(.13)).add(.04);
-  m.colorNode=mix(vec3(.22,.24,.25),vec3(.84,.76,.61),fabric);
-  m.roughnessNode=fabric.mul(.12).add(.135);
-  if(occupied){
-    const lamp=tenant.mul(22).fract();
-    const emission=mix(vec3(1,.52,.22),vec3(1,.85,.68),lamp);
-    const shade=pleats.mul(.22).add(.24).add(blind.mul(slat.mul(.26).add(.13)));
-    m.emissiveNode=emission.mul(shade).mul(smoothstep(.33,.42,tenant)).mul(uniform(0).onObjectUpdate(()=>m.emissiveIntensity));
-  }
-  return m;
 }
 
 // Mid-distance UVs repeat every two bays and two floors. Key each cell

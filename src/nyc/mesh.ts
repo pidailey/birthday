@@ -4,7 +4,8 @@ import type { CityMaterials } from "./materials.ts";
 import {roofPatchFor} from "./roof-patches.ts";
 import {buildContactShading} from "./contact-shading.ts";
 import {cutGateApproach} from "./estate-seam.ts";
-import { appearance, GRID, TILE, tileHeight, type Poly, type Ring, type Tile } from "./model.ts";
+import {MATERIAL_SPAN_METRES,concretePavementUV} from "./material-scale.ts";
+import { appearance, GRID, TILE, tileHeight,tileOrigin, type Poly, type Ring, type Tile } from "./model.ts";
 type Point=[number,number,number];
 const WHITE=new THREE.Color(0xffffff);
 class Batch {
@@ -94,11 +95,21 @@ export function buildTileGeometry(tile:Tile,m:CityMaterials,mobile:boolean,sourc
   const surfaces:[Poly[],number,THREE.Material,string,number][]=[
     [tile.parks,.025,m.park,"Mapped parks",6],
     [tile.roads,.15,m.road,"Recorded streets",5],
-    [tile.path,.17,m.walkway,"Mapped paths",3],
-    [tile.walk,.22,m.walkway,"Illustrative sidewalk strips",2.5],
+    [tile.path,.17,m.walkway,"Mapped paths",MATERIAL_SPAN_METRES.concretePavement],
+    [tile.walk,.22,m.walkway,"Illustrative sidewalk strips",MATERIAL_SPAN_METRES.concretePavement],
   ];
   for(const [polys,offset,mat,name,scale] of surfaces){
-    const batch=new Batch();for(const p of polys)flatPoly(batch,p,(x,z)=>height(x,z)+offset,scale,WHITE,true,tile);attach(g,batch,mat,name);
+    const batch=new Batch();for(const p of polys)flatPoly(batch,p,(x,z)=>height(x,z)+offset,scale,WHITE,true,tile);
+    // Existing path/sidewalk polygons share the same real concrete asset.
+    // Keep all triangle positions, normals and clipping unchanged; only
+    // these two texture batches get a seamless city-space phase.
+    if(name==="Mapped paths"||name==="Illustrative sidewalk strips"){
+      const origin=tileOrigin(tile.id);
+      for(let i=0;i<batch.positions.length;i+=3){
+        const [u,v]=concretePavementUV(origin.x+batch.positions[i],origin.z+batch.positions[i+2]);batch.uv[i/3*2]=u;batch.uv[i/3*2+1]=v;
+      }
+    }
+    attach(g,batch,mat,name);
   }
   const roof=new Batch(),cornice=new Batch(),walls={brick:new Batch(),brick2:new Batch(),stone:new Batch(),stone2:new Batch(),glass:new Batch(),glass2:new Batch()};
   let surveyedBuildings=0,measuredTriangles=0,fallbackTriangles=0;
