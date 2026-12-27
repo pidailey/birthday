@@ -28,7 +28,7 @@ export function climateTarget(p:WeatherProfile,elapsed:number,utc:Date){
   const clock=local?utc:new Date(Date.UTC(2026,5,21,4)+((at%24+24)%24)*3600000);
   const cloud=p.cloudCover??(p.condition==="rain"?.97:p.condition==="cloudy"?.89:p.afterRain?.43:.1);
   return {...solarTime(clock),clock,cloud,rain:p.condition==="rain"?p.rainfall??1:0,
-    wet:p.condition==="rain"?.42+.58*(p.rainfall??1):p.afterRain?.84:0};
+    wet:p.condition==="rain"?.42+.58*(p.rainfall??1):p.afterRain?.84*(1-ramp(8,180,elapsed)):0};
 }
 export type Climate=ReturnType<typeof climateTarget>;
 // Interpolate the shortest arc through midnight. An interrupted transition starts
@@ -61,13 +61,15 @@ export function illumination(c:Climate){
   const sun=sunVector(c.hour,c.declination),altitude=Math.asin(sun.y)/rad;
   const day=ramp(-6,11,altitude),beam=ramp(-.7,2.2,altitude);
   const dusk=ramp(-9,.4,altitude)*(1-ramp(1,18,altitude))*(1-.72*c.cloud);
-  const sunPower=beam*(.39+.61*Math.sqrt(Math.max(0,sun.y)))*(1-.985*ramp(.16,.96,c.cloud));
-  // Open sky illuminates the street indirectly; direct sun should remain
-  // clearly separated in a clear canyon, while overcast light is diffuse.
-  const diffuseCloud=ramp(.14,.89,c.cloud),skyFill=.72+day*(.57+1.12*diffuseCloud)+dusk*.28;
+  // Passing white cumulus still admits a strong beam. A dense deck removes
+  // direct sunlight; the sky remains a broad, readable indirect source.
+  const cloudBlock=ramp(.39,.96,c.cloud);
+  const sunPower=beam*(.34+.66*Math.sqrt(Math.max(0,sun.y)))*(1-.985*cloudBlock);
+  const diffuseCloud=ramp(.14,.89,c.cloud);
+  const skyFill=.28+day*(.85+.80*diffuseCloud)+dusk*.29;
   const groundBounce=.44+.22*diffuseCloud;
   return {sun,altitude,day,beam,dusk,sunPower,skyFill,groundBounce,
     density:.00031+(.00014*(1-day))+.00025*c.cloud+.00135*c.rain+.00009*c.wet,
-    exposure:1+.82*(1-day)+.08*c.cloud-.08*dusk,
+    exposure:1+.44*(1-day)+.09*c.cloud-.06*dusk,
     night:1-ramp(-5,6,altitude)};
 }

@@ -32,7 +32,7 @@ import { archiveSurface, inLegacyRoom, ORIGINAL_BALCONY, ORIGINAL_ROOM } from ".
 import { buildElevator, liftLanding } from "./rooms/mansion/elevator";
 import { legacyView, shareHousePower } from "./rooms/mansion/power";
 import { EstateSun, EstateSkyLight, setLeafDaylight, interiorSunTransmission } from "./rooms/mansion/lighting";
-import { createEstateSunShadows } from "./rooms/mansion/sun-shadows";
+import { createEstateSunShadows, ESTATE_SUN_DISTANCE } from "./rooms/mansion/sun-shadows";
 import { buildMansion } from "./rooms/mansion";
 import { BASEMENT_Y, LIFT, LIFT_PORTAL, cinemaLocal, cinemaWorld, placeCinema } from "./rooms/mansion/basement";
 import { EYE, estateFloor, estateZone, SUITES, UPPER, within, type EstateZone, type Point } from "./rooms/mansion/layout";
@@ -163,9 +163,9 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
     if (!inCinema) aud.cinema.pause();
     if(day&&city){
       const enabled=estate.visible||outsideFloor!==null;
-      const focus=sunShadows.focus(enabled,zone,camera.position,day.angle);
+      const focus=sunShadows.focus(enabled,zone,camera.position,city.weather.altitude);
       daylight.target.position.set(focus.x,outsideFloor??0,focus.z);
-      daylight.position.copy(daylight.target.position).addScaledVector(city.weather.direction,72);
+      daylight.position.copy(daylight.target.position).addScaledVector(city.weather.direction,ESTATE_SUN_DISTANCE);
       setLeafDaylight(daylight.position,daylight.target.position,day.strength);
       sunShadows.update(enabled,day.angle);
     }

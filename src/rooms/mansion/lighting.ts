@@ -24,6 +24,7 @@ import {applyDecorativeOptics} from "./decorative-optics-node";
 import {applyGlassRain} from "./glass-rain";
 import {applyPuddleShading} from "./puddle-shading";
 import {isMobileScreen} from "../../video-render";
+import {citySunTransmission,citySunReceives,citySkyTint} from "../../nyc/city-sun-light.ts";
 
 const low = vec3(CORE.x1, -.28, CORE.z1);
 const high = vec3(CORE.x2, 8.85, CORE.z2);
@@ -94,7 +95,11 @@ class EstateSunNode extends DirectionalLightNode {
   setupDirect(builder: NodeBuilder) {
     const light = super.setupDirect(builder);
     const exposure=builder.renderer.shadowMap.enabled&&builder.object.receiveShadow ? outdoors.add(interiorSun) : outdoors;
-    return light && { ...light, lightColor: vec3(light.lightColor as ReturnType<typeof vec3>).mul(exposure) };
+    const direct=light&&vec3(light.lightColor as ReturnType<typeof vec3>).mul(exposure);
+    // A real shadow map disables the conservative fallback before draw.
+    // Private city materials are marked once; the Mansion, cinema and
+    // all existing fixed-light paths never sample this field.
+    return light && direct && { ...light, lightColor: citySunReceives((builder.object as Mesh).material)?direct.mul(citySunTransmission):direct };
   }
 }
 EstateSun.registerNode(EstateSunNode);
@@ -133,7 +138,12 @@ class EstateSkyLightNode extends AmbientLightNode {
     const exterior = normalWorld.y.mul(.35).add(.65).clamp(.25,1).mul(outdoors).mul(.58);
     const { colorNode } = this as unknown as { colorNode: ReturnType<typeof vec3> };
     const context = builder.context as { irradiance: ReturnType<typeof vec3> };
-    context.irradiance.addAssign(colorNode.mul(interior.add(otherFill).add(wellnessFill).add(spaFill).add(exterior)).mul(legacyView.oneMinus()));
+    const inner=interior.add(otherFill).add(wellnessFill).add(spaFill);
+    // Measured sky-map chromaticity conditions the broad city diffuse
+    // fill only; do not add a second ambient emitter or re-light fixtures.
+    const city=citySunReceives((builder.object as Mesh).material);
+    const total=city?vec3(inner).add(citySkyTint.mul(exterior)):vec3(inner.add(exterior));
+    context.irradiance.addAssign(colorNode.mul(total).mul(legacyView.oneMinus()));
     return null;
   }
 }

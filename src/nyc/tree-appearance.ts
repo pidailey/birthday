@@ -1,6 +1,7 @@
 // Original procedural street-tree appearance. No photographed species or
 // measured crown/height is implied by the historical census point and DBH.
 export const TREE_TEXTURE_SIZE=256;
+export const SPRIG_ROOT={u:30/TREE_TEXTURE_SIZE,v:219/TREE_TEXTURE_SIZE} as const;
 export function treeRandom(seed:number){let s=seed>>>0;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};}
 function noise(x:number,y:number){let n=Math.imul(x+11,374761393)^Math.imul(y+7,668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296;}
 const clamp=(n:number,lo=0,hi=1)=>Math.min(hi,Math.max(lo,n));
@@ -44,18 +45,23 @@ export function treeLeafPixels(){
   line(ax,ay,bx,by,width,[94,82,49]);
   for(let k=0;k<count;k++){
    const t=.12+(k+.23)*.81/count,tx=ax+(bx-ax)*t,ty=ay+(by-ay)*t,angle=theta+(k%2?1:-1)*(.84+rand()*.46);
-   const length=(leafMin+(leafMax-leafMin)*rand())*(1-.21*t),w=length*(.40+.17*rand()),cx=tx+Math.cos(angle)*(length+2),cy=ty+Math.sin(angle)*(length+2);
+   const length=(leafMin+(leafMax-leafMin)*rand())*(1-.21*t),w=length*(.49+.19*rand()),cx=tx+Math.cos(angle)*(length+2),cy=ty+Math.sin(angle)*(length+2);
    const warm=phase+.22*rand(),base:RGB=[72+25*rand()+warm*21,112+34*rand()-warm*12,44+17*rand()+warm*5];
    line(tx,ty,cx-Math.cos(angle)*length*.84,cy-Math.sin(angle)*length*.84,.65,[90,102,49]);leaf(cx,cy,angle,length,w,base,(rand()-.5)*.22);
   }
   leaf(bx,by,theta,leafMin*.83,leafMin*.46,[97,140,62],.06);
  }
  // Main, then supporting offshoots; asymmetry and foliage gaps survive alpha test.
- spray(30,219,218,38,13,13,23,1.45,.05);
- spray(86,165,24,83,7,11,20,1,.10);
- spray(116,136,194,184,8,11,20,1,.28);
- spray(152,101,90,29,7,10,19,.9,.02);
- spray(169,85,234,90,6,10,16,.8,.22);
+ // More individual, centimetre-scale leaflets rather than broad, chunky
+ // silhouettes. Fine bifurcating stems preserve natural gaps between sprays.
+ spray(30,219,218,38,23,8,13,1.35,.05);
+ spray(73,177,25,93,13,7,12,.9,.10);
+ spray(92,158,31,142,10,7,11,.7,.17);
+ spray(111,141,198,191,15,7,13,.9,.28);
+ spray(134,119,131,212,12,7,12,.8,.12);
+ spray(152,101,89,28,14,7,12,.82,.02);
+ spray(169,85,238,91,12,7,12,.75,.22);
+ spray(193,61,220,126,9,6,10,.6,.19);
  return data;
 }
 /** Periodic relief aligned with the low-frequency bark grooves and fine

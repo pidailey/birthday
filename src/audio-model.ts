@@ -35,7 +35,7 @@ export function roomAcousticProfile(zone:string|null,outdoor:number,underground:
 }
 // Short sample/level variation, measured against an unchanged nominal
 // footfall gain. Each physical contact independently chooses its own detail.
-export type FootstepMaterial="rug"|"wood"|"tile"|"gravel"|"grass"|"steel";
+export type FootstepMaterial="rug"|"wood"|"tile"|"gravel"|"grass"|"steel"|"asphalt"|"wet-asphalt"|"wet-tile";
 export function footstepProfile(material:string,random:number){
   const profiles:Record<FootstepMaterial,{body:number;detail:number;ring:number;gain:number;duration:number}>={
     rug:{body:145,detail:360,ring:54,gain:.65,duration:.11},
@@ -44,6 +44,9 @@ export function footstepProfile(material:string,random:number){
     gravel:{body:290,detail:1400,ring:0,gain:.68,duration:.12},
     grass:{body:210,detail:1850,ring:0,gain:.46,duration:.15},
     steel:{body:430,detail:2800,ring:385,gain:.72,duration:.13},
+    asphalt:{body:285,detail:1750,ring:0,gain:.64,duration:.09},
+    "wet-asphalt":{body:320,detail:2640,ring:0,gain:.68,duration:.125},
+    "wet-tile":{body:710,detail:2800,ring:100,gain:.74,duration:.10},
   };
   const p=profiles[material as FootstepMaterial]??profiles.wood;
   const variation=2*(clamp01(random)-.5);
@@ -51,3 +54,9 @@ export function footstepProfile(material:string,random:number){
 }
 // The mapped Manhattan parcel has a paved approach, not a garden lawn.
 export function groundFootstep(_x:number,_z:number):FootstepMaterial {return "tile";}
+
+// Never infer a different floor from weather alone: only outdoor asphalt
+// and paved slabs receive a damp contact sound.
+export function streetFootstep(material:FootstepMaterial,wetness:number):FootstepMaterial{
+  return wetness>.38?(material==="asphalt"?"wet-asphalt":material==="tile"?"wet-tile":material):material;
+}

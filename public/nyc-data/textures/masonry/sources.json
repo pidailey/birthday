@@ -1,0 +1,153 @@
+{
+  "apiTerms": "https://polyhaven.com/our-api",
+  "channels": [
+    "ambient occlusion",
+    "roughness",
+    "metalness"
+  ],
+  "colorSpace": "linear",
+  "families": [
+    {
+      "asset": "red_brick",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "bytes": 54084,
+      "channelMax": [
+        255,
+        251,
+        0
+      ],
+      "channelMin": [
+        38,
+        224,
+        0
+      ],
+      "file": "red_brick_arm.webp",
+      "filesHash": "0fd2ec8c6b118158136023bee577c0cfe887cec5",
+      "license": "CC0-1.0",
+      "metadataSHA256": [
+        "381ec283ea95173e9fcaee19225625389bf56241d1d44990317aad77cc5b80d2",
+        "84596c2f282a2a0b1d2f2a7f14ee938c663e1c41594dd84225e68498fb040b6f"
+      ],
+      "sha256": "71b6a9834fba74494fb7810941ce8229c41d4c4455deb5653044f7e857e6f78b",
+      "size": 256,
+      "source": {
+        "md5": "c2b50e1fa6c6f8ee77072faf4efd8a9e",
+        "sha256": "83dc54551315c207411cd812e9b047dfafd5f4808802b5df358af149dbc2afea",
+        "size": 3945075,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/red_brick/red_brick_arm_1k.png"
+      },
+      "sourcePage": "https://polyhaven.com/a/red_brick",
+      "sourceSpanMetres": 1.399999976158142
+    },
+    {
+      "asset": "brown_brick_02",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "bytes": 72154,
+      "channelMax": [
+        247,
+        203,
+        0
+      ],
+      "channelMin": [
+        175,
+        137,
+        0
+      ],
+      "file": "brown_brick_02_arm.webp",
+      "filesHash": "d599453d24483f38de7b89b132aad6c360c201e6",
+      "license": "CC0-1.0",
+      "metadataSHA256": [
+        "d472bd316620508c65dfda166a717d381709458891d8eb509aede87964aac3aa",
+        "a37b5db2239ce8812729245e20b96f8edffe815ba003161204de74094d1c0656"
+      ],
+      "sha256": "cf1133c670ec406f312cee1b9882d28dfe78205ca3502345bbafadfa07d0692f",
+      "size": 256,
+      "source": {
+        "md5": "5961ac4281a5689754e0b07d8fb1ce00",
+        "sha256": "a8c8c3d4932bc7a395f75a6c222854dc1df2adf28bd8acebb48a7960e7904e6f",
+        "size": 4536888,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/brown_brick_02/brown_brick_02_arm_1k.png"
+      },
+      "sourcePage": "https://polyhaven.com/a/brown_brick_02",
+      "sourceSpanMetres": 1.0
+    },
+    {
+      "asset": "sandstone_blocks_04",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "bytes": 78242,
+      "channelMax": [
+        212,
+        255,
+        0
+      ],
+      "channelMin": [
+        8,
+        179,
+        0
+      ],
+      "file": "sandstone_blocks_04_arm.webp",
+      "filesHash": "9f7a07ce2305d23e0773f9fd18b66e2a9c1279db",
+      "license": "CC0-1.0",
+      "metadataSHA256": [
+        "c9d66cba0a7f1e2c8e22700085aa2d452fa360798def2029c10402803eee4e77",
+        "c1130d5bbb15379b8e60d393a5e815048153a6038f47a4a7fc30b7dfdb80ede5"
+      ],
+      "sha256": "ca30e4a42016f5d44e4da16c48e6df1d3a02458bb09913f4e32148710e0e7402",
+      "size": 256,
+      "source": {
+        "md5": "f9cfa4c3eee41bb018717a9f7c31f919",
+        "sha256": "d3b10a8a226ad28e9c1fefbb8e71a32965adec53db4b8ec28896204ad1d93b5e",
+        "size": 1473283,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/sandstone_blocks_04/sandstone_blocks_04_arm_1k.png"
+      },
+      "sourcePage": "https://polyhaven.com/a/sandstone_blocks_04",
+      "sourceSpanMetres": 3.0
+    },
+    {
+      "asset": "concrete_wall_008",
+      "authors": {
+        "Charlotte Baglioni": "Photography",
+        "Dario Barresi": "Processing "
+      },
+      "bytes": 31060,
+      "channelMax": [
+        254,
+        195,
+        0
+      ],
+      "channelMin": [
+        114,
+        186,
+        0
+      ],
+      "file": "concrete_wall_008_arm.webp",
+      "filesHash": "d77307121f21d7ce51b194dcc7456117afe03dd4",
+      "license": "CC0-1.0",
+      "metadataSHA256": [
+        "dfcfec2c6f027177cb40d1d8a3cc436aef0d5ba166d90c76b8f9614856c27aa7",
+        "f6eaac1a6c504fad48aba03470fcbc65db60054cd6dc03ed4e4d69a1bc5b72c4"
+      ],
+      "sha256": "7179906002885159ba5cbe8d9d51b3c25b1e854fe48a8e25bb171ea0848e9e7b",
+      "size": 256,
+      "source": {
+        "md5": "b55ddbee010664e6e43b3d8244fd9b2c",
+        "sha256": "47378a1d5798a8b6d9c1e5be24c52db97d6d41723a745af26d9dd6c5946ee6dc",
+        "size": 2924790,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/concrete_wall_008/concrete_wall_008_arm_1k.png"
+      },
+      "sourcePage": "https://polyhaven.com/a/concrete_wall_008",
+      "sourceSpanMetres": 2.7100000381469727
+    }
+  ],
+  "license": "https://polyhaven.com/license",
+  "maxRGBA8TextureBytesWithMips": 1398100,
+  "processing": "4x4 linear mean, 8-bit quantization, lossless RGB WebP, byte-verified decode",
+  "schema": 1,
+  "totalBytes": 235540
+}

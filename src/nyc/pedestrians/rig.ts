@@ -24,7 +24,7 @@ export function wardrobe(seed:number){
  const pick=(a:number[])=>a[Math.floor(random()*a.length)];
  return {height:.92+.17*random(),build:.92+.16*random(),coat:pick(coats),pants:pick(jeans),skin:pick(skin),hair:pick(hair),
   knit:pick(knits),boots:random()<.67?0x292626:0xb1aaa0,beanie:random()<.28,longHair:random()<.42,pack:random()<.34,
-  scarf:random()<.47,glasses:random()<.36,longCoat:random()<.38};
+  scarf:random()<.47,glasses:random()<.36,longCoat:random()<.38,bag:random()<.29,jacket:random()<.42};
 }
 type Wardrobe=ReturnType<typeof wardrobe>;
 const maxParts=54;
@@ -67,9 +67,10 @@ export class PedestrianRig{
   this.temp.makeScale(.36,1,.53).setPosition(0,.009,0).premultiply(this.world);
   this.contact.setMatrixAt(this.shadows++,this.temp);
   this.part(sway,hip+.02,-.013,.345*b,.245,.25,c.pants);
-  const hem=c.longCoat?.167:.023;
+  const hem=c.longCoat?.167:c.jacket?-.065:.023;
   this.part(sway,hip+.243-hem*.5,.014,.418*b,.595+hem,.274,c.coat,.071,turn);
   this.part(sway,shoulder-.041,.019,.467*b,.199,.25,c.coat,.05,turn);
+  if(c.jacket)this.part(sway,hip+.035,.013,.365*b,.057,.261,c.knit);
   this.part(sway,shoulder+.076,.034,.135,.164,.127,c.skin);
   this.part(sway,head,.047,.177,.234,.20,c.skin,-.078);
   this.part(sway,head+.046,.016,.19,.185,.207,c.hair,-.28);
@@ -106,6 +107,12 @@ export class PedestrianRig{
    this.limb(arm,shoulder-.021,.025-side*.20*turn,elbowY,elbowZ,.139*b,c.coat);
    this.limb(arm,elbowY,elbowZ,handY,wristZ,.108*b,c.coat);
    this.part(arm,handY-.056,wristZ+.018,.072,.134,.077,c.skin,-.21);
+   if(side===1&&c.bag&&!c.pack){
+    // A cloth shopping tote below the hand, kept inside the walking capsule.
+    const by=handY-.237,bz=wristZ+.018;
+    this.part(arm,by,bz,.134,.247,.180,c.knit,.11*step);
+    if(near)this.part(arm,by+.136,bz,.057,.090,.071,0x5e5447);
+   }
    if(near){
     this.part(sway+side*.083,head-.019,.039,.029,.063,.038,c.skin);
     this.part(sway+side*.036,head+.002,.142,c.glasses?.068:.022,c.glasses?.046:.012,.013,0x332727);

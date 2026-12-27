@@ -20,7 +20,7 @@ export function openingUV(kind:OpeningKind,u:number,v:number):[number,number]{
 }
 
 export function glazing(occupied:boolean){
-  const m=new MeshStandardNodeMaterial({side:DoubleSide,vertexColors:false,roughness:.19,metalness:.08});
+  const m=new MeshStandardNodeMaterial({side:DoubleSide,vertexColors:false,roughness:.16,metalness:.08});
   const tint=attribute("color","vec3"),seed=tint.dot(vec3(23.1,36.3,18.7)).fract();
   const coords=uv(),code=coords.x.mul(.5).floor(),u=coords.x.sub(code.mul(2)).clamp(0,1),v=coords.y.clamp(0,1);
   const profile=(i:number)=>float(1).sub(smoothstep(.12,.42,code.sub(i).abs()));
@@ -29,7 +29,7 @@ export function glazing(occupied:boolean){
   // near-normal viewer sees subdued original room cues, grazing views read
   // more like glass. No extra scene pass, texture, or transparent objects.
   const facing=normalView.dot(positionViewDirection).abs().clamp(0,1);
-  const inside=smoothstep(.12,.86,facing);
+  const inside=smoothstep(.20,.87,facing);
   const edge=u.min(float(1).sub(u)).min(v.min(float(1).sub(v)));
   const reveal=smoothstep(0,.12,edge).mul(.72).add(.28);
   // Two opaque, view-projected room layers. Preserve the physical aspect
@@ -52,20 +52,27 @@ export function glazing(occupied:boolean){
   const nearUV=nearOrigin.add(vec2(front.x,front.y.oneMinus()).clamp(.025,.975)).div(vec2(4,8));
   const behind=texture(atlas,backUV).rgb,cutout=texture(atlas,nearUV);
   const outside=rear.sub(.5).abs(),returnWall=smoothstep(.46,.53,outside.x.max(outside.y));
-  const side=mix(vec3(.13,.09,.06),vec3(.34,.31,.24),v);
-  const interior=mix(mix(behind,side,returnWall),cutout.rgb,cutout.a);
+  const side=mix(vec3(.16,.13,.10),vec3(.44,.40,.34),v);
+  const frontEdge=front.sub(.5).abs();
+  const frontCoverage=smoothstep(.48,.54,frontEdge.x.max(frontEdge.y)).oneMinus();
+  const interior=mix(mix(behind,side,returnWall),cutout.rgb,cutout.a.mul(frontCoverage));
   // Keep blinds and curtains on the front plane.
   const drop=seed.mul(.49).add(.20);
   const blind=smoothstep(drop,drop.add(.022),v).mul(smoothstep(.60,.72,seed));
   const slat=v.mul(12).add(seed).fract().mul(2).sub(1).abs();
   const curtains=smoothstep(.09,.24,u.min(u.oneMinus())).oneMinus().mul(smoothstep(.24,.42,seed).oneMinus());
   const fabric=blind.mul(slat.mul(.15).add(.69)).max(curtains.mul(u.mul(33).sin().mul(.15).add(.75))).mul(window);
-  const room=mix(interior,vec3(.60,.56,.47),fabric);
-  const glass=mix(vec3(.09,.15,.19),vec3(.27,.35,.39),seed);
-  const vision=inside.mul(window.mul(.78).add(store.mul(.93)).add(lobby.mul(.84)).add(door.mul(.72)).add(transom.mul(.36)));
-  const pane=mix(glass,room.mul(reveal),vision).add(tint.mul(.042));
+  const fabricTone=mix(vec3(.58,.55,.48),vec3(.78,.80,.77),seed);
+  const room=mix(interior,fabricTone,fabric);
+  // Cool outdoor glazing, quiet visible interiors and optically smooth
+  // reflective carrier. Shared environment lighting provides the actual
+  // sky reflection; angle-dependent interior coverage is an approximation,
+  // not a photographed or ray-traced reconstruction of surrounding buildings.
+  const glass=mix(vec3(.11,.18,.26),vec3(.31,.43,.53),seed);
+  const vision=inside.mul(window.mul(.68).add(store.mul(.92)).add(lobby.mul(.83)).add(door.mul(.74)).add(transom.mul(.40)));
+  const pane=mix(glass,room.mul(reveal),vision).add(tint.mul(.027));
   m.colorNode=mix(pane,behind,sign);
-  m.roughnessNode=mix(seed.mul(.09).add(.10).add(fabric.mul(.12)).add(transom.mul(.08)),float(.54),sign);
+  m.roughnessNode=mix(seed.mul(.095).add(.075).add(fabric.mul(.18)).add(transom.mul(.08)),float(.54),sign);
   if(occupied){
     // The shared weather track controls light. Fixtures retain their colour
     // through dusk while glass at grazing angles still reflects the sky.

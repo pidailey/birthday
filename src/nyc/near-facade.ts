@@ -8,13 +8,13 @@ import {accessoryBay,frontageStreet,HOME,LOBBY,SIGN,shopIndex} from "./facade-ar
 import type {LocalClearance} from "./clearance.ts";
 import {MATERIAL_SPAN_METRES} from "./material-scale.ts";
 import {openingKind} from "./facade-glazing.ts";
-import {Batch,box,face,pane,white,type Edge} from "./facade-architecture/batch.ts";
+import {apertureProfile} from "./facade-architecture/openings.ts";
+import {apertureShell,Batch,box,face,pane,white,type Edge} from "./facade-architecture/batch.ts";
 import {illustrativePbrWall,isNearPbrKey,NEAR_PBR,prepareNearPbr,type NearPbrKey} from "./near-pbr.ts";
 
-type Palette="closeFactory"|"closeBuff"|"closeBrick"|"closeBrick2"|"closeStone"|"closeTrim"|"closeMetal"|"closeGlass"|"closeLit"|"closeRecess"|"closeWood"|NearPbrKey;
+type Palette="closePlaster"|"closeShutter"|"closeFactory"|"closeBuff"|"closeBrick"|"closeBrick2"|"closeStone"|"closeTrim"|"closeMetal"|"closeGlass"|"closeLit"|"closeRecess"|"closeWood"|NearPbrKey;
 type MeshMap=Record<Palette,Batch>;
 type Decoration={batch:Batch;edge:Edge;u:number;y:number;w:number;h:number;depth:number;back:number;tint:THREE.Color};
-const rng=(id:number,i:number)=>facadeRandom(id,0,i);
 export function nearFacadeBudget(mobile:boolean){return {radius:mobile?32:58,edges:mobile?6:14,cells:mobile?74:240,triangles:mobile?17000:52000};}
 // Source height is retained. Floor counts, storefront treatment and window
 // layouts are original plausible visual details, not surveyed NYC elevations.
@@ -25,7 +25,7 @@ export function facadePlan(b:Building,len:number,recipe?:DetailRecipe,edgeIndex=
   // Retain the same mapped height and maximum four near represented bands.
   const hint=recipe?.floorHint,floorHeight=hint&&hint>1?Math.max(2.1,Math.min(6,(h-groundHeight)/(hint-1))):originalFloor;
   const floors=Math.max(1,Math.min(4,1+Math.floor((h-groundHeight+.06)/floorHeight),recipe?.bands??4));
-  const module=isGlass?1.85:year>0&&year<1940?2.25:2.65;
+  const module=architecturePlan(b,edgeIndex,recipe).module;
   const requested=recipe?.bays[edgeIndex],columns=requested?Math.max(1,Math.min(requested,Math.floor(len/1.25))):Math.max(1,Math.round(len/module));
   return {h,groundHeight,floorHeight,floors,columns,isGlass,variation:id%9};
 }
@@ -51,8 +51,8 @@ function materialFor(b:Building):Palette{
 }
 export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{x:number;z:number},detail?:TileDetail,space?:LocalClearance){
   const out=new THREE.Group();out.name="High detail original recessed facades";
-  const budget=nearFacadeBudget(mobile),keys:Palette[]=["closeFactory","closeBuff","closeBrick","closeBrick2","closeStone","closeTrim","closeMetal","closeGlass","closeLit","closeRecess","closeWood","closeAshlar","closeConcrete"];
-  const batches=Object.fromEntries(keys.map(k=>[k,new Batch(isNearPbrKey(k)?NEAR_PBR[k].metres:k==="closeFactory"?1.5:k==="closeBuff"?1.9:k==="closeBrick"?MATERIAL_SPAN_METRES.redBrick:k==="closeBrick2"?MATERIAL_SPAN_METRES.brownBrick:k==="closeStone"?1.35:1)])) as MeshMap;
+  const budget=nearFacadeBudget(mobile),keys:Palette[]=["closePlaster","closeShutter","closeFactory","closeBuff","closeBrick","closeBrick2","closeStone","closeTrim","closeMetal","closeGlass","closeLit","closeRecess","closeWood","closeAshlar","closeConcrete"];
+  const batches=Object.fromEntries(keys.map(k=>[k,new Batch(isNearPbrKey(k)?NEAR_PBR[k].metres:k==="closePlaster"||k==="closeShutter"?2:k==="closeWood"?1.2:k==="closeFactory"?1.5:k==="closeBuff"?1.9:k==="closeBrick"?MATERIAL_SPAN_METRES.redBrick:k==="closeBrick2"?MATERIAL_SPAN_METRES.brownBrick:k==="closeStone"?1.35:1)])) as MeshMap;
   const candidates:{building:Building;edge:Edge;distance:number;edgeIndex:number}[]=[];
   for(const b of tile.b){
     const [h,base,,,approx,poly]=b;
@@ -72,7 +72,7 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
   candidates.sort((a,b)=>a.distance-b.distance||a.building[3]-b.building[3]||a.edgeIndex-b.edgeIndex);
   let cells=0,edges=0,streetEntrances=0,sidecarRecipeEdges=0;const streetLevelTypes=new Set<string>();
   const shops=new Set<number>();
-  const architectureFamilies=new Set<string>(),decorations:Decoration[]=[];
+  const architectureFamilies=new Set<string>(),architectureStyles=new Set<string>(),decorations:Decoration[]=[];
   const queue=(batch:Batch,edge:Edge,u:number,y:number,w:number,h:number,depth:number,back:number,tint:THREE.Color)=>{
     // At most 360 queued boxes (10 triangles each), all using existing batches.
     if(!mobile&&decorations.length<360&&w>.008&&h>.008)
@@ -83,12 +83,14 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
     if(edges>=budget.edges||cells>=budget.cells||triangleCount()>=budget.triangles)break;
     if(space?.frontage(b,e,.48)===false)continue;
     const [,base,year,id]=b,y0=base/10,available=detail?.recipes.get(b),recipe=qualifiedEdgeRecipe(b,e.length,edgeIndex,available),plan=facadePlan(b,e.length,recipe,edgeIndex),palette=materialFor(b),metal=batches.closeMetal,trim=batches.closeTrim,recess=batches.closeRecess;
-    const arch=mobile?undefined:architecturePlan(b,edgeIndex,recipe);
-    const selected=recipe&&palette==="closeStone"?illustrativePbrWall((arch??architecturePlan(b,edgeIndex,recipe)).family,palette,true):undefined;
-    const variant=palette==="closeBrick"&&id%4===1?"closeFactory":palette==="closeBrick2"&&id%5===0?"closeBuff":undefined;
+    const arch=architecturePlan(b,edgeIndex,recipe);
+    const selected=recipe&&palette==="closeStone"?illustrativePbrWall(arch.family,palette,true):undefined;
+    const variant=palette==="closeBrick"&&(arch.style==="industrial"||id%4===1)?"closeFactory":
+      palette==="closeBrick2"&&id%5===0?"closeBuff":palette==="closeStone"&&!selected&&id%4===1?"closePlaster":
+      palette==="closeStone"&&!selected&&arch.style==="postwar-apartment"&&id%5===2?"closeBuff":undefined;
     const wall=batches[selected&&m[selected]?selected:variant&&m[variant]&&m[variant]!==m[palette]?variant:palette];
     e.clip={bottom:y0,top:y0+plan.h};
-    const outer=arch?.depth??(plan.isGlass?.13:.215),inner=arch?.inner??.037,cellW=e.length/plan.columns,street=streetLevelPlan(b,e.length,plan.columns,edgeIndex,recipe);
+    const outer=arch.depth,inner=arch.inner,cellW=e.length/plan.columns,street=streetLevelPlan(b,e.length,plan.columns,edgeIndex,recipe);
     const facingStreet=!!frontageStreet(e,tile.centers);
     if(tile.centers&&(!facingStreet||street.kind==="storefront"&&shops.has(id))){
       // Side and party walls must not advertise entrances or duplicate shops.
@@ -97,43 +99,45 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
     const business=shopIndex(id);
     // Work in complete frontage strips rather than overlaying just a
     // window rectangle. The base mapped wall remains behind each real recess.
-    const maxFloors=Math.min(plan.floors,Math.max(1,Math.floor((budget.cells-cells)/plan.columns)));
-    if(maxFloors<1||plan.columns>budget.cells-cells||triangleCount()+maxFloors*plan.columns*150+plan.columns*38>budget.triangles)continue;
-    const projected=!mobile&&(street.kind==="storefront"||arch?.accessory==="escape"||arch?.accessory==="balcony");
+    const spare=budget.triangles-triangleCount();
+    // Fit the whole street-facing ground band before adding upper levels.
+    // Cheaper open wall shells remove previously hidden box faces. Keep the
+    // atomic rollback below as the authoritative triangle limit.
+    const maxFloors=Math.min(plan.floors,Math.floor((budget.cells-cells)/plan.columns),Math.floor((spare-plan.columns*32)/(plan.columns*106)));
+    if(maxFloors<1)continue;
+    const projected=(!mobile&&(street.kind==="storefront"||arch.accessory==="escape"))||arch.accessory==="balcony";
     const canProject=projected&&space?.frontage(b,e,.95)!==false;
     const before=keys.map(k=>[batches[k].pos.length,batches[k].uv.length,batches[k].colors.length,batches[k].room.length] as const);
     const beforeCells=cells,beforeEntrances=streetEntrances,beforeDecor=decorations.length;
-    const warm=arch?new THREE.Color(...arch.trimTint):new THREE.Color().setHSL(.075+rng(id,edgeIndex)*.035,.11+rng(id,edgeIndex+1)*.16,.65+rng(id,edgeIndex+3)*.13);
-    const panelTint=arch?new THREE.Color(...arch.wallTint):new THREE.Color().setScalar(.75+rng(id,edgeIndex+12)*.2);
+    const warm=new THREE.Color(...arch.trimTint);
+    const panelTint=new THREE.Color(...arch.wallTint),frameTint=new THREE.Color(...arch.frameTint);
     for(let floor=0;floor<maxFloors;floor++){
       const bottom=y0+(floor===0?0:plan.groundHeight+(floor-1)*plan.floorHeight),height=Math.min(floor===0?plan.groundHeight:plan.floorHeight,y0+plan.h-bottom);
       if(height<1.5)continue;
       for(let col=0;col<plan.columns;col++){
         const u=col*cellW,seed=(edgeIndex*91+floor*41+col*71)|0,style=facadeRandom(id,edgeIndex,seed);
-        const surfaceTint=arch?panelTint.clone().multiplyScalar(.91+.09*facadeRandom(id,edgeIndex,seed)):panelTint;
+        const surfaceTint=panelTint.clone().multiplyScalar(.94+.06*facadeRandom(id,edgeIndex,seed));
         const ground=floor===0,store=ground&&street.kind==="storefront",residential=ground&&street.kind==="residential",lobby=ground&&street.kind==="lobby";
         const door=ground&&col===street.entrance,woodDoor=door&&residential;
         const shape=!ground?recipe?.window:undefined;
-        const jamb=Math.min(cellW*.34,shape?cellW*shape.left:door&&residential?Math.max(.30,(cellW-1.35)*.5):plan.isGlass?.105:store?.19:arch?.family==="prewar-brick"?.32+.04*(arch.module-2)+.10*style:arch?.family==="prewar-stone"?.29+.04*(arch.module-2)+.09*style:arch?.family==="postwar-masonry"?.22+.04*(arch.module-2)+.10*style:.30+.10*style),windowW=Math.max(.38,cellW-2*jamb);
-        const sill=shape?height*shape.bottom:ground?(door?.085:residential?.84+.19*style:store?.39:.29):.67,lintel=shape?height*(1-shape.top):ground?(store?.68:door?.52:lobby?.39:.64):.50,windowH=Math.max(.48,height-sill-lintel);
-        const wx=u+jamb,wy=bottom+sill;
-        // Four solid masonry/metal strips form a true aperture with
-        // visible sides, measured in metres and textured at world scale.
-        box(wall,e,u,bottom,jamb,height,outer,inner,surfaceTint);
-        box(wall,e,u+cellW-jamb,bottom,jamb,height,outer,inner,surfaceTint);
-        box(wall,e,wx,bottom,windowW,sill,outer,inner,surfaceTint);
-        if(height-sill-windowH>.025)box(wall,e,wx,wy+windowH,windowW,height-sill-windowH,outer,inner,surfaceTint);
+        const use=!ground?"window":door?"entrance":store?"storefront":lobby?"lobby":"residential";
+        const opening=apertureProfile(arch,use,cellW,height,style,shape);
+        const jamb=opening.jamb,sill=opening.sill,lintel=store?Math.max(.70,opening.lintel):opening.lintel;
+        const windowW=opening.width,windowH=height-sill-lintel,wx=u+jamb,wy=bottom+sill;
+        // Surround the real aperture with one open masonry shell. The
+        // visible reveals stay extruded; closed boxes' internal faces vanish.
+        apertureShell(wall,e,u,bottom,cellW,height,jamb,sill,lintel,outer,inner,surfaceTint,{left:col===0,right:col===plan.columns-1,bottom:ground,top:floor===maxFloors-1});
         // Slight dark backing at the aperture hides the previous coarse
         // texture without a false transparent room reconstruction.
         face(recess,e,wx,wy,windowW,windowH,inner+.005);
-        const frameWidth=arch?.frame??(plan.isGlass?.055:store?.053:.063),glassGap=.013;
+        const frameWidth=arch.frame,glassGap=.013;
         const framing=woodDoor||store&&business%3===0?batches.closeWood:metal;
-        box(framing,e,wx,wy,frameWidth,windowH,inner+.075,inner+.02);
-        box(framing,e,wx+windowW-frameWidth,wy,frameWidth,windowH,inner+.075,inner+.02);
-        box(framing,e,wx+frameWidth,wy,windowW-2*frameWidth,frameWidth,inner+.075,inner+.02);
-        box(framing,e,wx+frameWidth,wy+windowH-frameWidth,windowW-2*frameWidth,frameWidth,inner+.075,inner+.02);
+        box(framing,e,wx,wy,frameWidth,windowH,inner+.075,inner+.02,frameTint);
+        box(framing,e,wx+windowW-frameWidth,wy,frameWidth,windowH,inner+.075,inner+.02,frameTint);
+        box(framing,e,wx+frameWidth,wy,windowW-2*frameWidth,frameWidth,inner+.075,inner+.02,frameTint);
+        box(framing,e,wx+frameWidth,wy+windowH-frameWidth,windowW-2*frameWidth,frameWidth,inner+.075,inner+.02,frameTint);
         const wi=windowW-2*(frameWidth+glassGap),hi=windowH-2*(frameWidth+glassGap),gx=wx+frameWidth+glassGap,gy=wy+frameWidth+glassGap;
-        const glassTint=arch?new THREE.Color(...arch.glassTint).multiplyScalar(.65+.28*facadeRandom(id,edgeIndex,seed+7)):new THREE.Color().setHSL(.52+style*.085,.15+.12*style,.37+.14*rng(id,seed+2));
+        const glassTint=new THREE.Color(...arch.glassTint).multiplyScalar(.78+.22*facadeRandom(id,edgeIndex,seed+7));
         const target=store||lobby||facadeRandom(id,edgeIndex,seed+3)>.48?batches.closeLit:batches.closeGlass;
         const room=store?business:lobby?LOBBY:HOME+Math.floor(3*style);
         if(door){
@@ -162,9 +166,16 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
         }else{
           // Give shop bays a common interior behind the external framing.
           const span=store||lobby?Math.min(3,plan.columns-Math.floor(col/3)*3):1;
-          pane(target,e,gx,gy,wi,hi,inner+.037,openingKind(ground,street.kind),glassTint,room,span>1?col%3:0,span);
-          if(windowW>.9){const mid=wx+windowW/2;box(framing,e,mid-.024,gy,.048,hi,inner+.079,inner+.03)}
-          if(!store&&windowH>1.2&&(!plan.isGlass||style>.67))box(framing,e,gx,wy+windowH*.54,wi,.043,inner+.077,inner+.032);
+          // A small illustrative subset of stores has a closed shutter bay;
+          // no claim about opening hours. Never cover the actual doorway.
+          const shutter=store&&!!m.closeShutter&&facadeRandom(id,edgeIndex,906)>.89;
+          if(shutter)face(batches.closeShutter,e,gx,gy,wi,hi,inner+.08,frameTint);
+          else pane(target,e,gx,gy,wi,hi,inner+.037,openingKind(ground,street.kind),glassTint,room,span>1?col%3:0,span);
+          if(!shutter&&windowW>.9){const mid=wx+windowW/2;box(framing,e,mid-.024,gy,.048,hi,inner+.079,inner+.03,frameTint)}
+          if(!store&&windowH>1.2&&(!plan.isGlass||style>.67)){
+            const bar=arch.style==="postwar-apartment"?.72:arch.style==="industrial"?.43:.54;
+            box(framing,e,gx,wy+windowH*bar,wi,.043,inner+.077,inner+.032,frameTint);
+          }
         }
         if(ground&&!door&&!plan.isGlass){
           // A narrow weathered base course grounds the lower masonry wall.
@@ -178,7 +189,7 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
         if(store&&col===0){
           // Original names and designs share a single atlas with the rooms.
           // The backing, sign and drip stay within the clipped lintel band.
-          const y=bottom+height-.62,signWidth=Math.min(e.length-.36,3.4),x=(e.length-signWidth)*.5;
+          const y=bottom+height-.62,signWidth=Math.min(e.length-.36,3.6+(business%3)*.65),x=(e.length-signWidth)*.5;
           box(metal,e,.05,y,e.length-.10,.57,outer+.045,outer-.02);
           pane(batches.closeLit,e,x,y+.02,signWidth,.53,outer+.065,"transom",white,SIGN+business);
           box(trim,e,.04,y+.57,e.length-.08,.044,outer+.10,outer-.012,warm);
@@ -263,13 +274,25 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
     // A shallow real-volume cornice follows the mapped roof perimeter;
     // no invented tower/floor extends above the reported roof height.
     if(!plan.isGlass&&plan.h>6&&plan.h<36&&triangleCount()<budget.triangles-30)box(trim,e,0,y0+plan.h-.23,e.length,.20,outer+.16,outer-.02,warm);
-    if(bay&&arch?.accessory==="balcony"&&maxFloors>1&&e.length>5){
-      const y=y0+plan.groundHeight+.16,span=bay.span,left=bay.left,front=Math.min(.88,outer+.53);
-      queue(trim,e,left,y,span,.105,front,outer-.004,warm);
-      queue(metal,e,left,y+.92,span,.045,front+.035,front-.015,warm);
-      for(let j=0;j<=5;j++)queue(metal,e,left+j*(span-.05)/5,y+.11,.05,.81,front+.035,front-.01,warm);
-      queue(metal,e,left,y+.11,.045,.81,front,outer,warm);
-      queue(metal,e,left+span-.045,y+.11,.045,.81,front,outer,warm);
+    if(bay&&arch.accessory==="balcony"&&maxFloors>1&&e.length>5){
+      // Repeated balcony stacks form a coherent vertical bay, not a lone
+      // floating platform. Limit the silhouette to already represented floors
+      // and validated projections; mobile uses compact solid parapets.
+      const span=bay.span,left=bay.left,front=Math.min(.88,outer+.53),frames=new THREE.Color(.54,.63,.69);
+      for(let floor=1;floor<maxFloors;floor++){
+        if(triangleCount()+80>budget.triangles)break;
+        const y=y0+plan.groundHeight+(floor-1)*plan.floorHeight+.16;
+        box(trim,e,left,y,span,.105,front,outer-.004,warm);
+        box(metal,e,left,y+.92,span,.045,front+.035,front-.015,frames);
+        // Solid, tinted inset guards read as opaque reflective balcony glass,
+        // avoiding alpha sorting/cost in the surrounding city.
+        face(metal,e,left+.06,y+.15,span-.12,.70,front+.005,frames);
+        face(metal,e,left+.06,y+.15,.065,.70,front+.017,frames);
+        face(metal,e,left+span-.105,y+.15,.04,.70,front+.017,frames);
+        box(metal,e,left,y+.11,.045,.81,front,outer,frames);
+        box(metal,e,left+span-.045,y+.11,.045,.81,front,outer,frames);
+        if(mobile&&floor>=2)break;
+      }
     }
     // An entire frontage is atomic even for pathological but finite inputs.
     if(triangleCount()>budget.triangles){
@@ -281,7 +304,7 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
       const entryU=(street.entrance+.5)*cellW;
       space.reserve("door",e.ax+entryU*e.tx+e.nx*.72,e.az+entryU*e.tz+e.nz*.72,.85);
     }
-    edges++;if(recipe)sidecarRecipeEdges++;streetLevelTypes.add(street.kind);if(arch)architectureFamilies.add(arch.family);
+    edges++;if(recipe)sidecarRecipeEdges++;streetLevelTypes.add(street.kind);architectureFamilies.add(arch.family);architectureStyles.add(arch.style);
   }
   const coreTriangles=triangleCount();let reliefBoxes=0;
   // Decoration retains the original nine batches and geometry budget; at most
@@ -295,8 +318,8 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
   for(const k of keys){
     if(!batches[k].pos.length)continue;
     const mesh=batches[k].mesh(m[k],"Recessed original facade "+k);
-    if(mesh){out.add(mesh);if(k==="closeStone"||k==="closeFactory"||k==="closeBuff")finishMaterial(m[k],k);if(isNearPbrKey(k)){pbrWallFamilies.push(k);void prepareNearPbr(m[k],k)}}
+    if(mesh){out.add(mesh);if(k==="closeStone"||k==="closeFactory"||k==="closeBuff"||k==="closeWood"||k==="closePlaster"||k==="closeShutter")finishMaterial(m[k],k);if(isNearPbrKey(k)){pbrWallFamilies.push(k);void prepareNearPbr(m[k],k)}}
   }
-  out.userData={cells,edges,streetEntrances,shops:shops.size,sidecarRecipeEdges,sidecarQualifiedEdges:sidecarRecipeEdges,streetLevelTypes:[...streetLevelTypes],triangles:triangleCount(),coreTriangles,reliefBoxes,architectureFamilies:[...architectureFamilies],pbrWallFamilies,geometry:"original facade relief on measured footprint"};
+  out.userData={cells,edges,streetEntrances,shops:shops.size,sidecarRecipeEdges,sidecarQualifiedEdges:sidecarRecipeEdges,streetLevelTypes:[...streetLevelTypes],triangles:triangleCount(),coreTriangles,reliefBoxes,architectureFamilies:[...architectureFamilies],architectureStyles:[...architectureStyles],pbrWallFamilies,geometry:"original facade relief on measured footprint"};
   return out;
 }

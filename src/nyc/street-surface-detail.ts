@@ -1,3 +1,4 @@
+import {supportedStamp} from "./street-surface-support.ts";
 // Near-field, illustrative street-surface details positioned against the
 // existing mapped road and derived sidewalk polygons. No collision shapes,
 // no extra materials or meshes, and no implication of measured utility lids.
@@ -8,7 +9,7 @@ type SurfaceKind="road"|"walk";
 type FeatureKind="joint"|"patch"|"cover"|"paint";
 export type SurfaceDetailStats={triangles:number;joint:number;patch:number;cover:number;paint:number;patchTriangles:number;paintTriangles:number};
 type Pen={room(triangles:number):boolean;tri(a:Point,b:Point,c:Point,hex:number):void;top(a:Point,b:Point,c:Point,d:Point,hex:number):void};
-type SurfaceContext={mobile:boolean;segments:readonly SurfaceSegment[];focus:XZ;height:(x:number,z:number)=>number;ground?:(kind:SurfaceKind,x:number,z:number)=>number;eligible:(kind:SurfaceKind,x:number,z:number)=>boolean;pen:Pen};
+type SurfaceContext={mobile:boolean;segments:readonly SurfaceSegment[];focus:XZ;height:(x:number,z:number)=>number;ground?:(kind:SurfaceKind,x:number,z:number)=>number;eligible:(kind:SurfaceKind,x:number,z:number)=>boolean;footprint?:(kind:SurfaceKind,poly:readonly XZ[])=>boolean;pen:Pen};
 type Candidate={p:XZ;s:SurfaceSegment;side:number;at:number;kind:FeatureKind;dist:number;seed:number};
 export function surfaceDetailBudget(mobile:boolean){return {radius:mobile?28:44,triangles:mobile?940:2050,joints:mobile?36:76,patches:mobile?8:18,covers:mobile?4:8,paint:mobile?8:16}}
 const jitter=(s:number)=>((Math.imul(s^0x9e3779b9,1597334677)>>>0)%4096)/4096;
@@ -62,9 +63,12 @@ export function emitStreetSurfaceDetails(c:SurfaceContext):SurfaceDetailStats{
   const caps=surfaceDetailBudget(c.mobile),stats:SurfaceDetailStats={triangles:0,joint:0,patch:0,cover:0,paint:0,patchTriangles:0,paintTriangles:0};
   const room=(n:number)=>stats.triangles+n<=caps.triangles&&c.pen.room(n);
   function stamp(kind:SurfaceKind,poly:XZ[],color:number,offset:number){
-    if(!room(poly.length-2)||!surfacePolygonFits(poly,(x,z)=>c.eligible(kind,x,z)))return false;
+    if(!room(poly.length-2))return false;
+    const fit=(q:readonly XZ[])=>c.footprint?c.footprint(kind,q):surfacePolygonFits(q,(x,z)=>c.eligible(kind,x,z));
     const base=kind==="walk"?.22:.15;
-    const q=poly.map(v=>[v.x,c.ground?c.ground(kind,v.x,v.z)+offset-base:c.height(v.x,v.z)+offset,v.z] as Point);if(q.some(v=>!Number.isFinite(v[1])))return false;
+    const q=c.ground?supportedStamp(poly,(x,z)=>c.ground!(kind,x,z),offset-base,fit):
+      fit(poly)?poly.map(v=>[v.x,c.height(v.x,v.z)+offset,v.z] as Point):null;
+    if(!q||q.some(v=>!Number.isFinite(v[1])))return false;
     // Ensure up-facing triangles regardless of whether caller used the left
     // or right side of the actual centerline. Mesh stays exactly terrain-relative.
     for(let i=1;i<q.length-1;i++){
@@ -103,8 +107,8 @@ export function emitStreetSurfaceDetails(c:SurfaceContext):SurfaceDetailStats{
     if(a.kind==="joint"){
       // Align slab divisions to the real centerline, not a world-axis grid.
       // Narrow chamfer shadow and irregular joints only on contained walkway.
-      const seam=.014+jitter(seed)*.012;
-      for(const reach of [1.08,.77,.46]){
+      const seam=.008+jitter(seed)*.008;
+      for(const reach of [2.25,1.66,1.08,.77,.46]){
         const r=rect(s,p,-seam/2,seam/2,side>0?-.61:-reach,side>0?reach:.61);
         if(stamp("walk",r,seed%3===0?0x696760:0x817e72,.226)){ok=true;break}
       }
@@ -115,7 +119,7 @@ export function emitStreetSurfaceDetails(c:SurfaceContext):SurfaceDetailStats{
       // Give the irregular edge a conservative 60mm sampling margin away
       // from sidewalk/building/water boundaries. No exact survey claim.
       const onRoad=(x:number,z:number)=>c.eligible("road",x,z)&&c.eligible("road",x-.06,z)&&c.eligible("road",x+.06,z)&&c.eligible("road",x,z-.06)&&c.eligible("road",x,z+.06);
-      if(!room(plan.edges.length*2)||!surfacePolygonFits(plan.outer.map(toWorld),onRoad))continue;
+      if(!room(plan.edges.length*2)||!surfacePolygonFits(plan.outer.map(toWorld),onRoad)||c.footprint?.("road",plan.outer.map(toWorld))===false)continue;
       const before=stats.triangles;
       for(let i=0;i<plan.edges.length;i++){
         const edge=plan.edges[i].map(toWorld),tone=[0x323536,0x393c3c,0x2e3233,0x3c3f40][(seed+i)%4];

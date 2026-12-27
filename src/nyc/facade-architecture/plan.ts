@@ -4,6 +4,7 @@ import type {DetailRecipe} from "../detail-sidecars.ts";
 import {appearance,type Building} from "../model.ts";
 
 export type FacadeFamily="prewar-brick"|"prewar-stone"|"postwar-masonry"|"curtain-wall"|"unclassified";
+export type FacadeStyle="brownstone"|"walkup"|"prewar-apartment"|"postwar-apartment"|"mixed-use"|"industrial"|"modern-office"|"glass-tower"|"civic"|"unclassified";
 type Triplet=readonly [number,number,number];
 const PROFILES=new Set(["residential","walkup","elevator","mixed","commercial","industrial","civic","utility"]);
 const integer=(x:number)=>Number.isSafeInteger(x);
@@ -35,9 +36,9 @@ export function qualifiedEdgeRecipe(b:Building,len:number,edgeIndex:number,r?:De
   return r;
 }
 export type ArchitecturalPlan={
-  family:FacadeFamily;profile:DetailRecipe["profile"]|null;
+  family:FacadeFamily;style:FacadeStyle;profile:DetailRecipe["profile"]|null;
   depth:number;inner:number;module:number;frame:number;trimProjection:number;
-  wallTint:Triplet;trimTint:Triplet;glassTint:Triplet;
+  wallTint:Triplet;trimTint:Triplet;glassTint:Triplet;frameTint:Triplet;
   ornament:"lintel"|"pilaster"|"spandrel"|"course";
   accessory:"escape"|"balcony"|"vent"|"none";
 };
@@ -52,17 +53,27 @@ export function architecturePlan(b:Building,edgeIndex:number,recipe?:DetailRecip
   // the finish. A separate per-edge stream controls trim and accessories.
   const light=clamp(.68+facadeRandom(id,0,1)*.32,.68,1),warm=facadeRandom(id,0,2);
   const profile=recipe?.profile??null;
-  const brownstone=old&&profile==="residential"&&warm>.36;
+  const brownstone=old&&profile==="residential"&&height<210&&warm>.36;
+  // The same building-wide style survives a corner turn or mobile/desktop
+  // transition. Unknown administrative records do not receive a claimed use.
+  const style:FacadeStyle=profile==="civic"?"civic":profile==="industrial"||profile==="utility"?"industrial":
+    glass?(height>450?"glass-tower":"modern-office"):profile==="mixed"||profile==="commercial"?"mixed-use":
+    brownstone?"brownstone":old&&profile==="walkup"?"walkup":old?"prewar-apartment":
+    family==="postwar-masonry"?"postwar-apartment":"unclassified";
   const wallTint:Triplet=glass?[.76+.15*warm,.82+.11*warm,.86+.10*warm]:
     brownstone?[light,light*.73,light*.56]:profile==="industrial"?[light*.9,light*.95,light]:
     [light*(.92+.13*warm),light*(.93+.08*warm),light*(.81+.18*warm)];
   const trimTint:Triplet=brownstone?[.59,.42,.33]:profile==="civic"?[.97,.95,.89]:[.68+.23*roll(3),.65+.22*roll(3),.61+.23*roll(3)];
-  const glassTint:Triplet=[.55+.17*roll(4),.65+.18*roll(4),.71+.18*roll(4)];
+  const glassTint:Triplet=[.61+.19*roll(4),.71+.19*roll(4),.81+.17*roll(4)];
+  const frameTone=facadeRandom(id,0,12);
+  const frameTint:Triplet=style==="brownstone"||style==="walkup"?[1,.86,.68]:
+    style==="postwar-apartment"&&frameTone>.46?[1.75,1.71,1.63]:
+    glass?[.76+.46*frameTone,.82+.46*frameTone,.92+.46*frameTone]:[1,.94,.86];
   const accessory:ArchitecturalPlan["accessory"]=!glass&&height>=95&&old&&roll(8)>.73?"escape":
     !glass&&height>=85&&family==="postwar-masonry"&&profile!==null&&["residential","walkup","elevator","mixed"].includes(profile)&&roll(8)>.55?"balcony":
     profile!==null&&["industrial","utility","commercial"].includes(profile)&&roll(8)>.35?"vent":"none";
-  return {family,profile,depth:glass?.145+.035*roll(5):old?.24+.075*roll(5):.19+.055*roll(5),
-    inner:.034,module:glass?1.85:old?2.12+.28*roll(6):2.45+.34*roll(6),
+  return {family,style,profile,depth:glass?.145+.035*facadeRandom(id,0,5):old?.24+.075*facadeRandom(id,0,5):.19+.055*facadeRandom(id,0,5),
+    inner:.034,module:glass?1.85:old?2.12+.28*facadeRandom(id,0,6):2.45+.34*facadeRandom(id,0,6),
     frame:glass?.046+.018*roll(7):.054+.021*roll(7),trimProjection:old?.09+.05*roll(9):.052+.03*roll(9),
-    wallTint,trimTint,glassTint,ornament:glass?"spandrel":profile==="civic"?"pilaster":old?(family==="prewar-stone"?"pilaster":"lintel"):"course",accessory};
+    wallTint,trimTint,glassTint,frameTint,ornament:glass?"spandrel":profile==="civic"?"pilaster":old?(family==="prewar-stone"?"pilaster":"lintel"):"course",accessory};
 }

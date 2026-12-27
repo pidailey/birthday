@@ -9,8 +9,8 @@ type TileEntry={projected:Tile;mesh:THREE.Group};
 type Parked={pose:ParkingPose;box:VehicleBox;matrix:THREE.Matrix4};
 type Mounted=Parked&{lod:LOD};
 const materialProps:Record<Slot,{roughness:number;metalness:number}>={
- paint:{roughness:.23,metalness:.33},rubber:{roughness:.92,metalness:0},metal:{roughness:.42,metalness:.56},
- glass:{roughness:.14,metalness:.26},trim:{roughness:.77,metalness:.04},lamp:{roughness:.29,metalness:.12}
+ paint:{roughness:.27,metalness:.27},rubber:{roughness:.92,metalness:0},metal:{roughness:.42,metalness:.56},
+ glass:{roughness:.10,metalness:.23},trim:{roughness:.77,metalness:.04},lamp:{roughness:.29,metalness:.12}
 };
 export function poseOnRoad(pose:ParkingPose,road:(x:number,z:number)=>number|null,origin:Point):Parked|null{
  const plane=wheelPlane(pose,road);if(!plane)return null;
@@ -60,8 +60,9 @@ export function renderedRoadHeight(g:THREE.BufferGeometry){
   }return best;
  };
 }
-export function chooseVehicles(entry:TileEntry,limit=1,admit?:(b:VehicleBox)=>boolean){
- const road=entry.mesh.getObjectByName("Recorded streets"),out:Parked[]=[];
+export function chooseVehicles(entry:TileEntry,limit=1,admit?:(b:VehicleBox)=>boolean,existing:readonly Parked[]=[]){
+ const road=entry.mesh.getObjectByName("Recorded streets"),out:Parked[]=[...existing];
+ if(out.length>=limit)return out;
  if(!(road instanceof THREE.Mesh))return out;
  const o=tileOrigin(entry.projected.id);
  let height:ReturnType<typeof renderedRoadHeight>|undefined;
@@ -72,9 +73,9 @@ export function chooseVehicles(entry:TileEntry,limit=1,admit?:(b:VehicleBox)=>bo
   if(out.some(p=>Math.hypot(x+o.x-p.box.x,z+o.z-p.box.z)<Math.hypot(halfLength,halfWidth)+Math.hypot(p.box.halfLength,p.box.halfWidth)+.65))return false;
   height??=renderedRoadHeight(road.geometry);
   const f=poseOnRoad(pose,height,o);
-  if(f&&parkingFits(entry.projected,f.pose.box)&&(!admit||admit(f.box)))out.push(f);
-  return out.length>=limit;
- });
+  if(f&&parkingFits(entry.projected,f.pose.box)&&(!admit||admit(f.box))){out.push(f);return out.length>=limit?true:"placed"}
+  return false;
+ },limit>1?out.map(p=>({x:p.box.x-o.x,z:p.box.z-o.z})):undefined);
  return out;
 }
 export function chooseVehicle(entry:TileEntry):Parked|null{return chooseVehicles(entry)[0]??null}
@@ -85,6 +86,7 @@ export class VehicleFleet{
  private readonly materials:Record<Slot,THREE.MeshStandardMaterial>;
  private readonly models=new Map<string,Parts>();
  private readonly candidates=new Map<string,Parked[]>();
+ private readonly enriched=new Set<string>();
  private mounted:Mounted[]=[];
  private rejectedIdentity:string|null=null;
  private group=new THREE.Group();
@@ -92,7 +94,7 @@ export class VehicleFleet{
  private readonly mobile:boolean;
  constructor(parent:THREE.Object3D,mobile:boolean){
   this.parent=parent;this.mobile=mobile;
-  this.materials=Object.fromEntries(slots.map(slot=>[slot,new THREE.MeshStandardMaterial({vertexColors:true,...materialProps[slot]})])) as typeof this.materials;
+  this.materials=Object.fromEntries(slots.map(slot=>[slot,slot==="paint"?new THREE.MeshPhysicalMaterial({vertexColors:true,...materialProps.paint,clearcoat:.88,clearcoatRoughness:.17}):new THREE.MeshStandardMaterial({vertexColors:true,...materialProps[slot]})])) as typeof this.materials;
   this.group.name="Illustrative parked vehicle fleet";parent.add(this.group);
  }
  private model(kind:Kind,lod:LOD){const key=kind+":"+lod,m=this.models.get(key);if(m)return m;const n=vehicleGeometry(kind,lod);this.models.set(key,n);return n}
@@ -105,15 +107,22 @@ export class VehicleFleet{
   }
  }
  sync(entries:ReadonlyMap<string,TileEntry>,player:Point,enabled:boolean,detail:boolean,admit?:(box:VehicleBox)=>boolean){
-  for(const id of this.candidates.keys())if(!entries.has(id))this.candidates.delete(id);
-  if(enabled){for(const [id,e] of entries)if(!this.candidates.has(id)){
-   const o=tileOrigin(id),local=player.x>=o.x&&player.x<o.x+512&&player.z>=o.z&&player.z<o.z+512;
-   try{this.candidates.set(id,chooseVehicles(e,admit&&local?(this.mobile?4:7):1,admit))}catch{this.candidates.set(id,[])}break
-  }}
+  for(const id of this.candidates.keys())if(!entries.has(id)){this.candidates.delete(id);this.enriched.delete(id)}
+  if(enabled){
+   // Prepare one tile per call. A tile first loaded on the horizon can
+   // become a rich nearby parking block later without losing its old cars.
+   const work=[...entries].map(([id,e])=>{const o=tileOrigin(id),dx=Math.max(0,o.x-player.x,player.x-o.x-512),dz=Math.max(0,o.z-player.z,player.z-o.z-512);return {id,e,d:Math.hypot(dx,dz)}}).sort((a,b)=>a.d-b.d||a.id.localeCompare(b.id));
+   const item=work.find(v=>!this.candidates.has(v.id)||admit&&v.d<=48&&!this.enriched.has(v.id));
+   if(item){
+    const {id,e,d}=item,rich=!!admit&&d<=48,old=this.candidates.get(id)??[];
+    try{this.candidates.set(id,chooseVehicles(e,rich?(this.mobile?4:7):1,admit,old))}catch{this.candidates.set(id,old)}
+    if(rich)this.enriched.add(id);
+   }
+  }
   // Once admitted, occupied position never changes due to quality/focus.
   // Before admission, decline if the player capsule is already in the OBB.
   const existing=new Set(this.mounted.map(v=>v.pose.id));
-  const list=[...this.candidates.values()].flat().filter(p=>(existing.has(p.pose.id)||!capsuleHitsBox(p.box,player)));
+  const list=[...this.candidates.values()].flat().filter(p=>(existing.has(p.pose.id)||!capsuleHitsBox(p.box,player)&&(!admit||admit(p.box))));
   list.sort((a,b)=>Math.hypot(a.box.x-player.x,a.box.z-player.z)-Math.hypot(b.box.x-player.x,b.box.z-player.z)||(a.pose.id<b.pose.id?-1:1));
   const previousNear=new Set(this.mounted.filter(v=>v.lod==="near").map(v=>v.pose.id));
   const next=list.slice(0,this.mobile?9:16).map((v,i):Mounted=>({...v,lod:detail&&i<(this.mobile?2:4)&&Math.hypot(v.box.x-player.x,v.box.z-player.z)<(previousNear.has(v.pose.id)?100:80)?"near":"mid"}));
@@ -139,8 +148,8 @@ export class VehicleFleet{
   this.parent.add(group);this.release(this.group);this.group=group;this.mounted=next;this.rejectedIdentity=null;
  }
  walkable(p:Point,r=.32){return !this.mounted.some(v=>capsuleHitsBox(v.box,p,r))}
- sweep(from:Point,to:Point){return !this.mounted.some(v=>sweepCapsule(v.box,from,to))}
+ sweep(from:Point,to:Point,r?:number){return !this.mounted.some(v=>sweepCapsule(v.box,from,to,r))}
  stats(){let triangles=0;this.group.traverse(o=>{if(o instanceof THREE.Mesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3});
   return {vehicles:this.mounted.length,vehicleDraws:this.group.children.length,vehicleTriangles:triangles,vehicleNear:this.mounted.filter(v=>v.lod==="near").length}}
- dispose(){this.release(this.group);this.mounted=[];this.candidates.clear();for(const m of this.models.values())for(const g of Object.values(m))g.dispose();this.models.clear();for(const m of Object.values(this.materials))m.dispose()}
+ dispose(){this.release(this.group);this.mounted=[];this.candidates.clear();this.enriched.clear();for(const m of this.models.values())for(const g of Object.values(m))g.dispose();this.models.clear();for(const m of Object.values(this.materials))m.dispose()}
 }

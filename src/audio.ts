@@ -731,7 +731,7 @@ export const AU = function() {
       nz({f:f.body,q:k==="rug"?.9:1.15,g:.23*level,d:f.duration,p});
       nz({f:f.detail,q:k==="steel"?3:1.3,g:(k==="grass"?.085:.05)*level,d:f.duration*.60,p});
       if(f.ring>0)tn({f:f.ring,f2:k==="steel"?f.ring*.91:f.ring*.65,g:(k==="steel"?.085:.20)*level,d:f.duration*.90,p});
-      if(k==="gravel"||k==="grass")nz({f:f.detail*1.35,q:.7,g:.06*level,d:f.duration*.72,t:.033,p});
+      if(k==="gravel"||k==="grass"||k==="wet-asphalt"||k==="wet-tile")nz({f:f.detail*1.35,q:.7,g:((k==="wet-asphalt"||k==="wet-tile")?.027:.06)*level,d:f.duration*.72,t:.033,p});
     },
     rustle: function(p, n, v) {
       for (var i = 0; i < (n || 5); i++) nz({

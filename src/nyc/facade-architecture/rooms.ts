@@ -11,6 +11,9 @@ function paint(c:CanvasRenderingContext2D,index:number){
   const rect=(x:number,y:number,w:number,h:number,color:string)=>{
     c.fillStyle=color;c.fillRect(x,y,w,h);
   };
+  const polygon=(points:number[][],color:string)=>{
+    c.fillStyle=color;c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill();
+  };
   const ellipse=(x:number,y:number,rx:number,ry:number,color:string)=>{
     c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill();
   };
@@ -43,10 +46,18 @@ function paint(c:CanvasRenderingContext2D,index:number){
   const wood=n%3===0?"#754335":"#664d38",dark="#352c28";
   if(!foreground){
     const base=c.createLinearGradient(0,0,0,H);
-    base.addColorStop(0,"#493c33");base.addColorStop(.2,home?"#b4a694":"#9f8567");
-    base.addColorStop(.74,n===3?"#a1b6af":"#776452");base.addColorStop(1,"#493e33");
+    base.addColorStop(0,"#67645e");base.addColorStop(.18,home?"#c8bba8":"#b8a78d");
+    base.addColorStop(.74,n===3?"#afc0b8":"#8f816e");base.addColorStop(1,"#5a5147");
     c.fillStyle=base;c.fillRect(0,0,W,H);
-    rect(0,14,W,3,dark);rect(0,95,W,4,dark);
+    // Original view-painted room depth: ceiling, side returns, floor and
+    // shaded joinery. The atlas is held behind the real aperture geometry.
+    polygon([[0,0],[256,0],[225,17],[31,17]],"#55514a");
+    polygon([[0,0],[31,17],[31,94],[0,128]],"#695c4b");
+    polygon([[256,0],[225,17],[225,94],[256,128]],"#776956");
+    polygon([[0,128],[31,94],[225,94],[256,128]],"#786c5e");
+    for(let i=0;i<8;i++)polygon([[31+i*27,95],[32+i*27,95],[i*39-8,128],[i*39-9,128]],"#584f444d");
+    rect(31,16,194,2,"#50463e");rect(31,94,194,3,"#50463e");
+    rect(31,18,194,1,"#d7c9b154");
     if(home||lobby){
       const x=n%2?62:161;
       rect(x-28,29,56,41,dark);rect(x-25,32,50,35,"#ddd1b4");
@@ -74,10 +85,13 @@ function paint(c:CanvasRenderingContext2D,index:number){
         rect(18,y-16,220,16,"#41352d");rect(16,y,224,3,wood);
         for(let k=0;k<36;k++){
           const h=6+(k*11+row)%9;
-          rect(21+k*6,y-h,5,h,items[(k+row*11)%items.length]);
-          rect(21+k*6,y-h+2,4,1,"#ebd5ab");
+          const x=21+k*6,color=items[(k+row*11)%items.length],w=3+(k+row)%3;
+          rect(x+1,y-h+1,w,h,"#282722");rect(x,y-h,w,h,color);
+          rect(x,y-h,w,1,"#eee0ba66");rect(x,y-h+2,w-1,1,"#ebd5ab");
         }
+        rect(16,y+3,224,1,"#26282490");
       }
+      for(const x of [17,77,137,198,238]){rect(x,22,2,77,"#4c4238");rect(x+2,22,1,77,"#c2aa8566")}
     }
     lamp(42,25);lamp(198,25);if(!home)lamp(128,21);
     return;

@@ -2,7 +2,7 @@ import {createDrawMetrics} from "./draw-metrics.ts";
 import { CustomToneMapping, HalfFloatType, LinearSRGBColorSpace, WebGPUCoordinateSystem } from "three";
 import type { Camera, Object3D, Mesh, MeshStandardMaterial, Scene, Texture } from "three";
 import { RenderPipeline, WebGPURenderer, type Node } from "three/webgpu";
-import { Fn, dot, mat3, pass, vec3, vec4, vec2, uv, float, smoothstep, screenSize, perspectiveDepthToViewZ, mix, mrt, normalView, output, renderOutput, rtt, agxToneMapping } from "three/tsl";
+import { Fn, dot, mat3, pass, vec3, vec4, vec2, uv, float, smoothstep, screenSize, perspectiveDepthToViewZ, mix, mrt, normalView, output, renderOutput, rtt, agxToneMapping, uniform, renderGroup } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
 import { ssao } from "three/addons/tsl/display/SSAONode.js";
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
@@ -12,13 +12,17 @@ import { displayToneProfile } from "../graphics-settings";
 import { setTextureAnisotropy } from "./texture-filtering.ts";
 import { hdrEligibility, isExtendedHdrCanvas } from "../hdr-capabilities.ts";
 import { createGpuTiming } from "./gpu-timing";
+import {applyUrbanGrade} from "./urban-color-node.ts";
 
-type Display = { mode?: number; p3?: boolean; forceWebGL?: boolean };
+type Display = { mode?: number; p3?: boolean; forceWebGL?: boolean; disableUrbanGrade?: boolean };
 
-function roomToneMapping(hdr: boolean, p3: boolean) {
+function roomToneMapping(hdr: boolean, p3: boolean, urbanGrade?:ReturnType<typeof uniform<"float">>) {
   const toneMapping = Fn(([color, exposure]: [Node<"vec3">, Node<"float">]) => {
-    const bounded=color.max(0).min(PHOTO.maxLinear);
+    const source=color.max(0).min(PHOTO.maxLinear);
     const gain=exposure.clamp(0,PHOTO.maxExposure);
+    // Grade only in scene-linear radiance and before either tone curve.
+    // Mobile/Apple and a requested compatibility recovery use the old graph.
+    const bounded=urbanGrade?applyUrbanGrade(source,gain,urbanGrade):source;
     const linear = bounded.mul(gain).min(PHOTO.maxLinear);
     const luminance = vec3(...PHOTO.luma);
     const filmicCurve = (v: Node<"vec3">) => v.mul(v.mul(2.51).add(.03))
@@ -128,7 +132,15 @@ async function createRoomRenderer(canvas: HTMLCanvasElement, display: Display) {
   }
   canvas.dataset.dynamicRange = hdr ? "hdr" : "sdr";
   renderer.outputColorSpace = LinearSRGBColorSpace;
-  renderer.library.addToneMapping(roomToneMapping(hdr, p3), CustomToneMapping);
+  const urbanGrade=!apple&&!isMobileScreen(navigator)&&!display.disableUrbanGrade?uniform(0).setGroup(renderGroup):undefined;
+  const setUrbanGrade=(amount:number)=>{
+    const actual=urbanGrade&&Number.isFinite(amount)?Math.max(0,Math.min(1,amount)):0;
+    if(urbanGrade)urbanGrade.value=actual;
+    const label=actual.toFixed(3);if(canvas.dataset.urbanGrade!==label)canvas.dataset.urbanGrade=label;
+    return actual;
+  };
+  setUrbanGrade(0);
+  renderer.library.addToneMapping(roomToneMapping(hdr, p3,urbanGrade), CustomToneMapping);
   renderer.toneMapping = CustomToneMapping;
   const profile=displayToneProfile(hdr);
   renderer.toneMappingExposure=profile.exposure;
@@ -143,7 +155,7 @@ async function createRoomRenderer(canvas: HTMLCanvasElement, display: Display) {
     resolve: () => renderer.resolveTimestampsAsync("render"),
   });
   const drawMetrics=createDrawMetrics(renderer.info);
-  const status = { renderer, hdr, native, apple, maxTextureDimension, gpuTiming,drawMetrics,
+  const status = { renderer, hdr, native, apple, maxTextureDimension, gpuTiming,drawMetrics,setUrbanGrade,urbanGrade:()=>urbanGrade?.value??0,
     backlog: createRenderBacklog(queue, apple ? 4 : isMobileScreen(navigator) ? 5 : 8),
     lost: false, reason: "device-lost" as import("./renderer-recovery").RecoveryReason };
   let retired = false;

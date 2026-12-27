@@ -5,14 +5,17 @@ import type { CityMaterials } from "./materials.ts";
 import { tileOrigin, TILE, distanceToSegment, type Tile } from "./model.ts";
 import { CITY_SITE,withinProperty, onApproach } from "./site.ts";
 import {emitStreetSurfaceDetails,surfacePolygonFits} from "./street-surface-detail.ts";
-import {indexStreetPolygons} from "./street-surface-index.ts";
+import {indexStreetPolygons,surfaceIndexes} from "./street-surface-index.ts";
+import {curbObservation} from "./curb-observations.ts";
+import {supportedCurb,supportedStamp} from "./street-surface-support.ts";
+import type {VehicleBox} from "./streetscape-vehicles/collision.ts";
 import {furnitureRecipe,type FurnitureKind,type FurnitureLOD} from "./street-furniture/recipes.ts";
 import {createFurniturePlacement,placementBounds,recipePlacement,worldPoint,type Pose,type FurniturePlacement} from "./street-furniture/placement.ts";
 import {emitFurniture,type LampGlow} from "./street-furniture/adapter.ts";
 
 type P=[number,number,number];
 type XZ={x:number;z:number};
-type Segment={name:string;kind:number;half:number;ax:number;az:number;bx:number;bz:number;dx:number;dz:number;length:number;seed:number};
+type Segment={centerIndex:number;pointIndex:number;name:string;kind:number;half:number;ax:number;az:number;bx:number;bz:number;dx:number;dz:number;length:number;seed:number};
 type Intended=Exclude<FurnitureKind,"sign">|"street-name"|"grate";
 type Anchor=XZ&{segment:Segment;side:number;seed:number;intended:Intended};
 type Candidate=Anchor&{distance:number};
@@ -104,14 +107,14 @@ function grate(b:Detail,c:Candidate,y:(x:number,z:number)=>number){
 }
 function segments(tile:Tile):Segment[]{
   const out:Segment[]=[];
-  for(const [name,kind,width,r] of tile.centers){
+  for(const [centerIndex,[name,kind,width,r]] of tile.centers.entries()){
     // Sidewalk strips use these actual centerline classes; bridges and
     // non-road paths intentionally never receive generic street furniture.
     if(![1,8,10].includes(kind)||width<45||width>420)continue;
     for(let i=2;i+1<r.length;i+=2){
       const ax=r[i-2]/10,az=r[i-1]/10,bx=r[i]/10,bz=r[i+1]/10,length=Math.hypot(bx-ax,bz-az);
       if(length<.65||!Number.isFinite(length))continue;
-      out.push({name,kind,half:width/20,ax,az,bx,bz,dx:(bx-ax)/length,dz:(bz-az)/length,length,seed:hash(tile.id+":"+name+":"+r[i-2]+":"+r[i-1])})
+      out.push({centerIndex,pointIndex:i,name,kind,half:width/20,ax,az,bx,bz,dx:(bx-ax)/length,dz:(bz-az)/length,length,seed:hash(tile.id+":"+name+":"+r[i-2]+":"+r[i-1])})
     }
   }return out;
 }
@@ -119,7 +122,7 @@ function segments(tile:Tile):Segment[]{
 // CPU-only spatial indices across successive near-detail focus rebuilds;
 // WeakMap ownership follows the retained tile and cannot retain evicted packs.
 const streetIndices=new WeakMap<Tile,ReturnType<typeof makeStreetIndex>>();
-function makeStreetIndex(tile:Tile){return {walk:indexed(tile.walk),road:indexed(tile.roads),parks:indexed(tile.parks),path:indexed(tile.path),buildings:indexed(tile.b.map(x=>x[5])),street:segments(tile),anchors:new Map<boolean,Anchor[]>()}}
+function makeStreetIndex(tile:Tile){return {...surfaceIndexes(tile),buildings:indexed(tile.b.map(x=>x[5])),street:segments(tile),anchors:new Map<boolean,Anchor[]>(),validation:{token:undefined as object|undefined,cache:new Map<string,boolean>()}}}
 function junction(c:Pick<Anchor,"segment"|"x"|"z">,street:readonly Segment[]){
  const s=c.segment;if(s.kind!==1)return false;
  const endpoints=[{x:s.ax,z:s.az},{x:s.bx,z:s.bz}];
@@ -164,44 +167,107 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
   if(!tile.walk.length||!tile.centers.length)return group;
   let indices=streetIndices.get(tile);if(!indices){indices=makeStreetIndex(tile);streetIndices.set(tile,indices)}
   const b=new Detail(mobile?5200:10500),{walk,road,buildings,parks,path}=indices,o=tileOrigin(tile.id);
-  const ground=groundSampler(base,height);
+  const ground=groundSampler(base,height,true);
   const radius=mobile?72:100,nearEstate=CITY_SITE.x>=o.x-100&&CITY_SITE.x<=o.x+TILE+100&&CITY_SITE.z>=o.z-100&&CITY_SITE.z<=o.z+TILE+100;
   const inside=(x:number,z:number,margin=.2)=>x>=margin&&z>=margin&&x<=TILE-margin&&z<=TILE-margin&&(!nearEstate||(!withinProperty(o.x+x,o.z+z,.35)&&!onApproach(o.x+x,o.z+z)));
   const street=indices.street.filter(s=>nearbySegment(s,focus,radius+15)).sort((a,b)=>
     distanceToSegment(focus.x,focus.z,a.ax,a.az,a.bx,a.bz).distance-distanceToSegment(focus.x,focus.z,b.ax,b.az,b.bx,b.bz).distance||a.seed-b.seed);
   const eligible=(kind:"road"|"walk"|"soil",x:number,z:number)=>inside(x,z)&&
     !buildings(x,z)&&(kind==="walk"?walk(x,z):!walk(x,z)&&!path(x,z)&&(kind==="road"?road(x,z):!road(x,z)&&!parks(x,z)));
+  let footprintRejected=0,curbs=0,curbUnsupported=0,surveyedCurbs=0,surveyedFallbacks=0;
+  const validation=indices.validation;
+  if(validation.token!==space?.structureToken){validation.cache.clear();validation.token=space?.structureToken}
+  const cached=(kind:string,poly:readonly XZ[],check:()=>boolean)=>{
+    const key=kind+":"+poly.map(q=>q.x+","+q.z).join(";"),prior=validation.cache.get(key);
+    if(prior!==undefined)return prior;
+    const result=check();
+    if(validation.cache.size>=4096)validation.cache.delete(validation.cache.keys().next().value!);
+    validation.cache.set(key,result);return result;
+  };
+  const clearFootprint=(poly:readonly XZ[])=>{
+    // Tight oriented bounding rectangle, rather than a large world-axis box
+    // that would reject many diagonal West Village slab joints.
+    let longest=0,dx=0,dz=1;
+    for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],d=Math.hypot(b.x-a.x,b.z-a.z);if(d>longest){longest=d;dx=(b.x-a.x)/d;dz=(b.z-a.z)/d}}
+    const uu=poly.map(q=>q.x*dx+q.z*dz),vv=poly.map(q=>q.x*dz-q.z*dx),u1=Math.min(...uu),u2=Math.max(...uu),v1=Math.min(...vv),v2=Math.max(...vv);
+    const u=(u1+u2)/2,v=(v1+v2)/2;
+    // Optional overlays must be wholly supported, not just sampled at their
+    // vertices. Include cross-tile structures and the protected estate.
+    const box:VehicleBox={x:u*dx+v*dz,z:u*dz-v*dx,dx,dz,halfWidth:Math.max(.005,(v2-v1)/2),halfLength:Math.max(.005,(u2-u1)/2)};
+    return poly.every(q=>inside(q.x,q.z))&&(space?space.boxClear(box):!buildings.touchesPolygon(poly));
+  };
+  const footprint=(kind:"road"|"walk"|"soil",poly:readonly XZ[])=>{
+    const ok=cached(kind,poly,()=>
+      // Exact positive containment and all exclusions supersede dense
+      // point-sampling, except for the no-space fallback or bare land.
+      (kind==="walk"?walk.containsPolygon(poly):
+       (kind==="road"?road.containsPolygon(poly):!road.touchesPolygon(poly)&&!parks.touchesPolygon(poly))&&!walk.touchesPolygon(poly)&&!path.touchesPolygon(poly))&&
+      (space||surfacePolygonFits(poly,(x,z)=>eligible(kind,x,z)))&&clearFootprint(poly));
+    if(!ok)footprintRejected++;
+    return ok;
+  };
+  const fits=(kind:"road"|"walk"|"soil",poly:readonly XZ[])=>footprint(kind,poly);
+  function stamp(kind:"road"|"walk",poly:readonly XZ[],tone:number,offset:number){
+    const q=supportedStamp(poly,(x,z)=>ground(kind,x,z),offset,p=>fits(kind,p));
+    if(!q||!b.room(q.length-2))return false;
+    for(let i=1;i<q.length-1;i++){const a=q[0],d=q[i],e=q[i+1];if((d[0]-a[0])*(e[2]-a[2])-(d[2]-a[2])*(e[0]-a[0])>0)b.tri(a,e,d,tone);else b.tri(a,d,e,tone)}
+    return true;
+  }
   // Share the existing triangle/draw cap, prioritising the real near-player
   // pavement before ornamental objects. No new collision or surface layer.
-  group.userData.streetSurface=emitStreetSurfaceDetails({mobile,segments:street,focus,height,ground:base?ground:undefined,eligible,pen:b});
+  group.userData.streetSurface=emitStreetSurfaceDetails({mobile,segments:street,focus,height,ground:base?ground:undefined,eligible,footprint,pen:b});
   const curbSeen=new Set<string>();
   // Sidewalk adjacency—not centerline guessing alone—validates every curb.
   // Gaps at junctions and tile boundaries follow the mapped pavement.
   for(const s of street)for(const side of [-1,1]){
     const nx=-s.dz*side,nz=s.dx*side,edge=s.half;
-    const center=(at:number,off:number)=>({x:s.ax+s.dx*at+nx*off,z:s.az+s.dz*at+nz*off});
-    const kerb=(at:number)=>{const inner=center(at,edge-.21),outer=center(at,edge+.27);return inside(outer.x,outer.z)&&contained(road,inner.x,inner.z)&&contained(walk,outer.x,outer.z)};
+    let shift=(_at:number):number=>0;
+    const center=(at:number,off:number)=>({x:s.ax+s.dx*at+nx*(off+shift(at)),z:s.az+s.dz*at+nz*(off+shift(at))});
+    const kerb=(at:number)=>{const inner=center(at,edge-.21),outer=center(at,edge+.27);return eligible("road",inner.x,inner.z)&&eligible("walk",outer.x,outer.z)};
     const curbStep=3.4,n=Math.ceil(s.length/curbStep);
     for(let i=0;i<n&&b.room(8);i++){
+      shift=()=>0;
       const a=i*s.length/n+.025,d=(i+1)*s.length/n-.025,mid=(a+d)/2,x=center(mid,edge);
       const curbKey=Math.round(x.x*4)+","+Math.round(x.z*4);
-      if(d-a<.2||distance(x,focus)>radius+10||curbSeen.has(curbKey)||!kerb(a)||!kerb(mid)||!kerb(d))continue;curbSeen.add(curbKey);
-      const q=(at:number,off:number,up:number):P=>{const v=center(at,off);return p(v.x,height(v.x,v.z)+up,v.z)};
-      const c0=q(a,edge-.035,.151),c1=q(d,edge-.035,.151),c2=q(d,edge-.035,.281),c3=q(a,edge-.035,.281),d2=q(d,edge+.14,.281),d3=q(a,edge+.14,.281);
-      if(distance(x,focus)<42&&b.room(10)){
-        b.top(q(a,edge-.27,.156),q(d,edge-.27,.156),q(d,edge-.035,.156),q(a,edge-.035,.156),0x373634);
-        b.top(q(a,edge-.065,.157),q(d,edge-.065,.157),q(d,edge-.036,.157),q(a,edge-.036,.157),0x242320);
-        const joint=[q(a,edge+.14,.228),q(a+.016,edge+.14,.228),q(a+.016,edge+1.48,.228),q(a,edge+1.48,.228)] as const;
-        if(surfacePolygonFits(joint.map(t=>({x:t[0],z:t[2]})),(u,v)=>eligible("walk",u,v)))b.top(...joint,0x696661);
+      if(d-a<.2||distance(x,focus)>radius+10||curbSeen.has(curbKey))continue;
+      const profile=(at:number)=>{
+        const roadPoint=center(at,edge-.21),walkPoint=center(at,edge+.27);
+        return {road:ground("road",roadPoint.x,roadPoint.z),walk:ground("walk",walkPoint.x,walkPoint.z)};
+      };
+      const valid=()=>kerb(a)&&kerb(mid)&&kerb(d)&&
+        cached("curb",[center(a,edge-.035),center(d,edge-.035),center(d,edge+.14),center(a,edge+.14)],()=>clearFootprint([center(a,edge-.035),center(d,edge-.035),center(d,edge+.14),center(a,edge+.14)]))&&
+        supportedCurb(profile(a),profile(d),profile(mid));
+      const observation=curbObservation(tile,s.centerIndex,s.pointIndex,side,i);
+      let confirmed=false;
+      if(observation){
+        shift=at=>observation.a+(observation.b-observation.a)*Math.max(0,Math.min(1,(at-a)/(d-a)));
+        confirmed=valid();
+        if(confirmed)surveyedCurbs++;
+        else{surveyedFallbacks++;shift=()=>0}
       }
-      // A subtle 25mm top bevel breaks the perfectly square concrete
-      // edge without changing the existing road or pedestrian surface.
+      // Keep the visible curb only where both support meshes agree. Survey
+      // alignment may not fit the existing inferred pavement: don't move it,
+      // engrave a fake edge or remove the supported original in that case.
+      if(!confirmed&&!valid()){curbUnsupported++;continue}
+      curbSeen.add(curbKey);
+      const A=profile(a),D=profile(d);
+      const q=(at:number,off:number,y:number):P=>{const v=center(at,off);return p(v.x,y,v.z)};
+      const topA=A.walk+.019,topD=D.walk+.019;
+      const c0=q(a,edge-.035,A.road),c1=q(d,edge-.035,D.road),
+        c2=q(d,edge-.035,topD),c3=q(a,edge-.035,topA),d2=q(d,edge+.14,topD),d3=q(a,edge+.14,topA);
+      // Flush narrow gutter shadow and individual slab seam; support each
+      // overlay on the actual rendered surface and skip uncertain joins.
+      if(distance(x,focus)<42&&b.room(10)){
+        stamp("road",[center(a,edge-.25),center(d,edge-.25),center(d,edge-.045),center(a,edge-.045)],0x3d3b38,.004);
+        stamp("walk",[center(a,edge+.15),center(a+.014,edge+.15),center(a+.014,edge+1.48),center(a,edge+1.48)],0x696661,.007);
+      }
       if(distance(x,focus)<42&&b.room(6)){
-        const f0=q(a,edge-.035,.256),f1=q(d,edge-.035,.256),f2=q(d,edge-.010,.281),f3=q(a,edge-.010,.281);
-        b.quad(c0,c1,f1,f0,choose(s.seed+i,[0x8c8c83,0x999a91,0x878a83]));
-        b.top(f0,f1,f2,f3,0xa8a69c);b.top(f3,f2,d2,d3,choose(s.seed+i,[0xb4b1a6,0xa9aaa0,0xbcb9ad]));
+        const f0=q(a,edge-.035,topA-.018),f1=q(d,edge-.035,topD-.018),f2=q(d,edge-.010,topD),f3=q(a,edge-.010,topA);
+        b.quad(c0,c1,f1,f0,choose(s.seed+i,[0x93918a,0x999a91,0x858680]));
+        b.top(f0,f1,f2,f3,0xb1aea3);b.top(f3,f2,d2,d3,choose(s.seed+i,[0xb4b1a6,0xa9aaa0,0xbcb9ad]));
       }else{b.quad(c0,c1,c2,c3,choose(s.seed+i,[0x8c8c83,0x999a91,0x878a83]));
         b.top(c3,c2,d2,d3,choose(s.seed+i,[0xb4b1a6,0xa9aaa0,0xbcb9ad]));}
+      curbs++;
     }
   }
   const candidates:Candidate[]=canonicalAnchors(tile,indices,mobile,inside).map(c=>({...c,distance:distance(c,focus)})).filter(c=>c.distance<=radius);
@@ -216,7 +282,11 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
     // Shift only toward the road by a few centimetres if needed to keep the
     // actual pedestrian lane behind the prop clear. The strict transformed
     // footprint check rejects any intrusion into the roadway or estate.
-    for(const forward of [0,.17,.31]){const p=furniturePose(c,forward);if(validPlacement(p,f)&&space?.free(p.x,p.z,propRadius(f))!==false)return p}
+    for(const forward of [0,.17,.31]){
+      const p=furniturePose(c,forward),envelope=f.envelope,center=worldPoint(p,(envelope.x1+envelope.x2)/2,(envelope.z1+envelope.z2)/2);
+      const box:VehicleBox={...center,dx:p.dx,dz:p.dz,halfLength:(envelope.x2-envelope.x1)/2,halfWidth:(envelope.z2-envelope.z1)/2};
+      if(validPlacement(p,f)&&space?.boxClear(box)!==false&&space?.free(p.x,p.z,propRadius(f))!==false)return p
+    }
     return null;
   }
   for(const c of candidates){
@@ -248,8 +318,13 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
       const s=c.segment,nx=-s.dz*c.side,nz=s.dx*c.side,x=c.x-nx*1.08,z=c.z-nz*1.08;
       if(!b.room(72+reserve))continue;
       const f=furniturePose(c,1.08),corners=[worldPoint(f,-.32,-.155),worldPoint(f,.32,-.155),worldPoint(f,.32,.155),worldPoint(f,-.32,.155)];
-      if(!surfacePolygonFits(corners,(u,v)=>eligible("road",u,v)))continue;
+      if(!fits("road",corners))continue;
       const h=ground("road",x,z);if(!Number.isFinite(h))continue;
+      const surface=supportedStamp(corners,(u,v)=>ground("road",u,v),.008,p=>fits("road",p));
+      if(!surface)continue;
+      // Reuse the plate recipe only on sufficiently planar support. Its
+      // bottom never crosses the asphalt; decline on uncertain slopes.
+      if(surface.some(p=>Math.abs(p[1]-.008-h)>.011))continue;
       grate(b,c,()=>h-.15);placed.push({x,z});success=true;
     }
     if(success)props++;
@@ -262,14 +337,15 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
     if(crossings>=(mobile?3:6)||!b.room(80))break;if(s.kind!==1||s.half<3||s.half>12||s.length<8)continue;
     const intersection=street.find(t=>t!==s&&t.kind===1&&t.name!==s.name&&Math.abs(t.dx*s.dx+t.dz*s.dz)<.86&&(Math.hypot(t.ax-s.ax,t.az-s.az)<4||Math.hypot(t.bx-s.ax,t.bz-s.az)<4));
     if(!intersection)continue;const x=s.ax+s.dx*3.9,z=s.az+s.dz*3.9;if(distance({x,z},focus)>radius||!inside(x,z,2)||placed.some(v=>distance(v,{x,z})<3))continue;
-    const nx=-s.dz,nz=s.dx,paint=(u:number,v:number):P=>{const px=x+s.dx*u+nx*v,pz=z+s.dz*u+nz*v;return p(px,ground("road",px,pz)+.009,pz)};
+    const nx=-s.dz,nz=s.dx,paint=(u:number,v:number):XZ=>({x:x+s.dx*u+nx*v,z:z+s.dz*u+nz*v});
     let painted=0;
     for(let v=-s.half+.65;v<s.half-.8;v+=1.12){
       const a=paint(-1.25,v),d=paint(1.25,v),e=paint(1.25,v+.47),f=paint(-1.25,v+.47);
-      if([a,d,e,f].every(t=>Number.isFinite(t[1]))&&surfacePolygonFits([a,d,e,f].map(q=>({x:q[0],z:q[2]})),(u,v)=>eligible("road",u,v))){b.top(a,d,e,f,0xd7d5c8);painted++}
+      if(stamp("road",[a,d,e,f],choose((s.seed+Math.round(v*10))>>>0,[0xc9c6bd,0xd6d4c9,0xe0ddd1]),.009))painted++
     }if(painted){placed.push({x,z});crossings++}
   }
-  group.userData.treeBases=dressTreeBases({tile,mobile,focus,pen:b,space,ground,eligible});
+  group.userData.treeBases=dressTreeBases({tile,mobile,focus,pen:b,space,ground,eligible,footprint});
+  group.userData.surfaceClearance={footprintRejected,curbs,curbUnsupported,surveyedCurbs,surveyedFallbacks};
   group.userData.crossings=crossings;
   const mesh=b.finish(m);if(mesh)group.add(mesh);
   if(glow.length){

@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import {cumulusDensity,cumulusField,cumulusThreshold,installCityCumulus} from "../src/nyc/cumulus-sky.ts";
+import {cumulusDensity,cumulusField,cumulusThreshold,sharedSkyObscuration,installCityCumulus} from "../src/nyc/cumulus-sky.ts";
 import {climateTarget,illumination} from "../src/nyc/solar.ts";
 import {clearSkyProbeYaw,clearSkySunDirection} from "../src/nyc/sky.ts";
 import {createDaylight} from "../src/rooms/mansion/daylight.ts";
@@ -24,7 +24,10 @@ test("Manhattan clear daylight has lower diffuse fill than overcast, and every p
   assert.ok(states[1].sunPower>states[2].sunPower*3);
   assert.ok(states[1].skyFill<states[2].skyFill*.65);
   assert.ok(states[1].groundBounce<states[2].groundBounce);
-  for(const s of states){assert.ok(s.skyFill>=.72&&s.skyFill<=2.7);assert.ok(s.groundBounce>=.44&&s.groundBounce<=.67)}
+  // The deliberate night recalibration retains illuminated fixtures without
+  // flooding unlit outdoor surfaces with a bright daytime ambient floor.
+  assert.ok(states[4].skyFill<states[1].skyFill*.35);
+  for(const s of states){assert.ok(s.skyFill>=.28&&s.skyFill<=2.7);assert.ok(s.groundBounce>=.44&&s.groundBounce<=.67)}
 });
 test("clear reflection probe rotates azimuth without tilting the horizon",()=>{
   const up=new THREE.Vector3(0,1,0),source=clearSkySunDirection();
@@ -42,4 +45,21 @@ test("city-only background retains the shared procedural lifecycle across day, s
     assert.ok(node);update(sample,1,.1,0,false);update(sample,2,.51,0,true);update(sample,3,.97,1,false);update(sample,4,.1,0,false);
     assert.equal(scene.backgroundNode,node);assert.equal(scene.children.length,0);update.dispose();assert.equal(scene.backgroundNode,null);
   }
+});
+
+test("partial cloud puffs do not feed shared sky storm tint, but dense cloud or rain does",()=>{
+  for(const dryCover of [0,.1,.43,.51,.56])assert.equal(sharedSkyObscuration(dryCover,0),0);
+  const overcast=sharedSkyObscuration(.89,0),heavy=sharedSkyObscuration(.97,1);
+  assert.ok(overcast>.75&&overcast<1);
+  assert.equal(heavy,1);
+  assert.equal(sharedSkyObscuration(.43,.4),.4);
+  // No sudden switch between clear/overcast, and neither precipitation
+  // nor dense cloud can paradoxically make the broad sky less obscured.
+  for(let i=0;i<100;i++){
+    const x=i/100,y=(i+1)/100;
+    for(const rain of [0,.2,.6,1])assert.ok(sharedSkyObscuration(x,rain)<=sharedSkyObscuration(y,rain));
+    for(const cover of [.1,.51,.89,.97])assert.ok(sharedSkyObscuration(cover,x)<=sharedSkyObscuration(cover,y));
+  }
+  assert.equal(sharedSkyObscuration(NaN,NaN),0);
+  assert.equal(sharedSkyObscuration(3,0),1);
 });

@@ -6,7 +6,7 @@ import { REFLECTION_ROOMS, DETAILED_REFLECTION_ROOMS, detailParent, chooseDetail
 import { staticCubemapCameras } from "../scripts/bake-cube-camera.ts";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { loadGraphics, presetForDevice, wantsRoomPostFX, wantsSunShadows, wantsFineTreeDetail, displayToneProfile } from "../src/graphics-settings.ts";
+import { loadGraphics, presetForDevice, wantsRoomPostFX, wantsSunShadows, wantsExteriorSunShadows, wantsFineTreeDetail, displayToneProfile } from "../src/graphics-settings.ts";
 import { GALLERY_FORMAT, TRACK_SAMPLES, readGalleryBake, galleryBake } from "../src/rooms/auditorium/gallery-light.ts";
 import { createResolution, pixelRatio } from "../src/rooms/resolution.ts";
 
@@ -291,4 +291,18 @@ test("a pending room reflection does not replace a valid previous capture",()=>{
  assert.equal(shouldSwitchReflection(1,1),true);
  assert.equal(shouldSwitchReflection(256,128),true);
  assert.equal(shouldSwitchReflection(128,256),true);
+});
+
+
+test("street sun shadows remain gated by quality, backend and protected devices",()=>{
+  assert.equal(wantsExteriorSunShadows("high",false,false,false),true);
+  assert.equal(wantsExteriorSunShadows("med",false,false,true),true);
+  assert.equal(wantsExteriorSunShadows("med",false,false,false),false);
+  assert.equal(wantsExteriorSunShadows("med",false,false,false,true),true);
+  assert.equal(wantsExteriorSunShadows("med",true,false,false,true),false);
+  assert.equal(wantsExteriorSunShadows("low",false,false,false,true),false);
+  assert.equal(wantsExteriorSunShadows("low",false,false,true),false);
+  assert.equal(wantsExteriorSunShadows("ultra",true,false,true),false);
+  assert.equal(wantsExteriorSunShadows("ultra",false,true,true),false);
+  assert.equal(wantsSunShadows("high",false,false),false);
 });

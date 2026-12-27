@@ -49,3 +49,30 @@ export function pavementWearPixels(){
   for(let i=0;i<n*n;i++)pixels[i*4+3]=Math.round(80+rand()*175);
   return pixels;
 }
+
+
+// Reuse the spare alpha channel of the existing wet-height texture. These
+// broad, coherent basins use wrapped low-frequency noise, disturbed only
+// slightly at the edges. RGB remains the original dry-varying field.
+export const WET_FIELD_SIZE=128;
+export function wetBasinPixels(size=WET_FIELD_SIZE){
+  if(size<16||size>512||!Number.isInteger(size))throw new RangeError("invalid wet basin size");
+  const out=new Uint8Array(size*size);
+  const wrap=(i:number,n:number)=>(i%n+n)%n;
+  const hash=(x:number,z:number,seed:number)=>{
+    let h=Math.imul(x+seed,374761393)^Math.imul(z+seed,668265263);
+    h=Math.imul(h^(h>>>13),1274126177);
+    return ((h^(h>>>16))>>>0)/4294967295;
+  };
+  const noise=(u:number,v:number,n:number,seed:number)=>{
+    const x=u*n,z=v*n,i=Math.floor(x),j=Math.floor(z),sx=x-i,sz=z-j,a=sx*sx*(3-2*sx),b=sz*sz*(3-2*sz);
+    const at=(x:number,z:number)=>hash(wrap(x,n),wrap(z,n),seed);
+    return (at(i,j)*(1-a)+at(i+1,j)*a)*(1-b)+(at(i,j+1)*(1-a)+at(i+1,j+1)*a)*b;
+  };
+  for(let z=0;z<size;z++)for(let x=0;x<size;x++){
+    const u=x/size,v=z/size,dx=.035*(noise(u,v,3,119)-.5),dz=.035*(noise(u,v,3,157)-.5);
+    const basin=.68*noise(u+dx,v+dz,5,71)+.25*noise(u,v,11,37)+.07*noise(u,v,23,89);
+    out[z*size+x]=Math.round(basin*255);
+  }
+  return out;
+}

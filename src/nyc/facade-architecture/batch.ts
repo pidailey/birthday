@@ -48,6 +48,29 @@ export function box(b:Batch,e:Edge,u:number,y:number,w:number,h:number,depth:num
   b.quad(d,c,cc,dd,u,back,w,depth-back,tint);
   b.quad(aa,bbb,bb,a,u,back,w,depth-back,tint);
 }
+// An aperture is a shell, not four overlapping closed boxes. Render only
+// the visible wall face, reveal and outside edge caps. This eliminates hidden
+// coplanar internal faces at adjacent masonry cells without flattening depth.
+export function apertureShell(b:Batch,e:Edge,u:number,y:number,w:number,h:number,jamb:number,sill:number,lintel:number,depth:number,back:number,tint:THREE.Color,caps:{left:boolean;right:boolean;bottom:boolean;top:boolean}){
+  const wx=u+jamb,wy=y+sill,ww=w-2*jamb,wh=h-sill-lintel;
+  if(ww<=.008||wh<=.008)return;
+  face(b,e,u,y,jamb,h,depth,tint);
+  face(b,e,u+w-jamb,y,jamb,h,depth,tint);
+  face(b,e,wx,y,ww,sill,depth,tint);
+  face(b,e,wx,wy+wh,ww,lintel,depth,tint);
+  const pt=(x:number,z:number,d:number):V=>[e.ax+e.tx*x+e.nx*d,z,e.az+e.tz*x+e.nz*d];
+  const side=(x:number,z:number,height:number,reverse=false)=>{
+    const a=pt(x,z,back),c=pt(x,z+height,depth),bb=pt(x,z,depth),d=pt(x,z+height,back);
+    if(reverse)b.quad(bb,a,d,c,back,z,depth-back,height,tint);else b.quad(a,bb,c,d,back,z,depth-back,height,tint);
+  };
+  const horizontal=(x:number,z:number,width:number,reverse=false)=>{
+    const a=pt(x,z,back),bb=pt(x+width,z,back),c=pt(x+width,z,depth),d=pt(x,z,depth);
+    if(reverse)b.quad(d,c,bb,a,x,back,width,depth-back,tint);else b.quad(a,bb,c,d,x,back,width,depth-back,tint);
+  };
+  side(wx,wy,wh);side(wx+ww,wy,wh,true);horizontal(wx,wy,ww);horizontal(wx,wy+wh,ww,true);
+  if(caps.left)side(u,y,h,true);if(caps.right)side(u+w,y,h);
+  if(caps.bottom)horizontal(u,y,w,true);if(caps.top)horizontal(u,y+h,w);
+}
 export function face(b:Batch,e:Edge,u:number,y:number,w:number,h:number,depth:number,tint=white){box(b,e,u,y,w,h,depth,depth,tint)}
 // Same mapped aperture and outward winding as face(), but normalized
 // profile-local UVs for the two existing glazing material batches only.

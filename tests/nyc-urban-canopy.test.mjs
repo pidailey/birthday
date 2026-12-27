@@ -4,7 +4,7 @@ import {readFileSync} from "node:fs";
 import {gunzipSync} from "node:zlib";
 import * as THREE from "three";
 import {animateCanopy,buildTreeDetail,createTreeDetailMaterials} from "../src/nyc/tree-detail.ts";
-import {crownGeometry,leafTint,treeForm,treeSeed} from "../src/nyc/tree-clusters.ts";
+import {crownGeometry,foldedSprigGeometry,flexSprig,leafTint,treeForm,treeSeed} from "../src/nyc/tree-clusters.ts";
 import {StreetSpace} from "../src/nyc/clearance.ts";
 import {buildTileGeometry} from "../src/nyc/mesh.ts";
 import {buildStreetDetail} from "../src/nyc/street-detail.ts";
@@ -52,11 +52,11 @@ test("accepted Charles Street stems own their soil and leaf litter, with no slid
   assert.ok(trees.userData.census.close>0&&trees.userData.census.skipped>0);
   assert.ok(walk.userData.treeBases.pits>0&&walk.userData.treeBases.leaves>0);
   const [wood,leaves]=trees.children;
-  const stems=wood.instanceMatrix.array.slice(),tips=leaves.geometry.attributes.position;
+  const stems=wood.instanceMatrix.array.slice(),tips=leaves.geometry.attributes.position,root=leaves.geometry.userData.sprig.root,rest=tips.array.slice();
   animateCanopy(trees,1.37,.78);
-  assert.equal(tips.getZ(0),0);assert.ok(Math.abs(tips.getZ(3))>.0001);
+  assert.equal(tips.getZ(root),0);assert.ok(tips.array.some((v,i)=>Math.abs(v-rest[i])>.0001));
   animateCanopy(trees,2.17,.78,true);
-  assert.equal(tips.getZ(3),0);assert.deepEqual(wood.instanceMatrix.array,stems);
+  assert.deepEqual(tips.array,rest);assert.deepEqual(wood.instanceMatrix.array,stems);
   const pos=walk.children[0].geometry.attributes.position;
   assert.ok(pos.array.every(Number.isFinite));
   const n=walk.userData.streetSurface.triangles*3;assert.ok(n>0);
@@ -66,4 +66,13 @@ test("accepted Charles Street stems own their soil and leaf litter, with no slid
    assert.ok(supported,`unsupported detail at ${x},${z}`);
   }
  }
+});
+
+
+test("shared three-dimensional leaf spray has an exact fixed twig root, bent normals and bounded reversible wind",()=>{
+ const g=foldedSprigGeometry(),p=g.attributes.position,n=g.attributes.normal,r=g.userData.sprig.root,base=p.array.slice();
+ assert.equal(g.index.count,36);assert.equal(p.count,12);assert.ok(p.array.some((v,i)=>i%3===2&&Math.abs(v)>.02));
+ assert.ok(n.array.every(Number.isFinite));assert.ok(Math.abs(p.getZ(r))<1e-6);
+ flexSprig(g,.06);assert.equal(p.getZ(r),0);assert.notDeepEqual(p.array,base);
+ flexSprig(g,0);assert.deepEqual(p.array,base);g.dispose();
 });

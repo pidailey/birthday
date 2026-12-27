@@ -4,10 +4,11 @@ import {readFileSync} from "node:fs";
 import {gunzipSync} from "node:zlib";
 import * as THREE from "three";
 import {TREE_TEXTURE_SIZE,treeLeafPixels,treeBarkPixels} from "../src/nyc/tree-appearance.ts";
-import {createTreeDetailMaterials,buildTreeDetail,realisticTreeBudget,treeDetailBudget} from "../src/nyc/tree-detail.ts";
+import {createTreeDetailMaterials,buildTreeDetail,buildCoarseTrees,realisticTreeBudget,treeDetailBudget} from "../src/nyc/tree-detail.ts";
 import {tileHeight,tileOrigin,tileID} from "../src/nyc/model.ts";
 import {cityStart,cityToEstate} from "../src/nyc/site.ts";
 import {GATE_APPROACH} from "../src/nyc/approach.ts";
+import {StreetSpace} from "../src/nyc/clearance.ts";
 
 test("original branching leaf coverage is deterministic, perforated and not a solid billboard",()=>{
  const data=treeLeafPixels(),n=TREE_TEXTURE_SIZE*TREE_TEXTURE_SIZE;
@@ -62,4 +63,45 @@ test("actual census anchors, base radii, seam clearance and bounded close detail
   assert.ok(group.children.length<=6&&triangles<=(mobile?30000:100000));
  }
  assert.equal(JSON.stringify(tile.trees),before);
+});
+
+
+test("over-cap census rows retain deterministic low-cost distant LOD and avoid unsafe stem/crown placements",()=>{
+ const m=new THREE.MeshStandardMaterial(),materials={trunk:m,foliage:m,...createTreeDetailMaterials()};
+ for(const mobile of [true,false]){
+  const g=new THREE.Group(),height=(x,z)=>tileHeight(tile,x,z);
+  buildCoarseTrees(g,tile,materials,mobile,height);
+  assert.equal(g.children.length,2);
+  // Charles Street is actually a 699-tree tile, not a synthetic proxy.
+  assert.equal(g.userData.treeCensus.total,699);
+  assert.ok(g.userData.treeCensus.drawn>treeDetailBudget(mobile).trees);
+  for(const mesh of g.children)assert.equal(mesh.count,g.userData.treeCensus.drawn);
+  const detail=buildTreeDetail(tile,materials,mobile,height,focus,true),c=detail.userData.census;
+  assert.ok(c.background>0);
+  assert.equal(c.close+c.near+c.far+c.background+c.skipped,tile.trees.length);
+  assert.ok(detail.children.length<=6);
+  const seen=new Set();
+  const stem=g.getObjectByName("Surveyed street tree trunks"),matrix=new THREE.Matrix4(),pos=new THREE.Vector3();
+  for(let i=0;i<stem.count;i++){
+   stem.getMatrixAt(i,matrix);pos.set(0,-.5,0).applyMatrix4(matrix);
+   const key=[Math.round(pos.x*10),Math.round(pos.z*10)].join(":");
+   assert.ok(!seen.has(key));seen.add(key);
+   assert.ok(tile.trees.some(([x,z])=>[x,z].join(":")===key));
+  }
+  for(const group of [g,detail])for(const mesh of group.children){mesh.dispose();mesh.geometry.dispose()}
+ }
+});
+
+
+test("neighboring conflicting census stems do not swap ownership as the camera moves",()=>{
+ const fixture={id:"0,0",trees:[[100,100,14],[103,100,14],[200,200,14]],b:[]};
+ const mat=new THREE.MeshStandardMaterial(),m={trunk:mat,foliage:mat,...createTreeDetailMaterials()},space=new StreetSpace();space.add(fixture);
+ const anchors=focus=>{
+   const g=buildTreeDetail(fixture,m,true,()=>0,focus,true,space.local(fixture.id)),wood=g.getObjectByName("Nearby textured woody limbs"),b=realisticTreeBudget(true),size=3+b.branches*(1+b.twigs),v=new THREE.Vector3(),mx=new THREE.Matrix4(),keys=[];
+   for(let i=0;i<wood.count;i+=size){wood.getMatrixAt(i,mx);v.set(0,-.5,0).applyMatrix4(mx);keys.push([Math.round(v.x*10),Math.round(v.z*10)].join(":"))}
+   for(const mesh of g.children){mesh.dispose();mesh.geometry.dispose()}
+   return keys.sort();
+ };
+ assert.deepEqual(anchors({x:10,z:10}),["100:100","200:200"]);
+ assert.deepEqual(anchors({x:10.3,z:10}),["100:100","200:200"]);
 });

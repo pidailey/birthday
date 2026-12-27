@@ -11,12 +11,19 @@ function prepared(g:THREE.BufferGeometry,color:number){
  out.deleteAttribute("uv");const rgb=new THREE.Color(color),c=new Float32Array(out.attributes.position.count*3);
  for(let i=0;i<c.length;i+=3){c[i]=rgb.r;c[i+1]=rgb.g;c[i+2]=rgb.b}out.setAttribute("color",new THREE.BufferAttribute(c,3));return out;
 }
+// Share vertices across side panels so specular highlights follow the
+// curved body rather than each triangular face. End caps deliberately use
+// separate vertices to retain a real shut-line at the bumpers.
 function loft(rings:V[][]){
- const pos:number[]=[];const tri=(a:V,b:V,c:V)=>pos.push(...a,...b,...c);
- const n=rings[0].length;
- for(let i=1;i<rings.length;i++)for(let k=0;k<n;k++){const j=(k+1)%n,a=rings[i-1][k],b=rings[i-1][j],c=rings[i][j],d=rings[i][k];tri(a,b,c);tri(a,c,d)}
- for(let k=1;k<n-1;k++){tri(rings[0][0],rings[0][k+1],rings[0][k]);const r=rings.at(-1)!;tri(r[0],r[k],r[k+1])}
- const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();return g;
+ const n=rings[0].length,pos=rings.flat(2),idx:number[]=[];
+ for(let i=1;i<rings.length;i++)for(let k=0;k<n;k++){
+  const j=(k+1)%n,a=(i-1)*n+k,b=(i-1)*n+j,c=i*n+j,d=i*n+k;idx.push(a,b,c,a,c,d);
+ }
+ for(const [ring,front] of [[rings[0],false],[rings.at(-1)!,true]] as const){
+  const start=pos.length/3;pos.push(...ring.flat());
+  for(let k=1;k<n-1;k++)idx.push(start,start+(front?k:k+1),start+(front?k+1:k));
+ }
+ const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;
 }
 // Ring order clockwise as seen looking toward +Z; section positions increase
 // along +Z, with closed outward triangle winding.
@@ -26,41 +33,63 @@ const section=(z:number,w:number,lo:number,hi:number,bevel:number):V[]=>[
 export function vehicleGeometry(kind:Kind,lod:LOD):Parts{
  const d=spec(kind),near=lod==="near",parts=new Map<Slot,THREE.BufferGeometry[]>(),half=d.length/2,w=d.width/2;
  const put=(slot:Slot,g:THREE.BufferGeometry,color=tones[slot])=>{const a=parts.get(slot)??[];a.push(prepared(g,color));parts.set(slot,a)};
+ const flat=(slot:Slot,vertices:V[],color:number)=>{
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute([...vertices[0],...vertices[1],...vertices[2],...vertices[0],...vertices[2],...vertices[3]],3));g.computeVertexNormals();put(slot,g,color);
+ };
+ const stripe=(side:number,z:number,y:number,width:number,height:number,color:number)=>{
+  // Side graphics, such as a window seam, lie against the loft. Return
+  // wound exterior faces on both sides without adding a box's hidden faces.
+  const x=side*(w+.005),p:V[]=[[x,y-height/2,z-width/2],[x,y+height/2,z-width/2],[x,y+height/2,z+width/2],[x,y-height/2,z+width/2]];
+  flat("trim",side>0?p:p.reverse(),color);
+ };
  const box=(slot:Slot,x:number,y:number,z:number,W:number,H:number,L:number,color?:number)=>{const g=new THREE.BoxGeometry(W,H,L);g.translate(x,y,z);put(slot,g,color)};
  const bodyZ=new Set([-half,-half+.16,-half+.40,0,half-.40,half-.16,half]);
  for(const a of [-d.wheelbase/2,d.wheelbase/2])for(let i=0;i<=(near?6:4);i++)bodyZ.add(a+Math.cos(i*Math.PI/(near?6:4))*(d.radius+.065));
  const body=[...bodyZ].filter(z=>z>=-half&&z<=half).sort((a,b)=>a-b).map(z=>{
   const dist=Math.min(Math.abs(z-d.wheelbase/2),Math.abs(z+d.wheelbase/2)),arch=d.radius+.065;
   const bottom=dist<arch?Math.max(.24,d.radius+Math.sqrt(Math.max(0,arch*arch-dist*dist))+.02):.24;
-  const taper=Math.min(1,(half-Math.abs(z))/.35+.81),deck=d.deck-(1-taper)*.12;
-  return section(z,w*taper,Math.min(bottom,deck-.16),deck,.07);
+  const nose=z>0,overhang=half-Math.abs(z);
+  const taper=Math.min(1,overhang/.40+(nose?.79:.86));
+  const slope=kind==="compact"||kind==="taxi"?.085:kind==="suv"?.055:.028;
+  const deck=d.deck-slope*Math.pow(Math.max(0,(Math.abs(z)-half*.58)/(half*.42)),1.6);
+  return section(z,w*taper,Math.min(bottom,deck-.16),deck,.085);
  });
  put("paint",loft(body));
  // Opaque, probe-reflecting glazing preserves the single shared batch.
  const commercial=kind==="van"||kind==="delivery",cargo=kind==="delivery";
  const rear=cargo?half*.24:-half*(commercial?.76:.60),front=half*(commercial?.64:.44),back=cargo?half*.02:rear;
  const roof=d.height-(kind==="taxi"?.16:.045),lo=d.deck-.015;
+ const cabinLength=front-back;
  const canopy=[
   section(back,w*.89,lo,lo+.10,.045),
-  section(back+(front-back)*.16,w*.78,lo,roof-.12,.055),
-  section(back+(front-back)*.24,w*.76,lo,roof,.055),
-  section(front-(front-back)*.25,w*.75,lo,roof,.055),
+  section(back+cabinLength*(commercial?.10:.18),w*.82,lo,roof-.13,.055),
+  section(back+cabinLength*(commercial?.15:.26),w*.77,lo,roof,.055),
+  section(front-cabinLength*(commercial?.12:.30),w*.76,lo,roof,.055),
   section(front,w*.90,lo,lo+.12,.045)
  ];
  put("glass",loft(canopy));
- const capL=(front-back)*.57;
- box("paint",0,roof-.018,(front+back)/2-(front-back)*.035,w*1.44,.040,capL);
+ // Roof and painted pillars follow the measured cabin contour; shading
+ // discloses shape instead of reading as a floating rectangular lid.
+ const roofStart=back+cabinLength*(commercial?.15:.26),roofEnd=front-cabinLength*(commercial?.12:.30);
+ box("paint",0,roof-.019,(roofStart+roofEnd)/2,w*1.46,.038,roofEnd-roofStart);
  for(const side of [-1,1]){
-  const x=side*w*.79;
-  box("trim",x,(roof+lo)/2,(front+back)/2,.039,Math.max(.12,roof-lo-.06),.06);
-  if(near&&commercial)box("trim",x,(roof+lo)/2,back+(front-back)*.32,.032,Math.max(.12,roof-lo-.07),.05);
+  const pillar=(at:number,width:number)=>{
+   const z=back+cabinLength*at,x0=side*(w*.779+.005),x1=side*(w*.773+.005);
+   // Cabin side profile bevels 5.5cm at the top and bottom, leaving a
+   // continuous glazing surface; the near B-pillar aligns with this plane.
+   const p:V[]=[[x0,lo+.057,z-width/2],[x1,roof-.058,z-width/2],[x1,roof-.058,z+width/2],[x0,lo+.057,z+width/2]];
+   flat("trim",side>0?p:p.reverse(),0x26282a);
+  };
+  pillar(.53,.064);
+  if(near&&commercial)pillar(.30,.048);
   box("trim",side*w*.97,d.deck-.045,0,.027,.036,d.length*.67);
   box("metal",side*w*.95,d.deck-.12,-half*.03,.025,.03,.17);
   if(near){
    box("paint",side*w*.97,lo+.16,front-.14,.065,.10,.18);
    box("metal",side*w*.97,lo+.16,front-.234,.056,.074,.012);
-   box("trim",side*(w+.002),d.deck*.59,half*.055,.012,d.deck*.53,.014);
-   box("metal",side*(w+.008),d.deck-.147,half*.134,.026,.024,.133);
+   stripe(side,half*.03,d.deck*.67,.013,d.deck*.46,0x34393a);
+   stripe(side,half*.14,d.deck-.13,.13,.018,0x9da3a3);
+   stripe(side,-half*.30,d.deck*.66,.013,d.deck*.35,0x35393a);
   }
  }
  if(cargo){
@@ -70,14 +99,19 @@ export function vehicleGeometry(kind:Kind,lod:LOD):Parts{
   box("metal",0,.39,cargoRear-.045,d.width*.78,.13,.12);
  }
  for(const a of wheelAnchors(d)){
-  const n=near?16:8,tire=new THREE.CylinderGeometry(d.radius,d.radius,d.tire,n,1);
+  const n=near?12:8;
+  // Rounded tyre shoulders and recessed rim, preserving all four exact
+  // contact points and the existing metric collider envelope.
+  const tyreProfile=[[-d.tire*.5,d.radius*.57],[-d.tire*.5,d.radius*.92],[-d.tire*.37,d.radius],[d.tire*.37,d.radius],[d.tire*.5,d.radius*.92],[d.tire*.5,d.radius*.57]];
+  const tire=near?new THREE.LatheGeometry(tyreProfile.map(([y,r])=>new THREE.Vector2(r,y)),12):new THREE.CylinderGeometry(d.radius,d.radius,d.tire,n,1);
   tire.rotateZ(Math.PI/2);tire.translate(a.x,d.radius,a.z);put("rubber",tire);
   const sign=Math.sign(a.x),rim=new THREE.CylinderGeometry(d.radius*.60,d.radius*.60,.026,n,1);
   rim.rotateZ(Math.PI/2);rim.translate(a.x+sign*(d.tire/2+.004),d.radius,a.z);put("metal",rim,near?0x55595a:tones.metal);
-  if(near)for(let i=0;i<3;i++){
-   const spoke=new THREE.BoxGeometry(.013,.035,d.radius*.98);
-   spoke.rotateX(i*Math.PI/3);spoke.translate(a.x+sign*(d.tire/2+.022),d.radius,a.z);
-   put("metal",spoke,0xd5d9d7);
+  if(near)for(let i=0;i<5;i++){
+   const angle=i*Math.PI*2/5,c=Math.cos(angle),s=Math.sin(angle),x=a.x+sign*(d.tire/2+.022);
+   const v=(r:number,h:number):V=>[x,d.radius+c*r-s*h,a.z+s*r+c*h];
+   const points=[v(.02,-.022),v(d.radius*.54,-.015),v(d.radius*.55,.015),v(.02,.022)];
+   flat("metal",sign>0?points:points.reverse(),0xd5d9d7);
   }
   if(near){const hub=new THREE.CylinderGeometry(d.radius*.19,d.radius*.19,.037,8,1);
    hub.rotateZ(Math.PI/2);hub.translate(a.x+sign*(d.tire/2+.02),d.radius,a.z);put("trim",hub)}
@@ -88,7 +122,17 @@ export function vehicleGeometry(kind:Kind,lod:LOD):Parts{
  }
  box("trim",0,.39,half-.045,d.width*.83,.13,.075);
  box("trim",0,.39,-half+.045,d.width*.83,.13,.075);
- box("trim",0,d.deck-.23,half-.04,d.width*.32,.12,.072);
+ box("trim",0,d.deck-.23,half-.04,d.width*.39,.12,.072);
+ // Generic embossed registration plate and front intake slats use only
+ // planar external faces. No real licence plate data or manufacturer mark.
+ for(const side of [-1,1]){
+  const z=side*(half+.003),plate:V[]=[[-.235,.385,z],[.235,.385,z],[.235,.494,z],[-.235,.494,z]];
+  flat("metal",side>0?plate:plate.reverse(),0xb8b8b1);
+ }
+ if(near)for(let i=0;i<4;i++){
+  const y=d.deck-.27+i*.024,z=half+.004;
+  flat("metal",[[-w*.19,y,z],[w*.19,y,z],[w*.19,y+.006,z],[-w*.19,y+.006,z]],0x676b6c);
+ }
  if(kind==="taxi")box("lamp",0,d.height-.067,0,.31,.134,.19,0xe9dcae);
  const out:Parts={};
  for(const [slot,a] of parts){const g=mergeGeometries(a,false);if(!g)throw Error("Vehicle mesh attributes incompatible");out[slot]=g;for(const g of a)g.dispose()}

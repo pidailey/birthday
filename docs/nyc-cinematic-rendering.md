@@ -1,0 +1,50 @@
+# Manhattan cinematic rendering: six-technique pass
+
+This pass retains the real Manhattan map, fictional glass Mansion parcel,
+player collision, interaction and renderer. The supplied supplementary
+reference demonstrates building up instanced geometry, physical surfaces,
+HDR environment lighting, wet weather, low atmospheric mist and a restrained
+filmic display transform. It is a rendering-technique reference, not a source
+of game content, models, code or music. Normal Manhattan daylight remains the
+default; existing Rain, After rain, Overcast and civil-clock presets exercise
+the appropriate effects rather than raining or fogging every scene.
+
+- **Geometry:** instanced fine-leaf folded sprays, richer branching, physically
+  bounded and structure-checked tree crowns. Even under reduced Auto, the
+  nearest desktop tile retains detailed street/vegetation and façade
+  geometry; peripheral groups and true mobile remain capped.
+- **PBR:** locally stored photo-based albedo, normalized relief, packed
+  ambient occlusion/roughness and material-specific glazing. Source hashes,
+  scale, authors and licences are documented in the asset receipt registries
+  and [physical surfaces](nyc-pbr-surfaces.md).
+- **Lighting:** real HDRI-based lighting and photo-derived sky, mixed with the
+  existing weather/celestial sky. Cached real sun shadows on eligible desktop
+  tiers; the bounded measured-massing projected directional attenuation
+  complements the quality fallback, never stacked with a real shadow map. See [HDRI and directional depth](nyc-hdri-directional-depth.md). The photo sky reports decoded half-float HDR versus tone-bounded LDR fallback separately.
+- **Wet surfaces:** coherent shallow film, stable basin puddles, flat
+  reflectance normals, spatially bounded rainfall ripples and progressive
+  drying, with protected building/interior and steep surfaces excluded. Compatible desktop Auto/Detail uses the existing bounded 880-streak precipitation budget even when distant detail is reduced; mobile/Performance keep their lower caps.
+  See [wet paving](nyc-wet-pavement.md).
+- **Atmosphere:** compatible desktop uses analytic height-dependent extinction
+  alongside the existing linear distance fog. This is not ray-traced
+  volumetric scattering; it retains near visibility and avoids a fullscreen
+  fog overlay. Protected/mobile/recovery paths retain linear atmospheric fog.
+- **Grading:** bounded scene-linear weather-sensitive color response in the
+  existing tone-mapping path before the SDR/HDR output transform. It is
+  neutral in default daylight and inside the Mansion, and more cinematic in
+  rain, mist or appropriate light. No extra color-grading pass or additional
+  render target is required.
+
+Users can select Manhattan Detail for maximum supported desktop geometry
+and cached sun shadows. Auto now explicitly prioritises nearby appearance
+over distant residency when pressure rises; actual renderer loss and protected
+devices retain their recovery path. No measured hardware FPS guarantee is
+implied by CPU/geometry tests or a software-browser capture.
+
+Live diagnostic fields in Room.cityStats expose current sky/probe type,
+rainfall, wetness, actual global shadow-map status, projected directional
+field, distance fog and height-layer state, effective color grade, exposure
+and actual post-effects mode. The existing QA driver offers matched cinematic
+clear/overcast/rain captures and a bounded physical Mansion route. This is
+actual game scene validation, not a substitute for native GPU and physical
+phone QA.

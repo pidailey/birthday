@@ -1,5 +1,5 @@
 import {insidePolygon,tileHeight,tileIsLand,tileOrigin,TILE,type Poly,type Tile} from "../model.ts";
-import {estateToCity,MANSION_LOT,cityStart} from "../site.ts";
+import {estateToCity,MANSION_LOT,cityStart,CITY_SITE} from "../site.ts";
 import {GATE_APPROACH} from "../approach.ts";
 import {boxCorners,pointSegmentDistance,segmentHitsRect,toLocal,toWorld,type Point,type VehicleBox} from "./collision.ts";
 import {recipe,spec,wheelAnchors,type Kind} from "./recipes.ts";
@@ -36,7 +36,7 @@ export function parkingFits(tile:Tile,box:VehicleBox){
 }
 type Segment={a:Point;b:Point;width:number;key:string;kind:number};
 const hash=(s:string)=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0};
-export function selectParking(tile:Tile,accept:(pose:ParkingPose)=>boolean=()=>true):ParkingPose|null{
+export function selectParking(tile:Tile,accept:(pose:ParkingPose)=>boolean|"placed"=()=>true,spread?:readonly Point[]):ParkingPose|null{
  const unique=new Map<string,Segment>();
  for(const [,kind,width,r] of tile.centers){
   if(!Number.isFinite(width)||width<=0||width>300||r.length<4||r.length%2||!r.every(Number.isFinite))continue;
@@ -56,16 +56,48 @@ export function selectParking(tile:Tile,accept:(pose:ParkingPose)=>boolean=()=>t
  // candidate beyond the protected halo; elsewhere preserve seeded order.
  // This is a fixed geographic anchor, never focus-based vehicle movement.
  const o=tileOrigin(tile.id),gate={x:cityStart.x-o.x,z:cityStart.z-o.z},nearGate=gate.x>=0&&gate.z>=0&&gate.x<TILE&&gate.z<TILE;
- const dist=(c:typeof candidates[number])=>{const len=Math.hypot(c.s.b.x-c.s.a.x,c.s.b.z-c.s.a.z),t=c.at/len;return Math.hypot(c.s.a.x+(c.s.b.x-c.s.a.x)*t-gate.x,c.s.a.z+(c.s.b.z-c.s.a.z)*t-gate.z)};
+ const anchor=nearGate?gate:{x:TILE/2,z:TILE/2};
+ const point=(c:typeof candidates[number])=>{const len=Math.hypot(c.s.b.x-c.s.a.x,c.s.b.z-c.s.a.z),t=c.at/len;return{x:c.s.a.x+(c.s.b.x-c.s.a.x)*t,z:c.s.a.z+(c.s.b.z-c.s.a.z)*t}};
+ const dist=(c:typeof candidates[number])=>{const p=point(c);return Math.hypot(p.x-anchor.x,p.z-anchor.z)};
  candidates.sort((a,b)=>(nearGate?dist(a)-dist(b):0)||a.rank-b.rank||(a.id<b.id?-1:a.id>b.id?1:0));
- for(const c of candidates.slice(0,160)){const {s,at,side,id}=c,len=Math.hypot(s.b.x-s.a.x,s.b.z-s.a.z),dx=(s.b.x-s.a.x)/len,dz=(s.b.z-s.a.z)/len;
+ const ordered=candidates.slice(0,160);
+ let sectors:typeof ordered[]=[ordered];
+ if(spread){
+  // Preserve the exact bounded candidate set and all subsequent geometry
+  // gates. Interleave geographic sectors around a fixed anchor before
+  // testing them so the first valid bays don't all fill one block face.
+  // The chosen coordinates never depend on camera motion or the view yaw.
+  const sector=(p:Point)=>Math.floor(((Math.atan2(p.z-anchor.z,p.x-anchor.x)+CITY_SITE.theta+Math.PI/12+2*Math.PI)%(2*Math.PI))/(Math.PI/6));
+  const prior=new Map<number,number>();
+  for(const p of spread){const k=sector(p);prior.set(k,(prior.get(k)??0)+1)}
+  const bins=new Map<number,typeof ordered>();
+  for(const c of ordered){const k=sector(point(c)),b=bins.get(k)??[];b.push(c);bins.set(k,b)}
+  // At the estate, the closest recorded street provides fixed geographic
+  // sightline axes in both directions. Prefer those sectors over a nearby
+  // perpendicular block hidden from the entrance; no camera-dependent cars.
+  const facing=nearGate?all.filter(s=>s.kind===1).sort((a,b)=>pointSegmentDistance(anchor,a.a,a.b)-pointSegmentDistance(anchor,b.a,b.b)||a.key.localeCompare(b.key))[0]:undefined;
+  const axis=facing?sector({x:anchor.x+facing.b.x-facing.a.x,z:anchor.z+facing.b.z-facing.a.z}):undefined;
+  const axial=(k:number)=>axis===undefined?0:Math.min((k-axis+12)%6,(axis-k+12)%6);
+  sectors=[...bins].sort((a,b)=>(prior.get(a[0])??0)-(prior.get(b[0])??0)||axial(a[0])-axial(b[0])).map(([,b])=>b);
+ }
+ const fit=(c:typeof candidates[number]):ParkingPose|null=>{const {s,at,side,id}=c,len=Math.hypot(s.b.x-s.a.x,s.b.z-s.a.z),dx=(s.b.x-s.a.x)/len,dz=(s.b.z-s.a.z)/len;
   const r=recipe(c.rank),d=spec(r.kind),halfWidth=d.width/2+.14,halfLength=d.length/2+.14,offset=s.width/2-halfWidth-PAD-.10;
-  if(offset<1.2)continue;
+  if(offset<1.2)return null;
   const box={x:s.a.x+dx*at+side*dz*offset,z:s.a.z+dz*at-side*dx*offset,dx:side*dx,dz:side*dz,halfWidth,halfLength};
-  if(all.some(o=>o.key!==s.key&&pointSegmentDistance(box,o.a,o.b)<JUNCTION+Math.hypot(box.halfLength,box.halfWidth)+o.width/2))continue;
+  if(all.some(o=>o.key!==s.key&&pointSegmentDistance(box,o.a,o.b)<JUNCTION+Math.hypot(box.halfLength,box.halfWidth)+o.width/2))return null;
   const pose={id,...r,box};
-  if(parkingFits(tile,box)&&accept(pose))return pose;
- }return null;
+  return parkingFits(tile,box)?pose:null;
+ };
+ // Exhaust failed candidates within each sector up to one successful bay,
+ // then yield to the next. A rejected attempt never consumes a sector's
+ // allocation. No candidate is tested more than once.
+ while(sectors.some(b=>b.length))for(const b of sectors){
+  while(b.length){const pose=fit(b.shift()!);if(!pose)continue;
+   const result=accept(pose);if(result===true)return pose;
+   if(result==="placed")break;
+  }
+ }
+ return null;
 }
 /** Road heights from actual rendered triangles, not grid + guessed offset. */
 export function wheelPlane(pose:ParkingPose,road:(x:number,z:number)=>number|null){

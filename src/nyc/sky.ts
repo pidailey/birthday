@@ -1,9 +1,10 @@
 import * as THREE from "three";
 import {skyKey,type WeatherDay,type WeatherProfile} from "./weather-state.ts";
+import type {SkyCapture} from "./sky-dome.ts";
 type Key="clear"|"cloudy"|"rain"|"night";
 type Asset={photo:THREE.Texture|null;cube:THREE.CubeTexture|null;hdr:THREE.Texture|null;hdrLoading:boolean};
 const assets=new Map<Key,Asset>();
-const graphicsNative=()=>typeof document!=="undefined"&&document.querySelector<HTMLCanvasElement>("canvas[data-renderer]")?.dataset.renderer==="webgpu";
+export const graphicsNative=()=>typeof document!=="undefined"&&document.querySelector<HTMLCanvasElement>("canvas[data-renderer]")?.dataset.renderer==="webgpu";
 function toCube(source:HTMLImageElement|HTMLCanvasElement){
   // Bounded six-face conversion of the genuine CC0 pure-sky image. This
   // follows Three's cube-face directions and is the robust WebGL2 fallback
@@ -61,6 +62,12 @@ export function releaseProbes(){
 export function urbanEnvironment(profile:WeatherProfile,day:WeatherDay){
   const a=asset(skyKey(profile,day));return graphicsNative()&&a.hdr?a.hdr:a.cube;
 }
+export function urbanSkyCapture(profile:WeatherProfile,day:WeatherDay):SkyCapture|null{
+  const key=skyKey(profile,day),a=asset(key);
+  if(graphicsNative()&&a.hdr)return {texture:a.hdr,key,source:"hdr"};
+  if(a.photo)return {texture:a.photo,key,source:"ldr-derived"};
+  return null;
+}
 // Only explicitly exposed architectural glazing is redirected away from old
 // estate probes. Indoor partitions and privacy glass retain their own maps.
 const glassCache=new WeakMap<THREE.Object3D,THREE.MeshStandardMaterial[]>();
@@ -74,7 +81,7 @@ export function refreshCityGlass(root:THREE.Object3D,profile:WeatherProfile,day:
   });materials=[...set];if(materials.length)glassCache.set(root,materials);}
   const env=enabled?urbanEnvironment(profile,day):null;
   for(const m of materials){
-    if(m.envMap!==env){m.envMap=env;m.needsUpdate=true}
+    if((env||!enabled)&&m.envMap!==env){m.envMap=env;m.needsUpdate=true}
     if(direction&&profile.time!=="night"&&profile.condition==="clear")m.envMapRotation.set(0,clearSkyProbeYaw(direction),0);
     else m.envMapRotation.set(0,0,0);
     m.envMapIntensity=.13+.50*Math.min(1,day.strength);

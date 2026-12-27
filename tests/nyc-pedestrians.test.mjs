@@ -100,3 +100,25 @@ test("bounded street population responds to weather and quality without allocati
  }
  walk.geometry.dispose();walk.material.dispose();
 });
+
+
+test("swept path admission catches a sub-sample obstacle; duplicate reversed centerlines share one route",()=>{
+ const run={x:0,z:0,dx:1,dz:0,length:12,seed:123,streetWidth:8},cross=(a,b)=>!(a.x<6.21&&b.x>6.21);
+ const fit=sampleFootway(run,()=>true,()=>5,cross);
+ assert.ok(fit&&fit.run.length<8);
+ assert.ok(fit.run.x>=6.21||fit.run.x+fit.run.length<=6.21);
+ const duplicated={...street,centers:[...street.centers,["Oak",1,80,[1000,200,100,200]]]};
+ assert.deepEqual(sidewalkIndex(duplicated)(focus,60),sidewalkIndex(street)(focus,60));
+});
+
+test("empty transient sidewalk pool retries without player motion and still uses two meshes",()=>{
+ const mesh=new THREE.Group(),walk=new THREE.Mesh(new THREE.PlaneGeometry(90,2.1).rotateX(-Math.PI/2).translate(55,5,25.05));
+ walk.name="Illustrative sidewalk strips";mesh.add(walk);
+ const root=new THREE.Group(),entries=new Map([[street.id,{projected:street,mesh}]]);let allow=false,swept=0;
+ const p=new Pedestrians(root,true,()=>allow,(a,b)=>{assert.ok(Number.isFinite(a.x+b.z));swept++;return true});
+ for(let i=0;i<10;i++){p.sync(entries,focus,true,false);p.animate(i*.2,focus)}
+ assert.equal(p.stats().pedestrians,0);allow=true;
+ for(let i=10;i<40;i++){p.sync(entries,focus,true,false);p.animate(i*.2,focus)}
+ assert.ok(p.stats().pedestrians>0&&swept>0);assert.equal(root.children.length,2);
+ p.dispose();walk.geometry.dispose();walk.material.dispose();
+});

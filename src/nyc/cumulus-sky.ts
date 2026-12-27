@@ -1,7 +1,9 @@
-import { Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, Vector2, type Scene, type Vector3 } from "three";
-import { Fn, If, mix, positionLocal, smoothstep, texture, uniform, vec3 } from "three/tsl";
+import { Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, Vector2, Vector3, type Scene } from "three";
+import { Fn, If, equirectUV, mix, positionLocal, smoothstep, texture, uniform, vec3 } from "three/tsl";
 import { installSky } from "../rooms/sky.ts";
 import type { WeatherDay } from "./weather-state.ts";
+import {CitySkyDome,skyDomeWeight,type SkyCapture} from "./sky-dome.ts";
+import {graphicsNative,clearSkyProbeYaw} from "./sky.ts";
 
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
 const smooth=(v:number)=>{const t=clamp(v);return t*t*(3-2*t)};
@@ -43,8 +45,20 @@ export function cumulusField(size=256){
 // edge instead of a hard sprite silhouette. This is a layered approximation,
 // not volumetric ray marching or a live weather service.
 export function cumulusThreshold(cover:number){return .60-.30*clamp(cover)}
+// The shared sky's rain input is a broad atmospheric obscuration dial:
+// it grays the blue air, dims the solar disk and thickens a continuous deck.
+// A passing cumulus field is not rain. Its distinct puffs are shaded in
+// this module, so only genuinely dense cloud or liquid precipitation
+// should obscure the underlying sky. No extra render pass or texture.
+export function sharedSkyObscuration(cover:number,precipitation:number){
+  const dense=smooth(((Number.isFinite(cover)?cover:0)-.56)/.44);
+  const liquid=clamp(Number.isFinite(precipitation)?precipitation:0);
+  return Math.max(dense,liquid);
+}
 export function installCityCumulus(scene:Scene,solar:Vector3,mobile:boolean){
   const original=installSky(scene,solar),background=scene.backgroundNode as ReturnType<typeof vec3>;
+  const dome=new CitySkyDome(mobile,graphicsNative()),photoMix=uniform(0),photoRotation=uniform(new Vector2(1,0)),photoPeak=uniform(new Vector3(0,1,0));
+  let lastNow=0;
   const size=mobile?128:256,map=new DataTexture(cumulusField(size),size,size);
   map.wrapS=map.wrapT=RepeatWrapping;map.magFilter=LinearFilter;map.minFilter=LinearMipmapLinearFilter;map.generateMipmaps=map.needsUpdate=true;
   const day=uniform(0),cloud=uniform(0),rain=uniform(0),rich=uniform(0),threshold=uniform(.60),drift=uniform(new Vector2()),light=uniform(solar.clone()),sunTint=uniform(new Color());
@@ -53,6 +67,17 @@ export function installCityCumulus(scene:Scene,solar:Vector3,mobile:boolean){
   const visibility=day.mul(smoothstep(.015,.24,elevation)).mul(smoothstep(.15,.78,rain).oneMinus()).mul(smoothstep(.76,.97,cloud).oneMinus());
   scene.backgroundNode=Fn(()=>{
     const result=background.toVar();
+    // A real HDRI-derived equirectangular sky is visible between the
+    // procedural cumulus lobes. Mask both captured and simulated sun
+    // neighborhoods, and fade out before the photographed horizon.
+    If(photoMix.greaterThan(.001),()=>{
+      const direction=vec3(ray.x.mul(photoRotation.x).add(ray.z.mul(photoRotation.y)),ray.y,
+        ray.z.mul(photoRotation.x).sub(ray.x.mul(photoRotation.y)));
+      const skyPhoto=texture(dome.texture,equirectUV(direction)).rgb;
+      const keepDisk=smoothstep(.94,.995,ray.dot(light)).oneMinus().mul(smoothstep(.955,.997,direction.dot(photoPeak)).oneMinus());
+      const amount=photoMix.mul(smoothstep(.035,.19,elevation)).mul(keepDisk);
+      result.assign(mix(result,skyPhoto,amount));
+    });
     // The extra cloud shading is a uniform daylight-only branch. The shared
     // sky still owns the sun, moon, cirrus, stars and storm/night fallback.
     If(day.greaterThan(.025).and(rain.lessThan(.78)).and(cloud.lessThan(.97)),()=>{
@@ -76,10 +101,17 @@ export function installCityCumulus(scene:Scene,solar:Vector3,mobile:boolean){
     return result;
   })();
   return Object.assign((sample:WeatherDay,now:number,cover:number,precipitation:number,low:boolean)=>{
-    // Keep the original sky and weather transition behavior underneath.
-    original({...sample,rain:cover},now);
+    // Keep a blue clear/partial-cloud sky between the shaded cumulus lobes.
+    original({...sample,rain:sharedSkyObscuration(cover,precipitation)},now);
     day.value=clamp((sample.strength-.08)/.72);cloud.value=clamp(cover);rain.value=clamp(precipitation);rich.value=mobile||low?0:1;
     threshold.value=cumulusThreshold(cover);light.value.copy(solar);sunTint.value.copy(sample.sun);
+    const state=dome.status(),delta=Math.max(0,Math.min(.25,(now-lastNow)/1000));lastNow=now;
+    const target=state.ready?skyDomeWeight(sample.strength,cover,precipitation,solar.y):0;
+    photoMix.value+=(target-photoMix.value)*(1-Math.exp(-delta*2.5));
+    const yaw=state.key==="clear"?-clearSkyProbeYaw(solar):0;
+    photoRotation.value.set(Math.cos(yaw),Math.sin(yaw));photoPeak.value.copy(dome.peak);
     drift.value.set((now*.0000021)%1,(-now*.00000077)%1);
-  },{dispose(){map.dispose();original.dispose()}});
+  },{setCapture(capture:SkyCapture|null){if(dome.set(capture))photoMix.value=0;return dome.tint},
+    photoStatus(){return {...dome.status(),weight:photoMix.value,visible:photoMix.value>.01}},
+    dispose(){dome.dispose();map.dispose();original.dispose()}});
 }

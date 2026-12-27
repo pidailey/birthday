@@ -7,10 +7,12 @@ import {kinds,spec,wheelAnchors} from '../src/nyc/streetscape-vehicles/recipes.t
 import {vehicleGeometry,slots} from '../src/nyc/streetscape-vehicles/geometry.ts';
 import {capsuleHitsBox,sweepCapsule,toWorld,toLocal,moveWithVehicleCollision} from '../src/nyc/streetscape-vehicles/collision.ts';
 import {selectParking,parkingFits,wheelPlane} from '../src/nyc/streetscape-vehicles/parking.ts';
-import {chooseVehicle,poseOnRoad,renderedRoadHeight,VehicleFleet} from '../src/nyc/streetscape-vehicles/fleet.ts';
+import {chooseVehicles,chooseVehicle,poseOnRoad,renderedRoadHeight,VehicleFleet} from '../src/nyc/streetscape-vehicles/fleet.ts';
 import {buildTileGeometry} from '../src/nyc/mesh.ts';
 import {projectEstateSeam} from '../src/nyc/estate-seam.ts';
 import {tileOrigin} from '../src/nyc/model.ts';
+import {cityToEstate} from '../src/nyc/site.ts';
+import {StreetSpace} from '../src/nyc/clearance.ts';
 const rect=(x,z,X,Z)=>[[x*10,z*10,X*10,z*10,X*10,Z*10,x*10,Z*10]];
 const flat={id:'0,0',grid:Array(289).fill(50),land:Array.from({length:289},(_,i)=>i),coast:[],roads:[rect(10,90,200,110)],walk:[],path:[],parks:[],b:[],centers:[['Test',1,200,[100,1000,2000,1000]]],bridges:[],trees:[]};
 const material=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide});
@@ -26,6 +28,16 @@ test('fresh original five vehicle geometries have bounded metric profiles, opaqu
   }
   const tires=g.rubber.attributes.position;
   for(const a of wheelAnchors(d)){let contact=false;for(let i=0;i<tires.count;i++)if(Math.abs(tires.getY(i))<1e-5&&Math.abs(tires.getX(i)-a.x)<d.tire/2+.001&&Math.abs(tires.getZ(i)-a.z)<1e-5)contact=true;assert.ok(contact)}
+  if(lod==='near')for(const a of wheelAnchors(d)){
+   const side=Math.sign(a.x),nearInner=[];
+   for(let i=0;i<tires.count;i++){
+    const x=tires.getX(i),y=tires.getY(i),z=tires.getZ(i),r=Math.hypot(y-d.radius,z-a.z);
+    if(Math.abs(x-a.x-side*d.tire*.5)<.001&&r<d.radius*.64)nearInner.push(r);
+   }
+   // A rounded outer tread without an adjoining sidewall leaves a visible
+   // hole between the tyre and rim. Require the actual sidewall/rim overlap.
+   assert.ok(nearInner.some(r=>Math.abs(r-d.radius*.57)<.001));
+  }
   assert.ok(triangles<=(lod==='near'?1600:1000),`${kind} ${lod} ${triangles}`);
   if(lod==='near')near=Math.max(near,triangles);else mid=Math.max(mid,triangles);
   for(const a of Object.values(g))a.dispose();
@@ -116,4 +128,33 @@ test('sloped projected OBB contains the actual visible silhouette for all five k
  const p=poseOnRoad({id:'delivery',kind:'delivery',color:0x555555,box:b},x=>5+.0599*(x-60),{x:0,z:0});assert.ok(p&&p.box.halfWidth>b.halfWidth);
  const edge=60+b.halfWidth+.25+.01,road={...flat,roads:[rect(10,90,edge,110)]};
  assert.ok(parkingFits(road,b));assert.equal(parkingFits(road,p.pose.box),false);
+});
+
+
+test("a tile first resident in the distance gains additional validated cars on approach without moving its original car",()=>{
+ const e=entry(flat),first=chooseVehicle(e);assert.ok(first);
+ const root=new THREE.Group(),f=new VehicleFleet(root,false),entries=new Map([[flat.id,e]]);
+ f.sync(entries,{x:-300,z:-300},true,true,()=>true);
+ assert.equal(f.stats().vehicles,1);assert.equal(f.walkable(first.box),false);
+ f.sync(entries,{x:70,z:60},true,true,()=>true);
+ assert.ok(f.stats().vehicles>1&&f.stats().vehicles<=7);assert.equal(f.walkable(first.box),false);
+ assert.equal(f.stats().vehicleDraws,6);
+ f.dispose();e.mesh.traverse(o=>{if(o.isMesh)o.geometry.dispose()});
+});
+
+
+test("actual Charles Street fixed sightline sectors admit validated parked cars on both directions within the mobile budget",()=>{
+ const read=name=>readFileSync(new URL("../public/nyc-data/"+name,import.meta.url)),id="7,4",[pack,off,len]=JSON.parse(read("manifest.json")).tiles[id];
+ const raw=JSON.parse(gunzipSync(read(pack).subarray(off,off+len))),e=entry(raw),space=new StreetSpace();space.add(e.projected);
+ const admit=b=>[-1,0,1].every(sign=>{const t=sign*(b.halfLength-b.halfWidth);return space.free(b.x+b.dx*t,b.z+b.dz*t,b.halfWidth+.15)});
+ const cars=chooseVehicles(e,4,admit),again=chooseVehicles(e,4,admit);
+ assert.equal(cars.length,4);assert.deepEqual(cars.map(v=>v.pose.id),again.map(v=>v.pose.id));
+ const positions=cars.map(v=>cityToEstate(v.box.x,v.box.z));
+ assert.ok(positions.some(p=>p.x< -60&&p.z>30&&p.z<48));
+ assert.ok(positions.some(p=>p.x>70&&p.z>30&&p.z<48));
+ assert.ok(cars.every(v=>parkingFits(e.projected,v.pose.box)&&admit(v.box)));
+ const original=chooseVehicle(e);assert.ok(original);
+ const enriched=chooseVehicles(e,4,admit,[original]);assert.equal(enriched[0].pose.id,original.pose.id);
+ assert.ok(enriched.some(v=>{const p=cityToEstate(v.box.x,v.box.z);return p.x< -60&&p.z>30&&p.z<48}));
+ e.mesh.traverse(o=>{if(o.isMesh)o.geometry.dispose()});
 });

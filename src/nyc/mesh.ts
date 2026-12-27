@@ -1,14 +1,14 @@
 import {groundSampler} from "./street-dressing.ts";
-import {blockedStems,treeHabits} from "./tree-habit.ts";
-import {crownGeometry,leafTint,treeForm,treeSeed} from "./tree-clusters.ts";
+import {buildCoarseTrees} from "./tree-detail.ts";
 import {trackBatch,retireBatch} from "./retire.ts";
 import * as THREE from "three";
 import type { CityMaterials } from "./materials.ts";
 import {roofPatchFor} from "./roof-patches.ts";
+import {coarseFacadeLayout} from "./facade-architecture/coarse.ts";
 import {buildContactShading} from "./contact-shading.ts";
 import {cutGateApproach} from "./estate-seam.ts";
 import {MATERIAL_SPAN_METRES,concretePavementUV} from "./material-scale.ts";
-import { appearance, GRID, TILE, tileHeight,tileOrigin, type Poly, type Ring, type Tile } from "./model.ts";
+import { appearance, GRID, TILE, tileHeight,tileOrigin, type Poly, type Ring, type Tile, type Building } from "./model.ts";
 type Point=[number,number,number];
 const WHITE=new THREE.Color(0xffffff);
 class Batch {
@@ -22,11 +22,11 @@ class Batch {
     if((b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0])>0)[b,c]=[c,b];
     this.tri(a,b,c,[a[0]/scale,a[2]/scale],[b[0]/scale,b[2]/scale],[c[0]/scale,c[2]/scale],tint);
   }
-  wall(ax:number,az:number,bx:number,bz:number,y0:number,y1:number,tint:THREE.Color,repeatX=3.8,repeatY=6.5){
+  wall(ax:number,az:number,bx:number,bz:number,y0:number,y1:number,tint:THREE.Color,repeatX=3.8,repeatY=6.5,u0=0,v0=0){
     const length=Math.hypot(bx-ax,bz-az);if(length<.025||y1<=y0)return;
     const u=length/repeatX,v=(y1-y0)/repeatY;
     const a:Point=[ax,y0,az],b:Point=[bx,y0,bz],c:Point=[bx,y1,bz],d:Point=[ax,y1,az];
-    this.tri(a,b,c,[0,0],[u,0],[u,v],tint);this.tri(a,c,d,[0,0],[u,v],[0,v],tint);
+    this.tri(a,b,c,[u0,v0],[u0+u,v0],[u0+u,v0+v],tint);this.tri(a,c,d,[u0,v0],[u0+u,v0+v],[u0,v0+v],tint);
   }
   mesh(material:THREE.Material,label:string){
     if(!this.positions.length)return null;
@@ -61,9 +61,18 @@ function flatPoly(batch:Batch,poly:Poly,y:(x:number,z:number)=>number,scale=4,ti
   };
   for(const t of triangles){const [a,b,c]=t.map(i=>all[i]);add(a,b,c)}
 }
-function edgeWall(batch:Batch,poly:Poly,bottom:number,top:number,tint:THREE.Color){
+function edgeWall(batch:Batch,poly:Poly,bottom:number,top:number,tint:THREE.Color,building?:Building){
+  let edge=0;
   for(const r of poly)for(let i=0;i<r.length;i+=2){
-    const j=(i+2)%r.length;batch.wall(r[i]/10,r[i+1]/10,r[j]/10,r[j+1]/10,bottom,top,tint)
+    const j=(i+2)%r.length,ax=r[i]/10,az=r[i+1]/10,bx=r[j]/10,bz=r[j+1]/10;
+    if(building){
+      const layout=coarseFacadeLayout(building,Math.hypot(bx-ax,bz-az),edge);
+      // Whole bays end at the building corner; the ground band and the upper
+      // massing share an uninterrupted vertical pattern, not two restarted
+      // strips. Surveyed vertex coordinates are unchanged.
+      batch.wall(ax,az,bx,bz,bottom,top,tint,layout.repeatX,layout.repeatY,layout.phaseU,layout.phaseV+(bottom-building[1]/10)/layout.repeatY);
+    }else batch.wall(ax,az,bx,bz,bottom,top,tint);
+    edge++;
   }
 }
 function attach(group:THREE.Group,b:Batch,m:THREE.Material,name:string){
@@ -129,8 +138,8 @@ export function buildTileGeometry(tile:Tile,m:CityMaterials,mobile:boolean,sourc
     const warmth=((Math.imul(id,15731)>>>0)%31-15)/140;
     const c=new THREE.Color(look.tint*(1+warmth),look.tint,look.tint*(1-warmth));const y0=base/10,y1=y0+h/10;
     const plinth=Math.min(y0+3.3,y1);
-    edgeWall(walls[tone],poly,y0-.8,plinth,c.clone().multiplyScalar(.78));
-    if(y1>plinth)edgeWall(walls[tone],poly,plinth,y1,c);
+    edgeWall(walls[tone],poly,y0-.8,plinth,c.clone().multiplyScalar(.84),b);
+    if(y1>plinth)edgeWall(walls[tone],poly,plinth,y1,c,b);
     if(y1-y0>5){edgeWall(cornice,poly,y1-.24,y1+.08,c.clone().multiplyScalar(.72));}
     const tint=new THREE.Color(approx ? .68 : look.tint,approx ? .68 : look.tint,approx ? .68 : look.tint);
     const patch=roofPatchFor(sourceTile,b);
@@ -171,25 +180,9 @@ export function buildTileGeometry(tile:Tile,m:CityMaterials,mobile:boolean,sourc
   attach(g,marking,m.stripe,"Procedural road markings");
   attach(g,bridge,m.bridge,"Mapped bridge alignments, illustrative decks");
   attach(g,rails,m.railing,"Original generic bridge railings");
-  // Actual mapped street-tree positions, approximate crown style and sizes.
-  if(tile.trees.length){
-    const codes=treeHabits(tile),blocked=blockedStems(tile),n=Math.min(tile.trees.length,mobile?180:320),matrix=new THREE.Matrix4(),obj=new THREE.Object3D();
-    const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.52,1,1,6),m.trunk,n);
-    const crowns=new THREE.InstancedMesh(crownGeometry(false,mobile),m.closeFoliage,n);
-    const colour=new THREE.Color();
-    let count=0;
-    for(let i=0;i<n;i++){
-      if(blocked.includes(i))continue;
-      const [px,pz,dbh]=tile.trees[i],x=px/10,z=pz/10,b=height(x,z),seed=treeSeed(px,pz,tile.id);
-      const {h,r,trunk,theta}=treeForm(dbh,seed,codes[i]);
-      obj.position.set(x,b+h*.385,z);obj.scale.set(trunk,h*.77,trunk);obj.updateMatrix();matrix.copy(obj.matrix);trunks.setMatrixAt(count,matrix);
-      obj.position.set(x,b+h*.78,z);obj.rotation.y=theta;obj.scale.set(r,h*.28,r);obj.updateMatrix();crowns.setMatrixAt(count,obj.matrix);
-      crowns.setColorAt(count++,leafTint(colour,seed,1,codes[i]));
-    }
-    crowns.count=trunks.count=count;
-    trunks.instanceMatrix.needsUpdate=true;crowns.instanceMatrix.needsUpdate=true;
-    trunks.computeBoundingSphere();crowns.computeBoundingSphere();trunks.name="Surveyed street tree trunks";crowns.name="Original approximated tree crowns";g.add(trunks,crowns);
-  }
+  // Every accepted census point remains represented, including outside
+  // the detailed tile's near-tree budget.
+  buildCoarseTrees(g,tile,m,mobile,height);
   for(const o of g.children)if((o as THREE.Mesh).isMesh)trackBatch(o as THREE.Mesh);
   return g;
 }

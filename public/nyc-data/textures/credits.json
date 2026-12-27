@@ -2,6 +2,7 @@
   "provider": "Poly Haven",
   "license": "https://polyhaven.com/license",
   "nearFacadePbr": "near-pbr-credits.json",
+  "packedMasonryPbr": "masonry/sources.json",
   "files": [
     {
       "file": "red_brick_diff.jpg",

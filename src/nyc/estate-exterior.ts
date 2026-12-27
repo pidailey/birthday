@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import {CITY_SITE,estateToCity} from "./site.ts";
 import {CityWorld} from "./world.ts";
+import {CitySunOcclusion,bindCitySunReceivers} from "./city-sun-light.ts";
 import {refreshCityGlass} from "./sky.ts";
 import {createCityWeather} from "./weather.ts";
 import {matches,weatherPresets} from "./weather-state.ts";
@@ -21,9 +22,11 @@ export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE
   scene.add(frame);
   const mobile=matchMedia("(pointer:coarse)").matches||navigator.maxTouchPoints>0;
   const world=new CityWorld(frame,mobile),weather=createCityWeather(scene,world.materials,sun,sky,mobile,world);
+  bindCitySunReceivers(world.materials);
+  const directionalFallback=new CitySunOcclusion(mobile);
   const look=new THREE.Vector3();
   const startupDetail=new CityStartupDetail(),pressure=new FramePressure();
-  let quality:CityQuality="Auto",low=false,disposed=false,nextGlass=0,retryAt=0;
+  let quality:CityQuality="Auto",low=false,disposed=false,nextGlass=0,retryAt=0,wasVisible=false;
   let pending:Promise<void>|undefined;
   function begin(){
     if(!world.manifest&&!pending&&!disposed&&performance.now()>=retryAt){
@@ -59,6 +62,12 @@ export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE
   return {
     world,weather,
     get quality(){return quality},get reduced(){return low},
+    updateSunOcclusion(camera:THREE.Camera,now:number,realShadows:boolean,visible:boolean){
+      const point=estateToCity(camera.position.x,camera.position.z),ground=world.height(point.x,point.z);
+      directionalFallback.update({now,center:camera.position,ground:ground===null?null:ground-CITY_SITE.y,direction:weather.direction,
+        sunIntensity:sun.intensity,realShadows,visible,tiles:[...world.entries.values()].map(e=>e.projected)});
+    },
+    sunOcclusionStatus:()=>directionalFallback.status(),
     async restore(saved:unknown){
       try{
         return await resumeStreet(saved,async(x,z)=>{
@@ -71,13 +80,14 @@ export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE
     stream(camera:THREE.Camera){
       const point=estateToCity(camera.position.x,camera.position.z);
       camera.getWorldDirection(look).applyAxisAngle(THREE.Object3D.DEFAULT_UP,CITY_SITE.theta);
-      world.setView({x:look.x,z:look.z,scale:camera.projectionMatrix.elements[5]});
+      world.setView({x:look.x,z:look.z,scale:camera.projectionMatrix.elements[5],horizontalScale:camera.projectionMatrix.elements[0]});
       world.update(point.x,point.z);
     },
     update(camera:THREE.Camera,now:number,dt:number,visible:boolean,interactive:boolean,graphics:{q:string;reflections:string},serial:number,active:boolean,backendReady:boolean){
       begin();frame.visible=visible;controls.hidden=!interactive;
       if(!interactive)controls.open=false;
-      const reduced=quality==="Performance"||quality==="Auto"&&(graphics.q==="low"||pressure.sample(now,dt*1000,low,active));
+      if(wasVisible!==visible){wasVisible=visible;pressure.reset(now,1000)}
+      const reduced=quality==="Performance"||quality==="Auto"&&(graphics.q==="low"||(visible?pressure.sample(now,dt*1000,low,active):low));
       const released=startupDetail.tryRelease(serial,()=>backendReady);
       if(released||low!==reduced){low=reduced;policy()}
       if(visible){
@@ -89,11 +99,11 @@ export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE
           if(estate.visible)refreshCityGlass(estate,weather.probe,weather.day,graphics.reflections!=="off",weather.direction);
         }
       }
-      weather.update(now,Math.min(.1,dt),camera,low,visible);
+      weather.update(now,Math.min(.1,dt),camera,low,visible,!mobile&&quality!=="Performance"&&graphics.q!=="low");
     },
     dispose(){
       if(disposed)return;
-      disposed=true;controls.remove();world.dispose();weather.dispose();frame.removeFromParent();
+      disposed=true;controls.remove();directionalFallback.dispose();world.dispose();weather.dispose();frame.removeFromParent();
     }
   };
 }

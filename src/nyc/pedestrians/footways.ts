@@ -6,6 +6,7 @@ import {GATE_APPROACH} from "../approach.ts";
 
 export type Footway={x:number;z:number;dx:number;dz:number;length:number;seed:number;streetWidth:number};
 export type Clearance=(x:number,z:number,radius:number)=>boolean;
+export type SegmentClearance=(from:GroundPoint,to:GroundPoint,radius:number)=>boolean;
 type Range=[number,number];
 type Boundary={poly:Poly;bounds:ReturnType<typeof buildingBounds>};
 export const BODY_RADIUS=.35;
@@ -48,18 +49,21 @@ export function sidewalkIndex(tile:Tile){
  const walk=tile.walk.map(boundary),roads=tile.roads.map(boundary);
  const obstacles=[...tile.b.map(b=>boundary(b[5])),lot(m.x1,m.z1,m.x2,m.z2),lot(a.x1,a.z1,a.x2,a.levelEnd)];
  const border=boundary([[0,0,TILE*10,0,TILE*10,TILE*10,0,TILE*10]]);
- const lines:Footway[]=[];
+ const lines:Footway[]=[],seen=new Set<string>();
  for(const [name,kind,width,r] of tile.centers){
   if(kind!==1||width<45||width>420)continue;
   for(let i=2;i<r.length;i+=2){
-   const x=r[i-2]/10,z=r[i-1]/10,ux=r[i]/10-x,uz=r[i+1]/10-z,length=Math.hypot(ux,uz);
+   let x=r[i-2]/10,z=r[i-1]/10,X=r[i]/10,Z=r[i+1]/10;
+   if(x>X||x===X&&z>Z){[x,X]=[X,x];[z,Z]=[Z,z]}
+   const key=[x,z,X,Z,width].join(":");if(seen.has(key))continue;seen.add(key);
+   const ux=X-x,uz=Z-z,length=Math.hypot(ux,uz);
    if(!Number.isFinite(length)||length<8||length>Math.SQRT2*TILE)continue;
    const dx=ux/length,dz=uz/length;
    // The street renderer reserves the curb side for lamps and furniture.
    for(const side of [-1,1]){
     const offset=(width/20+1.52)*side;
     lines.push({x:x-dz*offset,z:z+dx*offset,dx,dz,length,streetWidth:width/10,
-     seed:hash([tile.id,name,x,z,r[i],r[i+1],side].join(":"))});
+     seed:hash([tile.id,name,x,z,X,Z,side].join(":"))});
    }
   }
  }
@@ -108,13 +112,19 @@ export function sidewalkIndex(tile:Tile){
 
 // Dynamic obstacles include rendered furniture and parked vehicle colliders.
 // Check the full route when entering the pool, then each step while moving.
-export function sampleFootway(run:Footway,clear:Clearance,height:(x:number,z:number)=>number|null){
+export function sampleFootway(run:Footway,clear:Clearance,height:(x:number,z:number)=>number|null,sweep?:SegmentClearance){
+ if(!Number.isFinite(run.length)||run.length<4.8)return null;
  const count=Math.ceil(run.length/.48),step=run.length/count;
  let from=0,best=0,current:number[]=[],ground:number[]=[];
  for(let i=0;i<=count;i++){
   const {x,z}=along(run,i*step),y=height(x,z);
-  if(y===null||!Number.isFinite(y)||!clear(x,z,.43)||current.length&&Math.abs(y-current[current.length-1])>.10*step){
+  if(y===null||!Number.isFinite(y)||!clear(x,z,.43)){
    current=[];from=i+1;continue;
+  }
+  if(current.length&&(Math.abs(y-current[current.length-1])>.10*step||sweep&&!sweep(along(run,(i-1)*step),{x,z},.43))){
+   // A valid endpoint can begin the next segment even when the preceding
+   // swept capsule crossed a tiny obstacle or an abrupt curb.
+   current=[];from=i;
   }
   current.push(y);
   if(current.length>ground.length){best=from;ground=current}

@@ -30,6 +30,16 @@ export function wantsSunShadows(q: keyof typeof GRAPHICS_PRESETS, mobile: boolea
   return q === "ultra" && !mobile && !apple;
 }
 
+// The street needs real directional occlusion in addition to baked contact
+// shading. Keep the indoor and mobile recovery policies intact. Medium Auto
+// may use it on the native desktop backend; WebGL2 opts in at High or Ultra.
+export function wantsExteriorSunShadows(q: keyof typeof GRAPHICS_PRESETS, mobile: boolean, apple: boolean, native: boolean, detail=false) {
+  // Explicit Manhattan Detail opts compatible desktop WebGL into the real
+  // cached sun map even if the general graphics preset is Medium. Auto
+  // can still recover to the bounded geometry-derived approximation.
+  return !mobile && !apple && (q==="ultra" || q==="high" || q==="med" && (native||detail));
+}
+
 // Fixed, calibrated exposure keeps cinema scenes stable rather than
 // allowing auto-exposure pumping. HDR retains the established calibration.
 export function displayToneProfile(hdr: boolean) {

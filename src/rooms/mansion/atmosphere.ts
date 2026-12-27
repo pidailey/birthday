@@ -1,27 +1,53 @@
 import {morningMist} from "./outdoor-model.ts";
-import type { Color,Fog } from "three";
-import { easeFogExposure,estateFogRange,outdoorFogZone } from "./atmosphere-model.ts";
+import type { Color,Fog,Scene } from "three";
+import { easeFogExposure,blendedFogRange,cityFogView,outdoorFogZone } from "./atmosphere-model.ts";
+import {easeUrbanAmount,urbanAirProfile} from "./urban-atmosphere-model.ts";
+import {urbanFogNode} from "./urban-atmosphere-node.ts";
+
+type UrbanStep={wet:number;hour:number;ground:number;enhanced:boolean};
 
 // Changing the existing fog uniforms costs no new full-screen pass or
 // geometry. Ease across the doorway to avoid a visible cut in the view.
-export function estateAtmosphere(fog:Fog){
-  let exposure:number|undefined;
+export function estateAtmosphere(fog:Fog,scene?:Scene,enhanced=false){
+  let exposure:number|undefined,cityExposure:number|undefined;
   let near=fog.near,far=fog.far,nextClock=-Infinity,hour=12;
+  let layer:ReturnType<typeof urbanFogNode>|undefined,failed=false;
+  let density:number|undefined,grade:number|undefined,ground:number|undefined;
+  if(scene&&enhanced)try{layer=urbanFogNode(scene,fog)}catch{failed=true}
+  function disableEnhanced(){
+    layer?.dispose();layer=undefined;density=grade=0;failed=true;
+  }
   return {
-    step(zone:string|null,rain:number,dt:number,haze?:number){
+    step(zone:string|null,rain:number,dt:number,haze?:number,urban?:UrbanStep){
       const outside=outdoorFogZone(zone);
       exposure=exposure===undefined?Number(outside):easeFogExposure(exposure,outside,dt);
       const now=Date.now();if(now>=nextClock){const d=new Date(now);hour=d.getHours()+d.getMinutes()/60+d.getSeconds()/3600;nextClock=now+1000;}
-      const range=estateFogRange(rain,exposure,haze??morningMist(hour,rain));
-      const cityView=zone==="grounds"||zone==="foyer"||zone==="gallery"||/^L[2-5]$/.test(zone??"");
-      // Use the same climate clock as the visible sky, including fixed presets.
-      // Start a slight aerial perspective within a long Manhattan block.
-      near=cityView?range.near*2.3:range.near;
-      far=cityView?range.far*(11.5-3*(haze??0)):range.far;
+      const cityView=cityFogView(zone);
+      cityExposure=cityExposure===undefined?Number(cityView):easeFogExposure(cityExposure,cityView,dt);
+      // Both the city exterior and views through the glass Mansion have
+      // the same long-distance weather, with no fog pop at thresholds.
+      const range=blendedFogRange(rain,exposure,haze??morningMist(hour,rain),cityExposure);
+      near=range.near;far=range.far;
+      // Height mist is outdoor only. The existing linear city sight-line
+      // through glass remains unchanged, and indoor grading returns to zero.
+      const active=!!layer&&!failed&&urban?.enhanced&&outside&&cityView;
+      const profile=active?urbanAirProfile({rain,haze:haze??0,wet:urban.wet,hour:urban.hour}):{density:0,grade:0};
+      // Pressure/mobile fallback is immediately linear. At an ordinary
+      // doorway the distant layer eases away, while the indoor display
+      // response becomes exactly neutral rather than tinting room surfaces.
+      density=!urban?.enhanced||!layer?0:density===undefined?profile.density:easeUrbanAmount(density,profile.density,dt);
+      grade=!active?0:grade===undefined?profile.grade:easeUrbanAmount(grade,profile.grade,dt);
+      const height=urban?.ground??0;
+      const target=Number.isFinite(height)?height:0;
+      ground=ground===undefined?target:easeUrbanAmount(ground,target,dt,1.8);
     },
     draw(sky:Color){
       fog.color.copy(sky);
       fog.near=near;fog.far=far;
+      layer?.draw(density??0,ground??0);
     },
+    status(){return {mode:layer&&(density??0)>.000001?"height-extinction":"linear",layerAvailable:!!layer,failed,
+      density:density??0,grade:grade??0,ground:ground??0}},
+    disableEnhanced,
   };
 }

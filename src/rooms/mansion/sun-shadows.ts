@@ -5,6 +5,10 @@ import { DEFAULT_SHADOW_FOCUS,estateShadowFocus,sameShadowFocus,shadowFocusBias,
 import {createSunCasterRevisions,type CasterScope} from "./shadow-casters.ts";
 
 const casterRevisions=createSunCasterRevisions();
+// Keep nearby tall Manhattan casters in front of the sun camera, including
+// at high solar elevations. Increasing depth alone cannot recover geometry
+// located behind the light camera. The texel resolution remains unchanged.
+export const ESTATE_SUN_DISTANCE=165;
 export function markEstateSunCasterMoved(scope?:CasterScope){casterRevisions.moved(scope);}
 
 // Keep the shadow map tied to the estate rather than the camera. The sun
@@ -14,7 +18,7 @@ export function createEstateSunShadows(light: DirectionalLight, estate: Group) {
   camera.left = camera.bottom = -56;
   camera.right = camera.top = 56;
   camera.near = .5;
-  camera.far = 150;
+  camera.far = 330;
   camera.updateProjectionMatrix();
   light.shadow.mapSize.set(2048,2048);
   light.shadow.normalBias = .065;

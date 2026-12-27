@@ -1,0 +1,186 @@
+{
+  "apiTerms": "https://polyhaven.com/our-api",
+  "codec": "WebP; linear-light sRGB resize, renormalised GL normals, lossless linear data maps",
+  "families": [
+    {
+      "asset": "painted_plaster_wall",
+      "authors": {
+        "Amal Kumar": "All"
+      },
+      "filesHash": "77e9d68a3359a2815a60a62fd3f0eba0f2f41994",
+      "license": "CC0-1.0",
+      "maps": [
+        {
+          "bytes": 24762,
+          "channel": "diff",
+          "colorSpace": "sRGB",
+          "file": "painted_plaster_wall_diff.webp",
+          "sha256": "8a90f96c47fcf6ca5fa6ccceb7853fc1ab261aa92564ab1cd226a00143da4a29",
+          "size": 512,
+          "source": {
+            "md5": "a579bdf62c32e5d8ada9b167da322416",
+            "sha256": "3a4516b94c7072b201c0423811d709ed955230114d9319888a9850ee64453d71",
+            "size": 5617058,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/painted_plaster_wall/painted_plaster_wall_diff_1k.png"
+          }
+        },
+        {
+          "bytes": 322228,
+          "channel": "nor_gl",
+          "colorSpace": "linear",
+          "file": "painted_plaster_wall_nor_gl.webp",
+          "sha256": "119c3851b44f1658432673f464c74b3e0e043bf12cf37ccf2b51c9fb31eb1e86",
+          "size": 512,
+          "source": {
+            "md5": "a040e68bcbc18ce5f9bb84649c877d01",
+            "sha256": "dfc363188b3290091601337dc1041e491b3fee5becab82f21ea219b783f12e67",
+            "size": 5688118,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/painted_plaster_wall/painted_plaster_wall_nor_gl_1k.png"
+          }
+        },
+        {
+          "bytes": 191854,
+          "channel": "arm",
+          "colorSpace": "linear",
+          "file": "painted_plaster_wall_arm.webp",
+          "sha256": "7211b0a097afb4278a43d10266497f84007c4380363210ff7cf06cce5da7e7dd",
+          "size": 512,
+          "source": {
+            "md5": "49999d9339d68766779ba7208aad0a7a",
+            "sha256": "aeeee8ebd5854b536f0fecc83b92b4af4851ab6e78cb945c006dec55929222e0",
+            "size": 3925213,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/painted_plaster_wall/painted_plaster_wall_arm_1k.png"
+          }
+        }
+      ],
+      "metadataSHA256": [
+        "147abb850a3cfaf52621f9297f295da98d753080c3f8031021e1e4b6abd727b9",
+        "1bd19a9d80f00ff073f4a9a8e99375286f31604728fd5835b0d1c1d8add3fdd6"
+      ],
+      "sourcePage": "https://polyhaven.com/a/painted_plaster_wall",
+      "sourceSpanMetres": 2.0
+    },
+    {
+      "asset": "oak_wood_planks",
+      "authors": {
+        "Dimitrios Savva": "All"
+      },
+      "filesHash": "3d6efc312fcf1704fba7b78c1aa0ffb7159ada22",
+      "license": "CC0-1.0",
+      "maps": [
+        {
+          "bytes": 8596,
+          "channel": "diff",
+          "colorSpace": "sRGB",
+          "file": "oak_wood_planks_diff.webp",
+          "sha256": "a0dc2378d3e86438b80d683abe1d8006e4da3ebb2e851041839daa99f8c7518f",
+          "size": 256,
+          "source": {
+            "md5": "c92709a90e88afbf76c46c4cd0357526",
+            "sha256": "ef8de88ede59d18445bf6e13b8ef2e815a417c099ee2f77aa558abc46fd007cc",
+            "size": 5340364,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/oak_wood_planks/oak_wood_planks_diff_1k.png"
+          }
+        },
+        {
+          "bytes": 18014,
+          "channel": "nor_gl",
+          "colorSpace": "linear",
+          "file": "oak_wood_planks_nor_gl.webp",
+          "sha256": "456d97125d37afe666d4fb4ce34e847dd93a237385fb9e9a8173437c7ea76d05",
+          "size": 256,
+          "source": {
+            "md5": "46df51c08e38f09e40a0f84e2b810b66",
+            "sha256": "7d6b3a8a4982e3adaad8ddcf69b4a41ec5d30c76a4d52172c8176a1bc8a6790c",
+            "size": 4910752,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/oak_wood_planks/oak_wood_planks_nor_gl_1k.png"
+          }
+        },
+        {
+          "bytes": 69040,
+          "channel": "arm",
+          "colorSpace": "linear",
+          "file": "oak_wood_planks_arm.webp",
+          "sha256": "48c2ddb833d6b21e82c47980430f9a95436a99827ba7e3bd0fc12f3048910efb",
+          "size": 256,
+          "source": {
+            "md5": "4924f85e4b67fdf04bb098a54f6ae197",
+            "sha256": "2e9f5cab845c4b9641d67d2d14ed54eb04e5f3b02cd790158326b30be0567a93",
+            "size": 4506921,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/oak_wood_planks/oak_wood_planks_arm_1k.png"
+          }
+        }
+      ],
+      "metadataSHA256": [
+        "8c5cc6e1e0283ad2f99a38ad2c88ac67fcc60a0030af20bddfc2eeee3e2c6708",
+        "b20fb969b02e23989cce55d3a28ec13575c76a9955eefcb5571001bccc896635"
+      ],
+      "sourcePage": "https://polyhaven.com/a/oak_wood_planks",
+      "sourceSpanMetres": 1.2000000476837158
+    },
+    {
+      "asset": "painted_metal_shutter",
+      "authors": {
+        "Charlotte Baglioni": "Photography",
+        "Dario Barresi": "Baking",
+        "Rico Cilliers": "Processing "
+      },
+      "filesHash": "10d2f71789c8dc02a4a0e6cbb20d021a6c032d42",
+      "license": "CC0-1.0",
+      "maps": [
+        {
+          "bytes": 5414,
+          "channel": "diff",
+          "colorSpace": "sRGB",
+          "file": "painted_metal_shutter_diff.webp",
+          "sha256": "52849a5d2cd74d924a4ebb5d21febb52afd61cde943c1c01b8dd446d2d067281",
+          "size": 256,
+          "source": {
+            "md5": "3e052bd1f0261b747bb7314bf02c20be",
+            "sha256": "10c8b67d4a8e1e29a3d65726f22f18bf6a2ca9d5a666c99e4b48084d91c84367",
+            "size": 5285753,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/painted_metal_shutter/painted_metal_shutter_diff_1k.png"
+          }
+        },
+        {
+          "bytes": 54956,
+          "channel": "nor_gl",
+          "colorSpace": "linear",
+          "file": "painted_metal_shutter_nor_gl.webp",
+          "sha256": "908b300345517c2d68a8557d51e50a35e8435b9a751bce4a9a05157db108dd4c",
+          "size": 256,
+          "source": {
+            "md5": "1e67fb99512cdc4763e8b781041b8d85",
+            "sha256": "646dd07ea78a4c169753aaa58140e3b3aecae809d096e7726f7ae56dfa591233",
+            "size": 5330835,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/painted_metal_shutter/painted_metal_shutter_nor_gl_1k.png"
+          }
+        },
+        {
+          "bytes": 31024,
+          "channel": "arm",
+          "colorSpace": "linear",
+          "file": "painted_metal_shutter_arm.webp",
+          "sha256": "3579dfc4cc7a2deb0f9b91fb6ee359fed61fd9ff4ae5dc338b5e360f200d09fc",
+          "size": 256,
+          "source": {
+            "md5": "07c1c064c9b04857c36f31f6a2401d61",
+            "sha256": "3334e449fa49161e751a15a015567b3f7b2cc09381ac08da54ffcbc534d3bf12",
+            "size": 3528794,
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/painted_metal_shutter/painted_metal_shutter_arm_1k.png"
+          }
+        }
+      ],
+      "metadataSHA256": [
+        "5e41f8f7ff0e4e53a388f903cdf33765ef9f12c7ae4aa3eb8b58b28246fa11c3",
+        "1e2494528c5a538e35196f5bc28f726cc84cadf44cd9e5de289d9158e0b3cfda"
+      ],
+      "sourcePage": "https://polyhaven.com/a/painted_metal_shutter",
+      "sourceSpanMetres": 2.0
+    }
+  ],
+  "license": "https://polyhaven.com/license",
+  "maxRGBA8TextureBytesWithMips": 6291453,
+  "schema": 1,
+  "totalBytes": 725888
+}
