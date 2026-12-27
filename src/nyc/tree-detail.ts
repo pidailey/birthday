@@ -1,7 +1,10 @@
 import * as THREE from "three";
 import type {CityMaterials} from "./materials.ts";
 import {TILE,type Tile} from "./model.ts";
-import {TREE_TEXTURE_SIZE,treeRandom,treeLeafPixels,treeBarkPixels} from "./tree-appearance.ts";
+import {treeRecipe,batchCards,budgetFor} from "./tree-species/recipe.ts";
+import {leafAtlasMipmaps} from "./tree-species/atlas.ts";
+import {pilotHistoricalSpecies} from "./tree-species/pilot.ts";
+import {TREE_TEXTURE_SIZE,treeRandom,treeBarkPixels} from "./tree-appearance.ts";
 
 // Surveyed NYC 2015 street-tree census coordinates and DBH are unchanged. Crown architecture,
 // branch angles and evergreen-like colour variation are original approximations,
@@ -18,54 +21,63 @@ function physicalTexture(pixels:Uint8Array,repeat=false,linear=false){
 }
 export function createTreeDetailMaterials(){
   const bark=treeBarkPixels();
-  return {closeFoliage:new THREE.MeshStandardMaterial({map:physicalTexture(treeLeafPixels()),alphaTest:.38,side:THREE.DoubleSide,depthWrite:true,transparent:false,roughness:.94,metalness:0}),
+  return {closeFoliage:new THREE.MeshStandardMaterial({vertexColors:true,alphaTest:.38,side:THREE.DoubleSide,depthWrite:true,transparent:false,roughness:.94,metalness:0}),
     closeBark:new THREE.MeshStandardMaterial({map:physicalTexture(bark.color,true),normalMap:physicalTexture(bark.normal,true,true),normalScale:new THREE.Vector2(.55,.55),roughness:1,metalness:0})};
 }
 export function realisticTreeBudget(mobile:boolean){return {trees:mobile?2:8,radius:35,cards:mobile?54:132,branches:mobile?4:7,twigs:mobile?1:2};}
-function buildCloseTrees(group:THREE.Group,trees:Tree[],m:ReturnType<typeof createTreeDetailMaterials>,mobile:boolean){
-  if(!trees.length)return;
-  const b=realisticTreeBudget(mobile),n=trees.length,wood=new THREE.InstancedMesh(new THREE.CylinderGeometry(.75,1,1,mobile?7:10),m.closeBark,n*(3+b.branches*(1+b.twigs))),leaves=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),m.closeFoliage,n*b.cards);
-  const o=new THREE.Object3D(),up=new THREE.Vector3(0,1,0),a=new THREE.Vector3(),end=new THREE.Vector3(),d=new THREE.Vector3(),tint=new THREE.Color();let wi=0,li=0;
-  const limb=(x:number,y:number,z:number,xx:number,yy:number,zz:number,r:number,shade:number)=>{a.set(x,y,z);end.set(xx,yy,zz);d.copy(end).sub(a);const length=d.length();o.position.copy(a).add(end).multiplyScalar(.5);o.quaternion.setFromUnitVectors(up,d.normalize());o.scale.set(r,length,r);o.updateMatrix();wood.setMatrixAt(wi,o.matrix);wood.setColorAt(wi++,tint.setScalar(shade));};
-  for(const t of trees){
-    const r=rng(t.seed^0x67a5c023),theta=r()*Math.PI*2,tr=Math.min(.48,Math.max(.055,t.dbh*.0127)),lean=(r()-.5)*t.r*.20,tx=t.x+Math.cos(theta)*lean,tz=t.z+Math.sin(theta)*lean;
-    const crownTop=t.h*.76,foot=Math.min(.16,t.h*.045);
-    const axis=(y:number)=>{const u=THREE.MathUtils.clamp(y/crownTop,0,1);return {x:t.x+(tx-t.x)*u*u,z:t.z+(tz-t.z)*u*u};};
-    // Ground contact is anchored at the survey point. The short collar tapers
-    // inward (no wider than the old trunk radius); later sections remain
-    // connected and gently curved rather than a single straight cylinder.
-    const ap=axis(foot),mid=axis(t.h*.43);
-    limb(t.x,t.b,t.z,ap.x,t.b+foot,ap.z,tr,.70+r()*.19);
-    limb(ap.x,t.b+foot,ap.z,mid.x,t.b+t.h*.43,mid.z,tr*.75,.79+r()*.18);
-    limb(mid.x,t.b+t.h*.43,mid.z,tx,t.b+crownTop,tz,tr*.5625,.76+r()*.22);
-    const cluster:{x:number;y:number;z:number;ang:number}[]=[];
-    for(let k=0;k<b.branches;k++){
-      const ang=theta+k*2.399963+(r()-.5)*.36,upper=k%3===0,reach=t.r*(upper?.40+.27*r():.59+.26*r()),x=tx+Math.cos(ang)*reach,z=tz+Math.sin(ang)*reach,y=t.b+t.h*(upper?.82+.13*r():.68+.12*r()),start=t.b+t.h*(upper?.54+.10*r():.35+.15*r());
-      const base=axis(start-t.b);limb(base.x,start,base.z,x,y,z,tr*(.29+.17*r()),.72+r()*.24);cluster.push({x,y,z,ang});
-      for(let i=0;i<b.twigs;i++){
-        const a=ang+(i?1:-1)*(.32+r()*.5),length=t.r*(.21+r()*.18),xx=x+Math.cos(a)*length,zz=z+Math.sin(a)*length,yy=y+t.h*(.07+r()*.09);limb(x,y,z,xx,yy,zz,tr*(.09+r()*.08),.68+r()*.3);cluster.push({x:xx,y:yy,z:zz,ang:a});
-      }
+// Lazily allocate one shared atlas per world only when Detail is released;
+ // base-first startup and ordinary medium/far trees need no leaf asset.
+function prepareFamilyAtlas(m:THREE.MeshStandardMaterial){
+  if(m.userData.cityDisposed||m.userData.treeFamilyUnavailable)return false;
+  if(m.userData.treeFamilyAtlasReady)return !!m.map;
+  let atlas:THREE.DataTexture|undefined;
+  try{
+    const levels=leafAtlasMipmaps(),base=levels[0];
+    atlas=new THREE.DataTexture(base.data,base.width,base.height,THREE.RGBAFormat);
+    atlas.colorSpace=THREE.SRGBColorSpace;atlas.wrapS=atlas.wrapT=THREE.ClampToEdgeWrapping;
+    atlas.magFilter=THREE.LinearFilter;atlas.minFilter=THREE.LinearMipmapLinearFilter;atlas.anisotropy=1;
+    // Pixels have already been explicitly reversed once. No backend-specific
+    // UV shader or flip and no mip generation across family boundaries.
+    atlas.flipY=false;atlas.generateMipmaps=false;atlas.mipmaps=levels;atlas.needsUpdate=true;
+    m.map=atlas;m.userData.treeFamilyAtlasReady=true;m.needsUpdate=true;return true;
+  }catch{atlas?.dispose();m.userData.treeFamilyUnavailable=true;return false}
+}
+function buildCloseTrees(group:THREE.Group,trees:Tree[],m:ReturnType<typeof createTreeDetailMaterials>,mobile:boolean,tileId:string){
+  if(!trees.length||!prepareFamilyAtlas(m.closeFoliage))return false;
+  const tier=mobile?"close-mobile":"close",b=budgetFor(tier);
+  let wood:THREE.InstancedMesh|undefined,geometry:THREE.BufferGeometry|undefined;
+  try{
+    const recipes=trees.map(t=>treeRecipe({x:t.x,z:t.z,ground:t.b,dbhIn:t.dbh,seed:t.seed,
+      historicalSpecies:pilotHistoricalSpecies(tileId,Math.round(t.x*10),Math.round(t.z*10),t.dbh)},tier));
+    if(recipes.some(r=>!r||r.wood.length!==b.wood||r.cards.length!==b.cards))return false;
+    const valid=recipes.filter(r=>r!==null),data=batchCards(valid);
+    if(valid.length!==trees.length||data.cards!==trees.length*b.cards)return false;
+    wood=new THREE.InstancedMesh(new THREE.CylinderGeometry(.75,1,1,mobile?7:10),m.closeBark,trees.length*b.wood);
+    const o=new THREE.Object3D(),up=new THREE.Vector3(0,1,0),a=new THREE.Vector3(),c=new THREE.Vector3(),d=new THREE.Vector3(),shade=new THREE.Color();
+    let i=0;
+    for(const r of valid)for(const limb of r.wood){
+      a.set(...limb.a);c.set(...limb.b);d.copy(c).sub(a);
+      const length=d.length();o.position.copy(a).add(c).multiplyScalar(.5);o.quaternion.setFromUnitVectors(up,d.normalize());o.scale.set(limb.baseRadius,length,limb.baseRadius);o.updateMatrix();
+      wood.setMatrixAt(i,o.matrix);wood.setColorAt(i++,shade.setScalar(limb.shade));
     }
-    // Local branch-oriented leaf masses with open gaps and many depth layers.
-    // Every card is several leaves on one twig, not a flat billboard tree.
-    cluster.push({x:tx,y:t.b+t.h*.93,z:tz,ang:theta});
-    for(let i=0;i<b.cards;i++){
-      const c=cluster[i%cluster.length],ang=c.ang+(r()-.5)*2.75,yy=(r()-.5)*t.h*.19,spread=t.r*(.09+r()*.24);
-      let x=c.x+Math.cos(ang)*spread,z=c.z+Math.sin(ang)*spread;
-      const dx=x-t.x,dz=z-t.z,reach=Math.hypot(dx,dz),maxReach=t.r*.91;
-      if(reach>maxReach){x=t.x+dx*maxReach/reach;z=t.z+dz*maxReach/reach;}
-      o.position.set(x,c.y+yy,z);o.rotation.set((r()-.5)*1.9,ang+(r()-.5)*1.8,(r()-.5)*2.4);
-      const width=t.r*(.32+r()*.29);o.scale.set(width,width*(.78+r()*.48),1);o.updateMatrix();leaves.setMatrixAt(li,o.matrix);
-      // Different branch positions temper repeated leaf colours without a
-      // species claim, oversaturated green, or large spherical crown facets.
-      const warm=(t.seed%13)/12*.10,shade=.78+r()*.20;
-      leaves.setColorAt(li++,tint.setRGB(shade+warm*.35,.83+r()*.16-warm*.28,.72+r()*.22-warm*.25));
-    }
-  }
-  for(const mesh of [wood,leaves]){mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.computeBoundingSphere();}
-  // Names intentionally do not match the city shadow-caster rules: dense
-  // cutout leaf cards should not multiply the desktop shadow draw overhead.
-  wood.name="Nearby textured woody limbs";leaves.name="Nearby alpha-tested leaf sprays";group.add(wood,leaves);
+    wood.instanceMatrix.needsUpdate=true;if(wood.instanceColor)wood.instanceColor.needsUpdate=true;wood.computeBoundingSphere();
+    geometry=new THREE.BufferGeometry();
+    geometry.setAttribute("position",new THREE.BufferAttribute(data.position,3));
+    geometry.setAttribute("normal",new THREE.BufferAttribute(data.normal,3));
+    geometry.setAttribute("uv",new THREE.BufferAttribute(data.uv,2));
+    geometry.setAttribute("color",new THREE.BufferAttribute(data.color,3));
+    geometry.setIndex(new THREE.BufferAttribute(data.index,1));geometry.computeBoundingBox();geometry.computeBoundingSphere();
+    const leaves=new THREE.Mesh(geometry,m.closeFoliage);
+    // Actual static indexed layout: each leaf card is four consecutive
+    // vertices and exactly six indices. Future pedestrian obstacle review
+    // can derive each actual card AABB, never trust descriptive metadata.
+    leaves.userData.treeFamilyCards=data.cards;
+    wood.name="Nearby textured woody limbs";leaves.name="Nearby alpha-tested leaf sprays";
+    group.add(wood,leaves);
+    group.userData.treeFamilyDetail={revision:1,cards:data.cards,trees:valid.length,
+      historicalSamples:valid.filter(r=>r.basis==="historical_species").length,illustrativeSamples:valid.filter(r=>r.basis!=="historical_species").length};
+    return true;
+  }catch{wood?.geometry.dispose();wood?.dispose();geometry?.dispose();return false}
 }
 function lobeGeometry(detail:boolean){
   const g=new THREE.IcosahedronGeometry(1,detail?1:0),p=g.getAttribute("position"),n=g.getAttribute("normal");
@@ -110,7 +122,7 @@ export function buildTreeDetail(tile:Tile,m:CityMaterials,mobile:boolean,height:
   // Explicit high-fidelity quality only: use at most a few closest surveyed
   // trees, leave all other tree positions/medium LOD untouched.
   const cm=m as CityMaterials & ReturnType<typeof createTreeDetailMaterials>;
-  if(realistic&&cm.closeFoliage&&cm.closeBark){const b=realisticTreeBudget(mobile),close=trees.filter(t=>dist(t)<=b.radius**2).sort((a,b)=>dist(a)-dist(b)).slice(0,b.trees),ids=new Set(close);buildCloseTrees(g,close,cm,mobile);trees=trees.filter(t=>!ids.has(t));if(!trees.length)return g;}
+  if(realistic&&cm.closeFoliage&&cm.closeBark){const b=realisticTreeBudget(mobile),close=trees.filter(t=>dist(t)<=b.radius**2).sort((a,b)=>dist(a)-dist(b)).slice(0,b.trees),ids=new Set(close);if(buildCloseTrees(g,close,cm,mobile,tile.id)){trees=trees.filter(t=>!ids.has(t));if(!trees.length)return g;}}
   // Bound expensive detail by both proximity and a strict per-tile count.
   const near=trees.filter(t=>dist(t)<=budget.nearRadius**2).sort((a,b)=>dist(a)-dist(b)).slice(0,budget.nearTrees);for(const t of near)t.detail=true;
   const far=trees.length-near.length;

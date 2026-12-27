@@ -45,7 +45,7 @@ test("actual census anchors, base radii, seam clearance and bounded close detail
   const b=realisticTreeBudget(mobile),budget=treeDetailBudget(mobile),dist=([x,z])=>(x/10-focus.x)**2+(z/10-focus.z)**2;
   const expected=tile.trees.map((r,i)=>({r,i,d:dist(r)})).sort((a,b)=>a.d-b.d||a.i-b.i).slice(0,budget.trees).filter(x=>x.d<=b.radius**2).slice(0,b.trees);
   const group=buildTreeDetail(tile,materials,mobile,(x,z)=>tileHeight(tile,x,z),focus,true),wood=group.getObjectByName("Nearby textured woody limbs"),leaves=group.getObjectByName("Nearby alpha-tested leaf sprays");
-  assert.equal(wood.count,expected.length*(3+b.branches*(1+b.twigs)));assert.equal(leaves.count,expected.length*b.cards);
+  assert.equal(wood.count,expected.length*(3+b.branches*(1+b.twigs)));assert.equal(leaves.geometry.index.count/6,expected.length*b.cards);assert.equal(leaves.geometry.attributes.position.count/4,expected.length*b.cards);
   for(let i=0;i<expected.length;i++){
    const [px,pz,dbh]=expected[i].r,x=px/10,z=pz/10,r=Math.min(.48,Math.max(.055,dbh*.0127));
    wood.getMatrixAt(i*(3+b.branches*(1+b.twigs)),matrix);
@@ -56,8 +56,9 @@ test("actual census anchors, base radii, seam clearance and bounded close detail
   }
   let triangles=0;
   for(const m of group.children){
-   assert.ok(m.instanceMatrix.array.every(Number.isFinite));
-   triangles+=(m.geometry.index?.count??m.geometry.getAttribute("position").count)/3*m.count;
+   if(m.isInstancedMesh)assert.ok(m.instanceMatrix.array.every(Number.isFinite));
+   else assert.ok(m.geometry.getAttribute("position").array.every(Number.isFinite));
+   triangles+=(m.geometry.index?.count??m.geometry.getAttribute("position").count)/3*(m.isInstancedMesh?m.count:1);
   }
   assert.ok(group.children.length<=6&&triangles<=(mobile?30000:100000));
  }
