@@ -4,7 +4,7 @@ Instructions for any coding agent. This file is the single source of truth. Chat
 
 ## Start here
 
-- Read [README.md](README.md) first. It is the architecture roadmap: source locations, room IDs, interaction anchors, the code map and the GitHub Pages workflow. Use its code map to open the right file directly instead of exploring.
+- Read [README.md](README.md), then the [maintenance index](docs/maintenance-index.md). It is the architecture roadmap: source locations, room IDs, interaction anchors, the code map and the GitHub Pages workflow. Use its code map to open the right file directly instead of exploring.
 - Do not read `package-lock.json`, `src/assets/` (generated bake data and images), `dist/` or `node_modules/` unless the task is about them.
 - There is no changelog file. Use `git log` for history.
 
@@ -18,7 +18,7 @@ Instructions for any coding agent. This file is the single source of truth. Chat
 
 - Search first (`grep -n` or `rg`), then read a line range. Do not read a whole file over about 300 lines or re-read a file already in context.
 - Make targeted edits. Never rewrite a whole file for a small change.
-- Keep new code in modules under about 300 lines. When you change part of a large file, move that part into its own module behind a barrel export so existing imports keep working (see `src/rooms/auditorium/studio/devices/processing.ts`).
+- Prefer small cohesive modules; split a large file only where ownership and tests support a behavior-preserving boundary. Preserve public imports, side-effect order and generated receipt contracts.
 - Put pure logic (maths, rules, generators) in small modules that import with explicit `.ts` extensions, and add a test in `tests/`. Prefer running a test to rereading code.
 - Remove unused code and imports. `tsc` runs with `noUnusedLocals` and `noUnusedParameters`.
 
@@ -32,7 +32,7 @@ Instructions for any coding agent. This file is the single source of truth. Chat
 ## Working through a GitHub connector (no local machine)
 
 - Fetch single files or line ranges by path. Do not download the whole repo unless a task needs it.
-- Tests and the build cannot run in chat. Push one commit per change through the git data API (blobs, tree, commit, then a fast-forward ref update) and check the GitHub Actions run afterwards.
+- Use attached or isolated compute to run tests/build before publishing when available. If the connector is the only execution path, clearly report unrun checks; verify immutable base/changed blobs and use a nonforce exact child with CI readback. Never publish a partially tested candidate merely to save setup.
 - Before pushing, confirm the files you changed have not changed upstream since you read them.
 
 ## Git

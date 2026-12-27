@@ -1,5 +1,7 @@
 # Private screening pavilion
 
+> Historical estate feature: the detached outdoor campus is no longer mounted as playable scenery. Keep this record for source, bake and regression context; see [current Manhattan exterior](nyc-exterior.md).
+
 An independent, ground-floor west-front screening room between the conservatory and west half-court. The existing B auditorium and Speaker Gallery are not cut or rearranged, and there is no new basement access shaft. The building occupies the previously unused rectangle x −2.68…2.88, z 14.85…19.10 (world metres), with a flush 0.45 m connector from its south entrance to the established west court path. The surrounding mansion, trees, other annexes and court approach retain their original footprints.
 
 Enter from the existing west half-court path and tap **Private screening entrance**. The opaque timber/acoustic sliding door uses the native synchronized motion and player-crossing hold. Three premium leather seats use the normal sit/stand interaction and collision-tested rear access. The local 3.52 m, 16:9 screen faces a matte acoustic wall; woven absorption, walnut diffusion, stitched upholstery and subdued bronze detailing retain the mansion's material family.

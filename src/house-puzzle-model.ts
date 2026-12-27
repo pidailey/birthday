@@ -1,7 +1,7 @@
 // Original 4 × 4 cooperative lights puzzle. XOR neighbor toggles commute,
 // while the round is included in each tap so delayed actions from an older
 // board cannot disturb a restarted puzzle.
-export const PUZZLE_CELLS=16,MAX_ROUND=1_000_000;
+export const MAX_ROUND=1_000_000;
 export const PUZZLE_MASKS=Array.from({length:16},(_,cell)=>{
  const x=cell%4,y=Math.floor(cell/4);let mask=1<<cell;
  if(x>0)mask|=1<<(cell-1);if(x<3)mask|=1<<(cell+1);

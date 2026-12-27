@@ -1,5 +1,7 @@
 # South leisure campus foundation
 
+> Historical estate feature: the detached outdoor campus is no longer mounted as playable scenery. Keep this record for source, bake and regression context; see [current Manhattan exterior](nyc-exterior.md).
+
 The original garden remains x −21…57 m and z −38…42 m. A separate southern
 campus extends south to z78, with entry through a new 4.8 m gateway at x18,z42
 aligned with the existing arrival drive. Only the short opening in the old

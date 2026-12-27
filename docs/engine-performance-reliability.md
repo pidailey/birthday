@@ -1,6 +1,6 @@
 # Engine performance and reliability review
 
-Independent review only. Do not deploy or merge until the primary review. This branch preserves main, art direction and source-backed NYC geometry. The gameplay PIN and city gate are unchanged.
+**Historical benchmark.** The streamed row cache and resource-retirement changes from this review are integrated; the separately proposed shared lifecycle patch remains a dated fixture, not an instruction to reapply it. The following measurements belong only to the immutable baseline/candidate recorded below, not current performance. The newer city gate path has different controls.
 
 ## Immutable inputs
 

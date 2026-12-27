@@ -1,6 +1,6 @@
 import {MANSION_ENTRY} from "./nyc/site.ts";
 // Import the same layout constants used for player collision and geometry.
-import {CORE,GROUNDS,UPPER,FRONT,BALCONY,SUITES} from "./rooms/mansion/layout";
+import {CORE,GROUNDS,FRONT,BALCONY,SUITES} from "./rooms/mansion/layout";
 import {LIFT,BASEMENT_Y,cinemaWorld} from "./rooms/mansion/basement";
 import {AUDITORIUM,AUDITORIUM_DOOR,CONTROL_ROOMS,TIER_Y,controlDoorZ} from "./rooms/auditorium/layout";
 import {ORIGINAL_DOOR,ORIGINAL_ROOM,ORIGINAL_BALCONY,ORIGINAL_LANDING,BALCONY_PASSAGE} from "./rooms/mansion/legacy-room/layout";
@@ -38,7 +38,6 @@ export const mapBaseRooms:MapRoom[]=[
  {id:"L1-balcony",name:"Birthday balcony",floor:"L1",bounds:ORIGINAL_BALCONY,kind:"indoor",entrance:{x:ORIGINAL_ROOM.x2,z:BALCONY_PASSAGE.z}}
 ];
 export const mapLiftBounds=LIFT;
-export const mapFloorLevels:Record<Floor,number>={G:0,"1":UPPER,B:BASEMENT_Y,L1:0};
 export const mapFallbackBounds:Record<Floor,Bounds>={G:GROUNDS,"1":{...CORE,z2:BALCONY.z2},B:worldBounds({x1:AUDITORIUM.x1-6,x2:AUDITORIUM.x2+10,z1:AUDITORIUM.z1-8,z2:AUDITORIUM.z2+8}),L1:{x1:ORIGINAL_ROOM.x1,x2:ORIGINAL_BALCONY.x2,z1:ORIGINAL_ROOM.z1,z2:LIFT.z2}};
 // Ensure the map always knows suite entrance metadata even before the
 // authoritative registry has initialized; future registered annexes are

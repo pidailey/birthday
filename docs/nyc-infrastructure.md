@@ -1,7 +1,7 @@
 # Manhattan infrastructure review · v1
 
-**Offline only.** Base `bf0ead4b1171834dcc65f8614f4284aa3c3ad4f6` on pidailey/birthday.
-The proposed packs are outside public and the Vite dependency graph. No route is enabled.
+**Historical offline study.** Base `bf0ead4b1171834dcc65f8614f4284aa3c3ad4f6` on pidailey/birthday.
+The proposed packs are outside public and the Vite dependency graph. No infrastructure route is enabled. The later custom gate seam corrects the exact fictional-parcel obstruction and blends its apron; see [current exterior](nyc-exterior.md). The earlier replay below is preserved as evidence at the stated base, not a current gate failure report.
 The geometry describes historical evidence and physical clearance candidates. Public access,
 crossing permission, signals, barriers, closures, wheelchair suitability and current safety remain unknown.
 
@@ -127,7 +127,7 @@ timestamps, response lengths and digests are in the source lock. The XZ archives
 concatenate the exact unauthenticated API responses at the listed uncompressed
 offsets. Reopen those bytes for reproducibility. Live endpoints can change and
 tie order is not guaranteed. Total selected SODA payload 8,308,306 bytes.
-No imagery, person records, account data or keys. [NYC Open Data policy](https://opendata.cityofnewyork.us/wp-content/uploads/NYC_OpenData_TechnicalStandardsManual.pdf)
+No imagery, person records, account data or keys. [NYC Open Data policy](https://cityofnewyork.github.io/opendatatsm/publicpolicies.html)
 §2.3.3 describes unrestricted public use without licensing requirements.
 Observe [City terms](https://www.nyc.gov/home/terms-of-use.page) and agency caveats.
 Attribution and modifications are retained here. No separate CC0 claim.

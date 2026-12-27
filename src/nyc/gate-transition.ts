@@ -1,7 +1,7 @@
 import {CITY_SITE,MANSION_ENTRY,MANSION_LOT,estateGateExit,cityToEstate,withinProperty,type GroundPoint} from "./site.ts";
 import {surfaceAt,tileID,tileOrigin,tileHeight,type Tile} from "./model.ts";
 export type GatePose=GroundPoint&{yaw:number;pitch:number};
-export const GATE_LEAVE_Z=27.65,GATE_CROSS_Z=28.2,GATE_OUT_Z=28.45,GATE_IN_Z=27.15;
+export const GATE_OUT_Z=28.45,GATE_IN_Z=27.15;
 export const GATE_HALF_WIDTH=1.75;
 export const GATE_APPROACH={x1:15.7,x2:20.3,z1:27.8,z2:33.3,levelEnd:34.5} as const;
 const smooth=(t:number)=>{const a=Math.max(0,Math.min(1,t));return a*a*(3-2*a)};

@@ -1,5 +1,7 @@
 # North botanical greenhouse
 
+> Historical estate feature: the detached outdoor campus is no longer mounted as playable scenery. Keep this record for source, bake and regression context; see [current Manhattan exterior](nyc-exterior.md).
+
 A freestanding 9.6 × 7.5 m greenhouse on the previously vacant north lawn
 (near the observatory route, x = 4.2–13.8 m and z = −31.2…−23.7 m).
 The angled spur enters between two existing observatory bollards. It leaves

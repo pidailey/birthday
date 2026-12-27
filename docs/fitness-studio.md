@@ -1,5 +1,7 @@
 # South fitness studio
 
+> Historical estate feature: the detached outdoor campus is no longer mounted as playable scenery. Keep this record for source, bake and regression context; see [current Manhattan exterior](nyc-exterior.md).
+
 The fitness studio occupies the reserved southwestern campus plot `x −18..−4,
 z 62.5..74.5`. Take the covered promenade south and turn west at the central
 cross-path. Tap the glazed north entrance to open it.

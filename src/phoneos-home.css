@@ -1,0 +1,93 @@
+#phos .house-app{height:100%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;background:linear-gradient(160deg,#24324a,#101118 45%);color:#fafaff;padding:74px 22px 80px;font:17px/1.45 system-ui}
+#phos .house-app h1{font-size:34px;margin:0 0 12px}
+#phos .house-app h2{font-size:20px;color:#91cdff;margin:24px 0 3px}
+#phos .house-app p{margin:0 0 18px;color:#dee1ed}
+#phos .house-app button{display:flex;align-items:center;justify-content:space-between;padding:18px;border:none;border-radius:18px;width:100%;margin-bottom:10px;color:white;background:#ffffff14;font:600 17px system-ui}
+#phos .house-app button::after{content:attr(data-value);font-size:15px;font-weight:500}
+#phos .house-app button[aria-pressed=true]{background:#fff2d2;color:#48310c}
+.gentle-motion :is(#ph,#win,.aud-console) *{animation-duration:1ms!important;transition-duration:1ms!important}
+.gentle-flash :is(#stage,.aud-console canvas,#ph video){filter:brightness(.8) contrast(.78)}
+.gentle-flash :is(#ph,#win,.aud-console) *{animation-iteration-count:1!important}
+
+/* Home uses the same transport nodes as the studio and party host. */
+#phos .phone-home{background:#080808;color:#fff;box-sizing:border-box;accent-color:white}
+#phos .phone-home .home-switches button{padding:15px 16px;border-radius:13px;background:#202020}
+#phos .phone-home .home-switches button[aria-pressed=true],#phos .phone-home .cinema-transport button[aria-pressed=true]{background:#fff;color:#111}
+#phos .phone-home .cinema-transport [role=group] button[aria-pressed=true]{background:transparent}
+#phos .phone-home h1{letter-spacing:-1px;margin-bottom:0}
+#phos .phone-home .home-location{font-size:15px;color:#bbb;text-transform:capitalize}
+#phos .phone-home [hidden]{display:none!important}
+#phos .phone-home h2{font-size:19px;margin:21px 0 10px;color:#fff}
+#phos .phone-home button{transition:background-color .25s,color .25s,transform .18s;cursor:pointer}
+#phos .phone-home button:active{transform:scale(.965)}
+#phos .phone-home button:disabled{opacity:.48}
+#phos .home-cinema{padding:15px;border-radius:18px;background:#191919;animation:home-reveal .42s cubic-bezier(.2,.75,.25,1)}
+#phos .home-cinema header{display:flex;gap:10px;align-items:center;margin-bottom:13px;color:#fff}
+#phos .home-cinema strong{display:block;font-size:21px;color:#fff}
+#phos .home-output{margin-left:auto;border-radius:16px;padding:5px 9px;background:#ffffff16;font-size:12px;font-weight:650;color:#fff;transition:background .35s}
+#phos .home-output:after{content:"Preview"}
+#phos .home-cinema:has([data-transmit][aria-pressed=true]) .home-output{color:#fff;background:#444}
+#phos .home-cinema:has([data-transmit][aria-pressed=true]) .home-output:after{content:"Hall"}
+#phos .home-cinema p{margin:0;font-size:15px;color:#fff}
+#phos .cinema-transport{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#phos .cinema-transport>div{display:contents}
+#phos .cinema-transport :is(section,[role=status],[role=group],.media-timeline,[data-enable]){grid-column:1/-1}
+#phos .cinema-transport [role=status]{overflow-wrap:anywhere}
+#phos .cinema-transport [role=status]:empty{display:none}
+#phos .cinema-transport [data-buffer]{color:#fff;font-size:13px}
+#phos .cinema-transport button{justify-content:center;font-size:15px;min-height:45px;padding:10px 6px;margin:0;border-radius:14px;background:#ffffff18}
+#phos .cinema-transport button:after{display:none}
+#phos .cinema-transport section{grid-row:2;background:#111;border-radius:15px;padding:12px;animation:home-reveal .28s ease-out}
+#phos .cinema-transport section button{margin-top:7px}
+#phos .cinema-transport select{box-sizing:border-box;width:100%;height:44px;margin-top:9px;border-radius:10px;font:15px system-ui;color:#fff;background:#333;border:1px solid #ffffff30}
+#phos .cinema-transport [role=group]{display:flex;padding:4px;border-radius:17px;background:#0004;position:relative;isolation:isolate}
+#phos .cinema-transport [role=group]:before{content:"";position:absolute;inset:4px 50% 4px 4px;background:#fff;border-radius:14px;transition:transform .32s cubic-bezier(.2,.8,.25,1);z-index:-1}
+#phos .cinema-transport [role=group]:has([data-transmit][aria-pressed=true]):before{transform:translateX(100%)}
+#phos .cinema-transport [role=group] button{background:none;min-height:40px}
+#phos .cinema-transport [aria-pressed=true]{color:#111}
+#phos .cinema-transport .media-timeline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;accent-color:#fff}
+#phos .cinema-transport .media-timeline:has([data-play][hidden]){display:none}
+#phos .cinema-transport [data-play]{width:82px;background:#fff;color:#111}
+#phos .cinema-transport [data-seek]{flex:1;min-width:0;height:38px;touch-action:none}
+#phos .cinema-transport [data-times]{font:13px ui-monospace,monospace}
+#phos .cinema-transport [data-loop]{margin-left:auto;display:flex;align-items:center;gap:6px}
+#phos .cinema-transport [data-loop] input{width:20px;height:20px}
+#phos .phone-home [data-device="Screen curtains"]:before{content:"";width:22px;height:19px;border-block:2px solid currentColor;background:linear-gradient(currentColor,currentColor) left/var(--fold,50%) 100% no-repeat,linear-gradient(currentColor,currentColor) right/var(--fold,50%) 100% no-repeat;transition:background-size .55s ease}
+#phos .phone-home [data-device="Screen curtains"][aria-pressed=true]{--fold:17%}
+@keyframes home-reveal{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.gentle-motion #phos .phone-home *, .gentle-motion #phos .phone-home *:before{animation:none;transition:none}
+@media(prefers-reduced-motion:reduce){#phos .phone-home *,#phos .phone-home *:before{animation:none;transition:none}}
+#phos .cinema-transport [data-picture]{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px}
+#phos .cinema-transport [data-picture] select{width:52%;margin:0;padding:0 10px}
+
+/* Accessibility preferences apply to the scrollable native content, not the
+   device's fixed screen geometry; long labels reflow without overlapping. */
+#phos .house-app{font-size:calc(17px * var(--phone-font-scale,1));padding-bottom:calc(80px + env(safe-area-inset-bottom,0px));}
+#phos .house-app h1{font-size:calc(34px * var(--phone-font-scale,1));}
+#phos .house-app h2{font-size:calc(20px * var(--phone-font-scale,1));}
+#phos .house-app button{font-size:calc(17px * var(--phone-font-scale,1));min-height:44px;gap:12px;text-align:start;white-space:normal;}
+#phos .house-app button::after{font-size:calc(14px * var(--phone-font-scale,1));flex:none;max-width:42%;overflow-wrap:anywhere;}
+#phos .phone-input-options label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;min-height:48px;}
+#phos .phone-input-options select{max-width:52%;padding:9px;border:1px solid #64758b;border-radius:10px;background:#202633;color:#fff;font:inherit;}
+#phscr.large-targets .house-app button,#phscr.large-targets .house-app select{min-height:56px}
+#phscr.large-targets #pho-hb{height:54px}
+#phscr.tap-feedback :is(button,[role="button"]):active{outline:3px solid #91cdff;outline-offset:-3px}
+#phos .swc:focus-visible{outline:3px solid #91cdff;outline-offset:2px}
+#phos .phone-home .home-supply{background:#202a36;border:1px solid #617187;border-radius:13px;padding:12px;font-size:calc(15px * var(--phone-font-scale,1));color:#f5f7fb}
+#phos .phone-home .home-supply[data-status="No supply"],#phos .phone-home .home-supply[data-status="Off"]{border-color:#ffd17d}
+#phos .phone-home .home-search-label{display:block;font-size:calc(15px * var(--phone-font-scale,1));font-weight:600;margin-bottom:15px}
+#phos .phone-home .home-search{display:block;width:100%;box-sizing:border-box;margin:8px 0 0;padding:12px;border-radius:12px;background:#24262a;color:white;border:1px solid #59616c;font:inherit;touch-action:manipulation}
+#phos .phone-home .home-power-directory{margin:22px 0 0;border:1px solid #454c56;border-radius:14px;padding:12px;background:#181b21}
+#phos .phone-home .home-power-directory summary{padding:8px;cursor:pointer;font-weight:700}
+#phos .phone-home .home-power-directory p{color:#cbd4df;margin:10px 0}
+#phos .phone-home .home-breaker-row{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #40454b;padding:12px 0;font-size:calc(14px * var(--phone-font-scale,1));}
+#phos .phone-home .home-breaker-row strong{font-weight:600;flex:none;color:#b1e6cd}
+#phos .phone-home .home-breaker-row[data-status="Off"] strong,#phos .phone-home .home-breaker-row[data-status="No supply"] strong{color:#ffd17d}
+#phos .phone-home button[data-value="No supply"]{background:#3f3020;color:#ffe1ac}
+#phos .nsc .phone-input-options{padding:18px;color:#fff;font-size:calc(16px * var(--phone-font-scale,1));}
+#phos .nsc .phone-input-options button{font:inherit;width:100%;padding:14px;margin:7px 0;border:1px solid #687382;border-radius:12px;background:#202633;color:white;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;min-height:44px}
+#phos .nsc .phone-input-options button::after{content:attr(data-value);font-size:.85em}
+#phscr.large-targets .phone-input-options :is(button,select){min-height:56px}
+#phos .sr[role=button]:focus-visible,#phos .sw:focus-visible{outline:3px solid #91cdff;outline-offset:-3px}
+#phos .phone-home .home-location{font-size:calc(15px * var(--phone-font-scale,1))}
+#phos .phone-home h2{font-size:calc(19px * var(--phone-font-scale,1))}

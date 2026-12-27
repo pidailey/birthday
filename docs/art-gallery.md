@@ -1,5 +1,7 @@
 # Form / Field — campus kinetic art gallery
 
+> Historical estate feature: the detached outdoor campus is no longer mounted as playable scenery. Keep this record for source, bake and regression context; see [current Manhattan exterior](nyc-exterior.md).
+
 A new original room on the reserved art plot (x=0…13.8, z=62.5…74.5), separately entered from the northern cross-promenade. The original estate and atelier remain unchanged.
 
 - Opaque limestone envelope, inset plaster lining, honed stone slabs with visible narrow joints, suspended track/baffled aimed lights, two viewing benches, matte enamel caption plates and restrained brass.

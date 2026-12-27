@@ -1,5 +1,7 @@
 # Southeast chess lounge
 
+> Historical estate feature: the detached outdoor campus is no longer mounted as playable scenery. Keep this record for source, bake and regression context; see [current Manhattan exterior](nyc-exterior.md).
+
 From the entrance drive take the south art atelier approach, then turn north
 onto the new stone path. The glass pavilion is separate from the original
 house, north of the atelier and south of the east tree avenue.

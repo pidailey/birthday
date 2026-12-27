@@ -1,5 +1,7 @@
 # South maker workshop
 
+> Historical estate feature: the detached outdoor campus is no longer mounted as playable scenery. Keep this record for source, bake and regression context; see [current Manhattan exterior](nyc-exterior.md).
+
 Native pavilion in the south leisure campus workshop plot, x22.2–35.8 / z62.5–74.5. The north door and short paved connector derive from the authoritative campus plot entrance, meeting the central promenade at z62. The original estate and other annexes remain unchanged.
 
 The room has two seated workstations, passively detailed powder-coated cabinets and drawers, cable reels, hand-tool pegboard, worktop trays, PCB exhibit and two interactive virtual demonstrations:

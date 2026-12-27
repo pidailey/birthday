@@ -1,5 +1,7 @@
 # South Estate Arcade
 
+> Historical estate feature: the detached outdoor campus is no longer mounted as playable scenery. Keep this record for source, bake and regression context; see [current Manhattan exterior](nyc-exterior.md).
+
 Native room at x22.2–35.8 / z46.5–58.5 with south entrance centred on x29 and a flush connector to the campus cross-promenade (north edge z59.0). No existing mansion room is replaced.
 
 Three original cabinet challenges share the same native first-person/touch interactions:
