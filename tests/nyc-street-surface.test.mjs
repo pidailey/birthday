@@ -6,8 +6,9 @@ import * as THREE from "three";
 import {pavementWearPixels,PAVEMENT_WEAR_SIZE,PAVEMENT_WEAR_METRES} from "../src/nyc/pavement-field.ts";
 import {paving,setWetness} from "../src/nyc/pavement.ts";
 import {indexStreetPolygons} from "../src/nyc/street-surface-index.ts";
-import {surfacePolygonFits,surfaceDetailBudget,emitStreetSurfaceDetails} from "../src/nyc/street-surface-detail.ts";
+import {surfacePolygonFits,surfaceDetailBudget,emitStreetSurfaceDetails,repairOutline,repairTerrainSafe} from "../src/nyc/street-surface-detail.ts";
 import {buildStreetDetail} from "../src/nyc/street-detail.ts";
+import {buildTileGeometry} from "../src/nyc/mesh.ts";
 import {tileHeight,tileOrigin,insidePolygon,TILE} from "../src/nyc/model.ts";
 import {projectEstateSeam} from "../src/nyc/estate-seam.ts";
 import {estateToCity,withinProperty,onApproach} from "../src/nyc/site.ts";
@@ -62,13 +63,15 @@ test("overlay containment rejects gaps and limits each feature without allocatin
  }
 });
 test("actual NYC tiles keep street-surface features inside real pavement, masonry and the gate seam",()=>{
+ let acceptedPatches=0;
  for(const [id,focus] of [['7,4',near('7,4')],['7,4',{x:250,z:260}],['8,3',{x:260,z:250}],['10,1',{x:260,z:250}]]){
   const raw=load(id),original=JSON.stringify(raw),tile=projectEstateSeam(raw),o=tileOrigin(id),h=(x,z)=>tileHeight(tile,x,z),road=indexStreetPolygons(tile.roads),walk=indexStreetPolygons(tile.walk),building=indexStreetPolygons(tile.b.map(b=>b[5]));
   for(const mobile of [true,false]){
    const group=buildStreetDetail(tile,materials,mobile,h,focus),stats=group.userData.streetSurface,budget=surfaceDetailBudget(mobile),geometry=group.children[0]?.geometry;
    const measured=metric(group);assert.ok(measured.draw<=3&&measured.tri<=(mobile?5400:10800));
    assert.ok(stats.triangles<=budget.triangles);assert.ok(stats.joint<=budget.joints&&stats.patch<=budget.patches&&stats.cover<=budget.covers&&stats.paint<=budget.paint);
-   if(id==='7,4')assert.ok(stats.joint>0&&stats.patch>0&&stats.cover>0);
+   if(id==='7,4')assert.ok(stats.joint>0&&stats.cover>0);
+   acceptedPatches+=stats.patch;assert.ok(stats.patchTriangles<=stats.patch*(mobile?16:24));assert.ok(stats.paintTriangles<=stats.paint*6);
    if(stats.triangles){const pos=geometry.getAttribute('position');for(let i=0;i<stats.triangles*3;i++){
     const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),up=y-h(x,z);
     assert.ok(x>=0&&x<=TILE&&z>=0&&z<=TILE&&!withinProperty(o.x+x,o.z+z,.349)&&!onApproach(o.x+x,o.z+z));
@@ -78,5 +81,39 @@ test("actual NYC tiles keep street-surface features inside real pavement, masonr
    const again=buildStreetDetail(tile,materials,mobile,h,focus);assert.deepEqual(again.userData.streetSurface,stats);assert.equal(metric(again).tri,measured.tri);
    for(const g of [group,again])g.traverse(x=>{if(x.isMesh)x.geometry.dispose()});
   }assert.equal(JSON.stringify(raw),original);
+ }assert.ok(acceptedPatches>=6,"uncertain curvature can skip repair geometry; material stays visible");
+});
+
+test("irregular repair outlines leave the underlying asphalt visible and reject uncertain terrain",()=>{
+ const area=poly=>Math.abs(poly.reduce((s,p,i)=>s+p.x*poly[(i+1)%poly.length].z-p.z*poly[(i+1)%poly.length].x,0))*.5;
+ for(const mobile of [true,false])for(const seed of [0,1,13,717,4294967295]){
+  const a=repairOutline(1.3,.64,seed,mobile);assert.deepEqual(a,repairOutline(1.3,.64,seed,mobile));
+  assert.ok(a.edges.length<a.outer.length+1&&a.edges.length>3);
+  assert.ok(a.edges.reduce((s,p)=>s+area(p),0)/area(a.outer)<.12,"no opaque interior layer");
+  assert.ok(new Set(a.outer.map(p=>Math.round(Math.hypot(p.x,p.z)*1000))).size>=5,"irregular metric perimeter");
+  for(const q of a.edges)assert.ok(area(q)>0&&area(q)<.14);
  }
+ assert.ok(repairTerrainSafe((x,z)=>4.7+.02*x-.014*z,20,30));
+ assert.equal(repairTerrainSafe((x,z)=>4.7+.013*(x-20)**2+.01*z,20,30),false);
+ assert.equal(repairTerrainSafe(()=>NaN,20,30),false);
+});
+test("new repair seam vertices are supported by actual emitted road triangles, not merely the sampled grid",()=>{
+ const stub=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide}),mats=new Proxy({}, {get:()=>stub});
+ const ray=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(0,-1,0));let count=0;
+ for(const [id,focus] of [['7,4',near('7,4')],['7,4',{x:250,z:260}],['8,3',{x:260,z:250}],['10,1',{x:260,z:250}]]){
+  const tile=projectEstateSeam(load(id)),h=(x,z)=>tileHeight(tile,x,z),base=buildTileGeometry(tile,mats,false,tile);base.updateMatrixWorld(true);
+  const road=base.getObjectByName('Recorded streets');assert.ok(road);
+  for(const mobile of [true,false]){
+   const g=buildStreetDetail(tile,mats,mobile,h,focus),s=g.userData.streetSurface;let checked=0;
+   if(s.triangles){const v=g.children[0].geometry.getAttribute('position');for(let i=0;i<s.triangles*3;i++){
+    const x=v.getX(i),y=v.getY(i),z=v.getZ(i),up=y-h(x,z);if(Math.abs(up-.163)>.00006)continue;
+    ray.ray.origin.set(x,y+10,z);const hit=ray.intersectObject(road,false)[0];assert.ok(hit,'actual road underneath');
+    const clearance=y-hit.point.y;assert.ok(clearance>.003&&clearance<.026,`${id} repair clear of tessellated road: ${clearance}`);checked++;
+   }}
+   assert.equal(checked,s.patchTriangles*3);count+=checked;
+   g.traverse(x=>{if(x.isMesh)x.geometry.dispose()});
+  }
+  base.traverse(x=>{if(x.isMesh)x.geometry.dispose()});
+ }
+ assert.ok(count>=250,"representative actual repaired edge samples");
 });

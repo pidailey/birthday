@@ -2,11 +2,13 @@ import * as THREE from "three";
 import type {CityMaterials} from "./materials.ts";
 import type {DetailRecipe,TileDetail} from "./detail-sidecars.ts";
 import {appearance,buildingBounds,distanceToSegment,type Tile,type Building} from "./model.ts";
+import {architecturePlan,facadeRandom,qualifiedEdgeRecipe} from "./facade-architecture/plan.ts";
 
 type V=[number,number,number];
-type Edge={ax:number;az:number;tx:number;tz:number;nx:number;nz:number;length:number};
+type Edge={ax:number;az:number;tx:number;tz:number;nx:number;nz:number;length:number;clip?:{bottom:number;top:number}};
 type Palette="closeBrick"|"closeBrick2"|"closeStone"|"closeTrim"|"closeMetal"|"closeGlass"|"closeLit"|"closeRecess"|"closeWood";
 type MeshMap=Record<Palette,Batch>;
+type Decoration={batch:Batch;edge:Edge;u:number;y:number;w:number;h:number;depth:number;back:number;tint:THREE.Color};
 const white=new THREE.Color(0xffffff);
 const rng=(id:number,i:number)=>((Math.imul(id^i,1664525)+1013904223)>>>0)/4294967296;
 export function nearFacadeBudget(mobile:boolean){return {radius:mobile?32:58,edges:mobile?6:14,cells:mobile?74:240,triangles:mobile?17000:52000};}
@@ -53,6 +55,12 @@ class Batch{
   }
 }
 function box(b:Batch,e:Edge,u:number,y:number,w:number,h:number,depth:number,back:number,tint=white){
+  if(e.clip){
+    if(![u,y,w,h,depth,back].every(Number.isFinite))return;
+    const right=Math.min(e.length,u+w),top=Math.min(e.clip.top,y+h);
+    u=Math.max(0,u);y=Math.max(e.clip.bottom,y);w=right-u;h=top-y;
+    depth=Math.min(.95,Math.max(.02,depth));back=Math.max(.005,Math.min(depth,back));
+  }
   if(w<=.008||h<=.008)return;
   const p=(x:number,z:number,d:number):V=>[e.ax+e.tx*x+e.nx*d,z,e.az+e.tz*x+e.nz*d];
   const a=p(u,y,depth),c=p(u+w,y+h,depth),bb=p(u+w,y,depth),d=p(u,y+h,depth);
@@ -94,46 +102,56 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
   }
   candidates.sort((a,b)=>a.distance-b.distance||a.building[3]-b.building[3]||a.edgeIndex-b.edgeIndex);
   let cells=0,edges=0,streetEntrances=0,sidecarRecipeEdges=0;const streetLevelTypes=new Set<string>();
+  const architectureFamilies=new Set<string>(),decorations:Decoration[]=[];
+  const queue=(batch:Batch,edge:Edge,u:number,y:number,w:number,h:number,depth:number,back:number,tint:THREE.Color)=>{
+    // At most 360 queued boxes (10 triangles each), all using existing batches.
+    if(!mobile&&decorations.length<360&&w>.008&&h>.008)
+      decorations.push({batch,edge,u,y,w,h,depth,back,tint});
+  };
   const triangleCount=()=>keys.reduce((n,k)=>n+batches[k].pos.length/9,0);
   for(const {building:b,edge:e,edgeIndex} of candidates){
     if(edges>=budget.edges||cells>=budget.cells||triangleCount()>=budget.triangles)break;
-    const [,base,year,id]=b,y0=base/10,available=detail?.recipes.get(b),recipe=available?.bays[edgeIndex]?available:undefined,plan=facadePlan(b,e.length,recipe,edgeIndex),palette=materialFor(b),wall=batches[palette],metal=batches.closeMetal,trim=batches.closeTrim,recess=batches.closeRecess;
-    const outer=plan.isGlass?.13:.215,inner=.037,cellW=e.length/plan.columns,street=streetLevelPlan(b,e.length,plan.columns,edgeIndex,recipe);
+    const [,base,year,id]=b,y0=base/10,available=detail?.recipes.get(b),recipe=qualifiedEdgeRecipe(b,e.length,edgeIndex,available),plan=facadePlan(b,e.length,recipe,edgeIndex),palette=materialFor(b),wall=batches[palette],metal=batches.closeMetal,trim=batches.closeTrim,recess=batches.closeRecess;
+    const arch=mobile?undefined:architecturePlan(b,edgeIndex,recipe);
+    if(arch)e.clip={bottom:y0,top:y0+plan.h};
+    const outer=arch?.depth??(plan.isGlass?.13:.215),inner=arch?.inner??.037,cellW=e.length/plan.columns,street=streetLevelPlan(b,e.length,plan.columns,edgeIndex,recipe);
     // Work in complete frontage strips rather than overlaying just a
     // window rectangle. The base mapped wall remains behind each real recess.
     const maxFloors=Math.min(plan.floors,Math.max(1,Math.floor((budget.cells-cells)/plan.columns)));
     if(maxFloors<1||plan.columns>budget.cells-cells||triangleCount()+maxFloors*plan.columns*150+plan.columns*38>budget.triangles)continue;
-    edges++;if(recipe)sidecarRecipeEdges++;streetLevelTypes.add(street.kind);
-    const warm=new THREE.Color().setHSL(.075+rng(id,edgeIndex)*.035,.11+rng(id,edgeIndex+1)*.16,.65+rng(id,edgeIndex+3)*.13);
-    const panelTint=new THREE.Color().setScalar(.75+rng(id,edgeIndex+12)*.2);
+    const before=keys.map(k=>[batches[k].pos.length,batches[k].uv.length,batches[k].colors.length] as const);
+    const beforeCells=cells,beforeEntrances=streetEntrances,beforeDecor=decorations.length;
+    const warm=arch?new THREE.Color(...arch.trimTint):new THREE.Color().setHSL(.075+rng(id,edgeIndex)*.035,.11+rng(id,edgeIndex+1)*.16,.65+rng(id,edgeIndex+3)*.13);
+    const panelTint=arch?new THREE.Color(...arch.wallTint):new THREE.Color().setScalar(.75+rng(id,edgeIndex+12)*.2);
     for(let floor=0;floor<maxFloors;floor++){
       const bottom=y0+(floor===0?0:plan.groundHeight+(floor-1)*plan.floorHeight),height=Math.min(floor===0?plan.groundHeight:plan.floorHeight,y0+plan.h-bottom);
       if(height<1.5)continue;
       for(let col=0;col<plan.columns;col++){
         const u=col*cellW,seed=(edgeIndex*91+floor*41+col*71)|0,style=rng(id,seed);
+        const surfaceTint=arch?panelTint.clone().multiplyScalar(.91+.09*facadeRandom(id,edgeIndex,seed)):panelTint;
         const ground=floor===0,store=ground&&street.kind==="storefront",residential=ground&&street.kind==="residential",lobby=ground&&street.kind==="lobby";
         const door=ground&&col===street.entrance,woodDoor=door&&residential;
         const shape=!ground?recipe?.window:undefined;
-        const jamb=Math.min(cellW*.34,shape?cellW*shape.left:door&&residential?Math.max(.30,(cellW-1.35)*.5):plan.isGlass?.105:store?.19:.30+.10*style),windowW=Math.max(.38,cellW-2*jamb);
+        const jamb=Math.min(cellW*.34,shape?cellW*shape.left:door&&residential?Math.max(.30,(cellW-1.35)*.5):plan.isGlass?.105:store?.19:arch?.family==="prewar-brick"?.32+.04*(arch.module-2)+.10*style:arch?.family==="prewar-stone"?.29+.04*(arch.module-2)+.09*style:arch?.family==="postwar-masonry"?.22+.04*(arch.module-2)+.10*style:.30+.10*style),windowW=Math.max(.38,cellW-2*jamb);
         const sill=shape?height*shape.bottom:ground?(door?.085:residential?.84+.19*style:store?.39:.29):.67,lintel=shape?height*(1-shape.top):ground?(door?.52:store?.35:lobby?.39:.64):.50,windowH=Math.max(.48,height-sill-lintel);
         const wx=u+jamb,wy=bottom+sill;
         // Four solid masonry/metal strips form a true aperture with
         // visible sides, measured in metres and textured at world scale.
-        box(wall,e,u,bottom,jamb,height,outer,inner,panelTint);
-        box(wall,e,u+cellW-jamb,bottom,jamb,height,outer,inner,panelTint);
-        box(wall,e,wx,bottom,windowW,sill,outer,inner,panelTint);
-        if(height-sill-windowH>.025)box(wall,e,wx,wy+windowH,windowW,height-sill-windowH,outer,inner,panelTint);
+        box(wall,e,u,bottom,jamb,height,outer,inner,surfaceTint);
+        box(wall,e,u+cellW-jamb,bottom,jamb,height,outer,inner,surfaceTint);
+        box(wall,e,wx,bottom,windowW,sill,outer,inner,surfaceTint);
+        if(height-sill-windowH>.025)box(wall,e,wx,wy+windowH,windowW,height-sill-windowH,outer,inner,surfaceTint);
         // Slight dark backing at the aperture hides the previous coarse
         // texture without a false transparent room reconstruction.
         face(recess,e,wx,wy,windowW,windowH,inner+.005);
-        const frameWidth=plan.isGlass?.055:store?.053:.063,glassGap=.013;
+        const frameWidth=arch?.frame??(plan.isGlass?.055:store?.053:.063),glassGap=.013;
         const framing=woodDoor||store&&style>.68?batches.closeWood:metal;
         box(framing,e,wx,wy,frameWidth,windowH,inner+.075,inner+.02);
         box(framing,e,wx+windowW-frameWidth,wy,frameWidth,windowH,inner+.075,inner+.02);
         box(framing,e,wx+frameWidth,wy,windowW-2*frameWidth,frameWidth,inner+.075,inner+.02);
         box(framing,e,wx+frameWidth,wy+windowH-frameWidth,windowW-2*frameWidth,frameWidth,inner+.075,inner+.02);
         const wi=windowW-2*(frameWidth+glassGap),hi=windowH-2*(frameWidth+glassGap),gx=wx+frameWidth+glassGap,gy=wy+frameWidth+glassGap;
-        const glassTint=new THREE.Color().setHSL(.52+style*.085,.15+.12*style,.37+.14*rng(id,seed+2));
+        const glassTint=arch?new THREE.Color(...arch.glassTint).multiplyScalar(.65+.28*facadeRandom(id,edgeIndex,seed+7)):new THREE.Color().setHSL(.52+style*.085,.15+.12*style,.37+.14*rng(id,seed+2));
         const target=rng(id,seed+3)>.38?batches.closeLit:batches.closeGlass;
         if(door){
           streetEntrances++;
@@ -182,6 +200,39 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
             box(metal,e,u+.13,bottom+height-.59,.035,.16,outer+.50,outer,awningTint);
           }
         }
+        if(arch){
+          // Shallow, metre-scaled ornament; queued after the original complete
+          // frontage strips so the extra relief never displaces a core cell.
+          const project=outer+arch.trimProjection,shade=warm.clone().multiplyScalar(.82);
+          if(!ground&&!plan.isGlass){
+            if(arch.ornament==="lintel"){
+              queue(trim,e,wx-.06,wy+windowH+.07,windowW+.12,.105,project,outer-.014,warm);
+              if(style>.5)queue(trim,e,wx+windowW*.44,wy+windowH+.07,windowW*.12,.16,project+.025,outer,shade);
+            }else if(arch.ornament==="pilaster"&&col%2===0){
+              queue(trim,e,u+.035,bottom+.19,Math.min(.14,jamb*.49),height-.36,project,outer-.005,warm);
+              queue(trim,e,u+.018,bottom+height-.23,Math.min(.19,jamb*.65),.12,project+.04,outer,shade);
+            }else if(arch.ornament==="course"){
+              queue(trim,e,u,bottom+height-.15,cellW,.065,project,outer-.01,shade);
+            }
+          }
+          if(arch.ornament==="spandrel"&&!door){
+            const strip=Math.min(.17,Math.max(.06,sill*.24));
+            queue(metal,e,u+.035,bottom+strip,cellW-.07,strip,outer+.024,outer-.005,glassTint.clone().multiplyScalar(.62));
+          }
+          if(store&&!door){
+            // Unbranded shop-window volume: inset dark jambs and deep
+            // sill/side returns, not transparent access to an invented tenant.
+            queue(recess,e,gx,gy+.035,Math.min(.08,wi*.16),hi-.07,inner+.063,inner+.012,shade);
+            queue(recess,e,gx+wi-Math.min(.08,wi*.16),gy+.035,Math.min(.08,wi*.16),hi-.07,inner+.063,inner+.012,shade);
+            queue(framing,e,gx,gy+.04,wi,.065,outer-.025,inner+.038,warm);
+            if(wi>1.35&&style>.35)queue(framing,e,gx+wi*.33,gy,.038,hi,inner+.105,inner+.02,shade);
+          }
+          if(ground&&arch.accessory==="vent"&&col===0&&jamb>.24){
+            const v=Math.min(.22,jamb-.08),x=u+.045,y=bottom+.29;
+            queue(recess,e,x,y,v,.29,outer+.025,outer-.007,shade);
+            for(let j=0;j<3;j++)queue(metal,e,x+.022,y+.04+j*.075,v-.044,.023,outer+.046,outer+.016,warm);
+          }
+        }
         cells++;
       }
       // A continuous drip/cornice line visually joins the elevated detail
@@ -191,7 +242,7 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
     // Original NYC-inspired shallow fire-escape platforms on a bounded
     // subset of older masonry fronts. These are visual architecture only,
     // not measured fire-escape records and never change collision geometry.
-    if(!mobile&&palette!=="closeMetal"&&year>0&&year<1940&&plan.h>9&&e.length>7&&rng(id,edgeIndex+61)>.62&&triangleCount()<budget.triangles-600){
+    if(!mobile&&(arch?.accessory==="escape"||rng(id,edgeIndex+61)>.62)&&palette!=="closeMetal"&&year>0&&year<1940&&plan.h>9&&e.length>7&&triangleCount()<budget.triangles-600){
       const mid=e.length*(.32+.30*rng(id,edgeIndex+62)),w=Math.min(2.55,e.length*.42),left=Math.max(.25,Math.min(e.length-w-.25,mid-w/2)),dark=new THREE.Color(0x393f41);
       for(let floor=1;floor<=Math.min(2,maxFloors-1);floor++){
         const y=y0+plan.groundHeight+(floor-1)*plan.floorHeight+.16;
@@ -212,8 +263,29 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
     // A shallow real-volume cornice follows the mapped roof perimeter;
     // no invented tower/floor extends above the reported roof height.
     if(!plan.isGlass&&plan.h>6&&plan.h<36&&triangleCount()<budget.triangles-30)box(trim,e,0,y0+plan.h-.23,e.length,.20,outer+.16,outer-.02,warm);
+    if(arch?.accessory==="balcony"&&maxFloors>1&&e.length>5&&cellW>1.4){
+      const y=y0+plan.groundHeight+.16,span=Math.min(2.1,cellW*.87),left=Math.max(.12,Math.min(e.length-span-.12,e.length*.5-span*.5)),front=Math.min(.88,outer+.53);
+      queue(trim,e,left,y,span,.105,front,outer-.004,warm);
+      queue(metal,e,left,y+.92,span,.045,front+.035,front-.015,warm);
+      for(let j=0;j<=5;j++)queue(metal,e,left+j*(span-.05)/5,y+.11,.05,.81,front+.035,front-.01,warm);
+      queue(metal,e,left,y+.11,.045,.81,front,outer,warm);
+      queue(metal,e,left+span-.045,y+.11,.045,.81,front,outer,warm);
+    }
+    // An entire frontage is atomic even for pathological but finite inputs.
+    if(triangleCount()>budget.triangles){
+      keys.forEach((k,i)=>{batches[k].pos.length=before[i][0];batches[k].uv.length=before[i][1];batches[k].colors.length=before[i][2]});
+      cells=beforeCells;streetEntrances=beforeEntrances;decorations.length=beforeDecor;continue;
+    }
+    edges++;if(recipe)sidecarRecipeEdges++;streetLevelTypes.add(street.kind);if(arch)architectureFamilies.add(arch.family);
+  }
+  const coreTriangles=triangleCount();let reliefBoxes=0;
+  // Exactly the same nine materials, no new textures, no new draw pipeline.
+  for(const d of decorations){
+    if(triangleCount()+10>budget.triangles||triangleCount()+10>coreTriangles+3600)break;
+    const before=triangleCount();box(d.batch,d.edge,d.u,d.y,d.w,d.h,d.depth,d.back,d.tint);
+    if(triangleCount()>before)reliefBoxes++;
   }
   for(const k of keys){const mesh=batches[k].mesh(m[k],"Recessed original facade "+k);if(mesh)out.add(mesh)}
-  out.userData={cells,edges,streetEntrances,sidecarRecipeEdges,sidecarQualifiedEdges:sidecarRecipeEdges,streetLevelTypes:[...streetLevelTypes],triangles:triangleCount(),geometry:"original facade relief on measured footprint"};
+  out.userData={cells,edges,streetEntrances,sidecarRecipeEdges,sidecarQualifiedEdges:sidecarRecipeEdges,streetLevelTypes:[...streetLevelTypes],triangles:triangleCount(),coreTriangles,reliefBoxes,architectureFamilies:[...architectureFamilies],geometry:"original facade relief on measured footprint"};
   return out;
 }

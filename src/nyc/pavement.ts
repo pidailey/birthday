@@ -40,7 +40,7 @@ export function setWetness(mat:Material,wet:number){
 export function paving(){
   const field=asphaltField(),aging=pavementAging(),wet=uniform(0);
   const ground=positionWorld.xz;
-  const macro=texture(field,ground.mul(.064)),fine=texture(field,ground.mul(.357));
+  const macro=texture(field,ground.mul(.064)),fine=texture(field,ground.mul(.67));
   const damage=texture(aging,ground.mul(1/PAVEMENT_WEAR_METRES));
   // Macro variation modulates the repeated fine field to suppress an obvious
   // tiled pattern. Slightly depress fissures so dampness persists in lows.
@@ -55,9 +55,12 @@ export function paving(){
     const depth=wet.mul(road?.64:.57).sub(height);
     const puddle=smoothstep(.016,.105,depth);
     const wear=macro.g.mul(.29).add(fine.g.mul(.14)).add(.78);
-    const surfaceWear=cracks.mul(road?-.43:-.24).add(patch.mul(road?-.23:-.035)).add(stain.mul(-.20)).add(damage.a.mul(.045)).add(.98);
+    // The existing fine physical field is now sampled at roughly 12mm
+    // texel pitch: subtle aggregate variation without an additional sampler.
+    const aggregate=fine.b.mul(road?.09:.04).add(road?.955:.98);
+    const surfaceWear=cracks.mul(road?-.43:-.24).add(patch.mul(road?-.31:-.035)).add(stain.mul(-.20)).add(damage.a.mul(.045)).add(.98).mul(aggregate);
     m.colorNode=materialColor.rgb.mul(wear).mul(surfaceWear).mul(puddle.mul(-.36).add(1));
-    const dryRoughness=materialRoughness.mul(wear).add(cracks.mul(.12)).sub(patch.mul(road?.14:.03)).clamp(.34,1);
+    const dryRoughness=materialRoughness.mul(wear).add(cracks.mul(.12)).sub(patch.mul(road?.15:.03)).add(fine.b.mul(road?.07:.025).sub(road?.035:.012)).clamp(.34,1);
     m.roughnessNode=mix(dryRoughness,fine.r.mul(.055).add(.069),puddle);
     m.normalNode=mix(materialNormal,normalView,puddle.mul(.96)).normalize();
     return m;
