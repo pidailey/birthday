@@ -127,3 +127,15 @@ test("runtime tuple and recipe validator covers all 334 canonical map tiles with
  }
  assert.deepEqual({tiles,parts,qualified,fallbacks},{tiles:334,parts:45168,qualified:33002,fallbacks:12166});
 });
+
+test("a transient manifest failure cannot permanently disable verified near detail",async()=>{
+ const mock=mockFetch();
+ let first=true;
+ const loader=new CityDetailSidecars(assets,async(url,init)=>{
+   if(first&&url===assets.manifest){first=false;throw Error("interrupted")}
+   return mock.request(url,init);
+ });
+ await assert.rejects(loader.load(base,tile),/interrupted/);
+ assert.ok((await loader.load(base,tile)).recipes.size>0);
+ loader.dispose();
+});

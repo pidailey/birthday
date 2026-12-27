@@ -48,17 +48,21 @@ export function architecturePlan(b:Building,edgeIndex:number,recipe?:DetailRecip
   const family:FacadeFamily=year<=0?"unclassified":look==="glass"?"curtain-wall":
     year<1940?(look==="brick"?"prewar-brick":"prewar-stone"):"postwar-masonry";
   const old=family==="prewar-brick"||family==="prewar-stone",glass=look==="glass";
-  const light=clamp(.72+roll(1)*.24,.72,.96),warm=roll(2);
-  const wallTint:Triplet=glass?[.76+.15*warm,.82+.11*warm,.86+.10*warm]:
-    [light*(.99+.055*warm),light*(.93+.08*warm),light*(.88+.12*warm)];
-  const trimTint:Triplet=[.68+.23*roll(3),.65+.22*roll(3),.61+.23*roll(3)];
-  const glassTint:Triplet=[.55+.17*roll(4),.65+.18*roll(4),.71+.18*roll(4)];
+  // Masonry colours are building-wide so a turn around a corner preserves
+  // the finish. A separate per-edge stream controls trim and accessories.
+  const light=clamp(.68+facadeRandom(id,0,1)*.32,.68,1),warm=facadeRandom(id,0,2);
   const profile=recipe?.profile??null;
+  const brownstone=old&&profile==="residential"&&warm>.36;
+  const wallTint:Triplet=glass?[.76+.15*warm,.82+.11*warm,.86+.10*warm]:
+    brownstone?[light,light*.73,light*.56]:profile==="industrial"?[light*.9,light*.95,light]:
+    [light*(.92+.13*warm),light*(.93+.08*warm),light*(.81+.18*warm)];
+  const trimTint:Triplet=brownstone?[.59,.42,.33]:profile==="civic"?[.97,.95,.89]:[.68+.23*roll(3),.65+.22*roll(3),.61+.23*roll(3)];
+  const glassTint:Triplet=[.55+.17*roll(4),.65+.18*roll(4),.71+.18*roll(4)];
   const accessory:ArchitecturalPlan["accessory"]=!glass&&height>=95&&old&&roll(8)>.73?"escape":
     !glass&&height>=85&&family==="postwar-masonry"&&profile!==null&&["residential","walkup","elevator","mixed"].includes(profile)&&roll(8)>.55?"balcony":
     profile!==null&&["industrial","utility","commercial"].includes(profile)&&roll(8)>.35?"vent":"none";
   return {family,profile,depth:glass?.145+.035*roll(5):old?.24+.075*roll(5):.19+.055*roll(5),
     inner:.034,module:glass?1.85:old?2.12+.28*roll(6):2.45+.34*roll(6),
     frame:glass?.046+.018*roll(7):.054+.021*roll(7),trimProjection:old?.09+.05*roll(9):.052+.03*roll(9),
-    wallTint,trimTint,glassTint,ornament:glass?"spandrel":old?(family==="prewar-stone"?"pilaster":"lintel"):"course",accessory};
+    wallTint,trimTint,glassTint,ornament:glass?"spandrel":profile==="civic"?"pilaster":old?(family==="prewar-stone"?"pilaster":"lintel"):"course",accessory};
 }

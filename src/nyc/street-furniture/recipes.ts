@@ -54,14 +54,24 @@ export function furnitureRecipe(kind:FurnitureKind,lod:FurnitureLOD,seed=0):Furn
   // lenses/housing and visors; no active traffic controller or invented phase.
   const armX=choose([.48,.75,.98],seed);tube(p(0,4.27,0),p(armX,4.27,0),.065,.045,"paint",pole);
   if(near)tube(p(0,3.98,0),p(armX*.75,4.27,0),.02,.02,"steel",trim);
-  const frame=choose([0x9c7840,0x50524d],seed);box(p(armX,3.73,0),p(.31,.94,.27),"paint",frame);
+  const frame=choose([0xb88932,0xca9330,0x977136],seed);box(p(armX,3.73,0),p(.31,.94,.27),"paint",frame);
   box(p(armX,3.73,.145),p(.275,.865,.023),"castIron",dark);
   for(const [i,color] of [0x592d27,0x65511f,0x245344].entries()){
    const y=4.02-i*.29;
    tube(p(armX,y,.157),p(armX,y,.186),.101,.096,"lens",color);
    if(near){box(p(armX,y+.11,.244),p(.235,.043,.145),"castIron",dark);for(const d of [-1,1])box(p(armX+d*.11,y+.04,.217),p(.025,.13,.09),"castIron",dark)}
   }
-  if(near){box(p(0,1.32,0),p(.25,.32,.24),"steel",trim);box(p(0,1.32,.132),p(.20,.26,.018),"paint",pole)}
+  // Backplate and pedestrian call box stay under the signal arm. No
+  // invented walk phase or implied right of way.
+  box(p(0,2.79,.117),p(.405,.44,.185),"paint",frame);
+  box(p(0,2.79,.214),p(.34,.37,.018),"castIron",dark);
+  if(near){
+    box(p(0,3.015,.194),p(.424,.038,.214),"paint",frame);
+    box(p(0,1.32,0),p(.25,.32,.24),"steel",trim);
+    box(p(0,1.32,.132),p(.20,.26,.018),"paint",pole);
+    tube(p(0,1.27,.141),p(0,1.27,.156),.043,.04,"steel",0x96978b);
+    box(p(0,1.394,.146),p(.153,.032,.012),"paint",0xc4b691);
+  }
  }else if(kind==="sign"){
   height=3.32;footprint={x:.20,z:.20};anchoredPole(height,.038);
   const wide=seed%2===0,w=wide?.74:.41,h=wide?.24:.56,y=3.03;

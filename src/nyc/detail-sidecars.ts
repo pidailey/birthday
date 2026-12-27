@@ -171,7 +171,13 @@ export class CityDetailSidecars{
   }
   async load(base:Manifest,tile:Tile):Promise<TileDetail>{
     requireDetail(!this.disposed,"loader disposed.");
-    const {index,templates}=await (this.manifest??=this.init(base));
+    // Share concurrent initialization, but never retain a rejected promise
+    // for the entire session after a transient response or timeout.
+    const pending=this.manifest??=this.init(base);
+    const {index,templates}=await pending.catch(error=>{
+      if(this.manifest===pending)this.manifest=undefined;
+      throw error;
+    });
     const ref=index.tiles[tile.id];requireDetail(!!ref&&ref.counts.parts===tile.b.length,"tile mismatch.");
     const bytes=await this.member(index,ref);await checked(bytes,ref.compressedSha256);
     requireDetail(typeof DecompressionStream==="function"&&!this.disposed,"gzip unavailable.");

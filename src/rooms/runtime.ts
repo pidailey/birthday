@@ -36,6 +36,7 @@ import { installFixtureLighting, keepFixtureLights } from "./mansion/lighting";
 import { createEstateWeather } from "./mansion/weather";
 import { estateAtmosphere } from "./mansion/atmosphere";
 import { sampleRoomEnvironment } from "./mansion/environment-audio.ts";
+import {streetSound} from "../nyc/soundscape.ts";
 import {audioVolume,groundFootstep} from "../audio-model.ts";
 import { createTVOS } from "../tvos";
 import { appleRenderScale, createDrawWatchdog, protectOverlay, createFrameMeter, createRoomDrawGate, hasPhoneVideo, isMobileScreen } from "../video-render";
@@ -773,7 +774,7 @@ var drag=gesture.drag();
 document.pointerLockElement===stage&&(!(awake||sitting)||echoOpen||window.PhoneIntro&&PhoneIntro.active&&PhoneIntro.active())&&document.exitPointerLock();if(photoMode?.active){photoMode.step(dt);mdx=mdy=0;}else if(tw)twStep(now);else if(awake){var walkDt=rawDt<.25?Math.min(rawDt,.12):0;var f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),yr=0;if(drag){var dx=(drag.x-drag.x0)/(.22*innerWidth)*movement.lookSensitivity,dy=(drag.y-drag.y0)/(.18*LVH())*movement.walkSensitivity;dx=stick(dx)
 ;dy=stick(dy);yr=1.6*-dx;yaw+=yr*walkDt;f-=dy}if(mdx||mdy){yaw-=.0022*mdx;pitch=Math.max(-1.35,Math.min(1.35,pitch-.0022*mdy));yr=Math.max(-1,Math.min(1,-.03*mdx));mdx=mdy=0}f=Math.max(-1,Math.min(1,f));var sin=Math.sin(yaw),cos=Math.cos(yaw);
 var pace=travelScale(f,s);
-var steps=Math.max(1,Math.ceil(walkDt/.025)),stepDt=walkDt/steps;
+var stride=0,steps=Math.max(1,Math.ceil(walkDt/.025)),stepDt=walkDt/steps;
 for(var step=0;step<steps;step++){
   var blend=1-Math.exp(-stepDt*(f||s?7:5));
   pvx+=(pace*(-sin*f+cos*s)-pvx)*blend;
@@ -781,12 +782,13 @@ for(var step=0;step<steps;step++){
   var oldX=camera.position.x,oldZ=camera.position.z,ox=oldX+pvx*stepDt,oz=oldZ+pvz*stepDt;
   camera.position.x=ox;camera.position.z=oz;
   collide(camera.position,oldX,oldZ);
+  stride+=Math.hypot(camera.position.x-oldX,camera.position.z-oldZ);
   if(Math.abs(camera.position.x-ox)>1e-4)pvx*=.3;
   if(Math.abs(camera.position.z-oz)>1e-4)pvz*=.3;
 }
-spd=Math.hypot(pvx,pvz);headBob+=walkDt*spd*4.5;var actualFloor=floorHeight(camera.position.x,camera.position.z),level=levelHorizon();
+spd=Math.hypot(pvx,pvz);headBob+=Math.min(stride,walkDt*5)*4.5;var actualFloor=floorHeight(camera.position.x,camera.position.z),level=levelHorizon();
 visualFloor=easedFloor(visualFloor,actualFloor,rawDt,level||houseZone(camera.position.x,camera.position.z)==="elevator");
-camera.position.y=EYE+visualFloor+(level?0:.028*Math.sin(headBob)*Math.min(1,spd/1.5)+.005*Math.sin(.0013*now));roll+=((level?0:.018*yr)-roll)*Math.min(1,6*dt);var phs=Math.floor(headBob/Math.PI);if(spd>.5&&phs!==lastPh){lastPh=phs;side=-side;var cr=Math.cos(yaw),sr=-Math.sin(yaw);AU.step(surface(),{x:camera.position.x+.2*cr*side,y:camera.position.y-EYE+.03,z:camera.position.z+.2*sr*side},Math.min(1.2,.5+spd/2.5))}}else if(sitting&&!echoOpen&&(drag||mdx||mdy)){if(drag){yaw-=(drag.x-drag.x0)/innerWidth*dt*3*movement.lookSensitivity;pitch-=(drag.y-drag.y0)/LVH()*dt*2.2*movement.lookSensitivity}else{yaw-=.0022*mdx;pitch-=.0022*mdy;mdx=mdy=0}yaw=seatedYaw(yaw,sitting.yaw);pitch=Math.max(-.9,Math.min(.7,pitch))}awake||echoOpen||studioFocus||tw&&null!=tw.t.rz||(roll+=(0-roll)*Math.min(1,6*dt));home.step(camera.position,dt);
+camera.position.y=EYE+visualFloor+(level?0:.017*Math.sin(headBob)*Math.min(1,spd/1.5)+.005*Math.sin(.0013*now));roll+=((level?0:.008*yr)-roll)*(1-Math.exp(-8*dt));var phs=Math.floor(headBob/Math.PI);if(stride>.001&&spd>.5&&phs!==lastPh){lastPh=phs;side=-side;var cr=Math.cos(yaw),sr=-Math.sin(yaw);AU.step(surface(),{x:camera.position.x+.2*cr*side,y:camera.position.y-EYE+.03,z:camera.position.z+.2*sr*side},Math.min(1.2,.5+spd/2.5))}}else if(sitting&&!echoOpen&&(drag||mdx||mdy)){if(drag){yaw-=(drag.x-drag.x0)/innerWidth*dt*3*movement.lookSensitivity;pitch-=(drag.y-drag.y0)/LVH()*dt*2.2*movement.lookSensitivity}else{yaw-=.0022*mdx;pitch-=.0022*mdy;mdx=mdy=0}yaw=seatedYaw(yaw,sitting.yaw);pitch=Math.max(-.9,Math.min(.7,pitch))}awake||echoOpen||studioFocus||tw&&null!=tw.t.rz||(roll+=(0-roll)*Math.min(1,6*dt));home.step(camera.position,dt);
 var roomPowered=housePower.on(deviceRooms.active);
 if(roomHadPower&&!roomPowered){
   soundCaption("Room power disconnected");
@@ -813,13 +815,18 @@ if(wasLegacy&&!inLegacy){
 wasLegacy=inLegacy;
 if(!tw&&!sitting&&!echoOpen&&!cupBusy)deviceRooms.anchor(inLegacy&&!home.legacyReady?null:zone);
 var day=home.city.weather.day;
-atmosphere.step(zone,home.city.weather.rain,rawDt);
+atmosphere.step(zone,home.city.weather.rain,rawDt,home.city.weather.haze);
 
-spk&&spk.el&&null!=L.spk&&(spk.el.volume=L.spk&&roomPowered?audioVolume(AVx.mediaVol):0);camera.rotation.y=yaw;camera.rotation.x=pitch+(levelHorizon()?0:.004*Math.sin(2*headBob)*Math.min(1,spd/1.5));camera.rotation.z=roll;AU.listen(camera.position.x,camera.position.y,camera.position.z,yaw,pitch);if(!environmentSample||environmentZone!==zone||now-environmentAt>=100){
+spk&&spk.el&&null!=L.spk&&(spk.el.volume=L.spk&&roomPowered?audioVolume(AVx.mediaVol):0);camera.rotation.y=yaw;camera.rotation.x=pitch+(levelHorizon()?0:.002*Math.sin(2*headBob)*Math.min(1,spd/1.5));camera.rotation.z=roll;AU.listen(camera.position.x,camera.position.y,camera.position.z,yaw,pitch);if(!environmentSample||environmentZone!==zone||now-environmentAt>=100){
   environmentZone=zone;environmentAt=now;
   environmentSample=sampleRoomEnvironment(zone,camera.position,window.SyncShared);
+  if(home.onStreet||zone==="grounds"){
+    const p=camera.position;
+    const street=streetSound(p.x,p.y,p.z,day.strength,home.city.weather.rain,now/1000,environmentSample.outdoor);
+    environmentSample={...environmentSample,tone:[...environmentSample.tone,...street]};
+  }
 }
-AU.env(environmentSample.outdoor,dt,environmentSample.underground,environmentSample.water,zone,environmentSample.tone);echoOpen&&AU.keep();camera.updateMatrixWorld();
+AU.env(environmentSample.outdoor,dt,environmentSample.underground,environmentSample.water,zone,environmentSample.tone,home.city.weather.rain);echoOpen&&AU.keep();camera.updateMatrixWorld();
 if(interactionHintDue(now)){
   if(document.pointerLockElement===stage&&(awake||sitting)&&!tw&&!studioFocus&&!echoOpen){var hintRect=stage.getBoundingClientRect(),hintHit=pick(hintRect.left+hintRect.width/2,hintRect.top+hintRect.height/2);updateInteractionHint(hintHit?.object.userData.n??"",now);}else updateInteractionHint("",now);
 }

@@ -8,7 +8,7 @@ type SurfaceKind="road"|"walk";
 type FeatureKind="joint"|"patch"|"cover"|"paint";
 export type SurfaceDetailStats={triangles:number;joint:number;patch:number;cover:number;paint:number;patchTriangles:number;paintTriangles:number};
 type Pen={room(triangles:number):boolean;tri(a:Point,b:Point,c:Point,hex:number):void;top(a:Point,b:Point,c:Point,d:Point,hex:number):void};
-type SurfaceContext={mobile:boolean;segments:readonly SurfaceSegment[];focus:XZ;height:(x:number,z:number)=>number;eligible:(kind:SurfaceKind,x:number,z:number)=>boolean;pen:Pen};
+type SurfaceContext={mobile:boolean;segments:readonly SurfaceSegment[];focus:XZ;height:(x:number,z:number)=>number;ground?:(kind:SurfaceKind,x:number,z:number)=>number;eligible:(kind:SurfaceKind,x:number,z:number)=>boolean;pen:Pen};
 type Candidate={p:XZ;s:SurfaceSegment;side:number;at:number;kind:FeatureKind;dist:number;seed:number};
 export function surfaceDetailBudget(mobile:boolean){return {radius:mobile?28:44,triangles:mobile?940:2050,joints:mobile?36:76,patches:mobile?8:18,covers:mobile?4:8,paint:mobile?8:16}}
 const jitter=(s:number)=>((Math.imul(s^0x9e3779b9,1597334677)>>>0)%4096)/4096;
@@ -63,7 +63,8 @@ export function emitStreetSurfaceDetails(c:SurfaceContext):SurfaceDetailStats{
   const room=(n:number)=>stats.triangles+n<=caps.triangles&&c.pen.room(n);
   function stamp(kind:SurfaceKind,poly:XZ[],color:number,offset:number){
     if(!room(poly.length-2)||!surfacePolygonFits(poly,(x,z)=>c.eligible(kind,x,z)))return false;
-    const q=poly.map(v=>[v.x,c.height(v.x,v.z)+offset,v.z] as Point);if(q.some(v=>!Number.isFinite(v[1])))return false;
+    const base=kind==="walk"?.22:.15;
+    const q=poly.map(v=>[v.x,c.ground?c.ground(kind,v.x,v.z)+offset-base:c.height(v.x,v.z)+offset,v.z] as Point);if(q.some(v=>!Number.isFinite(v[1])))return false;
     // Ensure up-facing triangles regardless of whether caller used the left
     // or right side of the actual centerline. Mesh stays exactly terrain-relative.
     for(let i=1;i<q.length-1;i++){
@@ -109,7 +110,7 @@ export function emitStreetSurfaceDetails(c:SurfaceContext):SurfaceDetailStats{
       }
     }else if(a.kind==="patch"){
       const width=.42+jitter(seed+1)*.44,len=.58+jitter(seed+2)*.88;
-      if(!repairTerrainSafe(c.height,p.x,p.z))continue;
+      if(!c.ground&&!repairTerrainSafe(c.height,p.x,p.z))continue;
       const plan=repairOutline(len,width,seed,c.mobile),toWorld=(q:XZ):XZ=>({x:p.x+s.dx*q.x-s.dz*q.z,z:p.z+s.dz*q.x+s.dx*q.z});
       // Give the irregular edge a conservative 60mm sampling margin away
       // from sidewalk/building/water boundaries. No exact survey claim.
@@ -121,6 +122,19 @@ export function emitStreetSurfaceDetails(c:SurfaceContext):SurfaceDetailStats{
         stamp("road",edge,tone,.163);
       }
       stats.patchTriangles+=stats.triangles-before;ok=stats.triangles>before;
+      // Short tapering fractures radiate from some repairs. Preserve small
+      // patches of the underlying aggregate between narrow tar stitches.
+      if(ok&&seed%3&&room(10)){
+        const initial=plan.outer[seed%plan.outer.length];
+        let start=initial;
+        for(let j=0;j<5;j++){
+          const end={x:start.x+Math.sign(initial.x)*(.08+jitter(seed+j*5)*.16),z:start.z+(jitter(seed+j*13)-.44)*.22};
+          const w=.012-j*.0019;
+          const fracture=[{x:start.x,z:start.z-w},{x:start.x,z:start.z+w},{x:end.x,z:end.z+w*.8},{x:end.x,z:end.z-w*.8}];
+          if(!stamp("road",fracture.map(toWorld),j%2?0x363535:0x302f2d,.159))break;
+          start=end;
+        }
+      }
     }else if(a.kind==="cover"){
       if(!room(54))continue;
       const radius=.31+jitter(seed+5)*.065,steps=c.mobile?12:16;
@@ -128,8 +142,15 @@ export function emitStreetSurfaceDetails(c:SurfaceContext):SurfaceDetailStats{
       const rim=circle(radius+.028),lid=circle(radius-.045);
       if(stamp("road",rim,0x292c2c,.158)){
         stamp("road",lid,seed%2?0x575953:0x4d514e,.162);
-        // Embossed crossbars on cast iron, bounded close to the road level.
-        for(let i=-1;i<=1;i++)stamp("road",rect(s,p,-radius*.62,radius*.62,i*.105-.010,i*.105+.010),0x393d3a,.165);
+        // Recessed slots and fine interrupted chevrons in cast iron.
+        for(let side of [-1,1]){
+          stamp("road",rect(s,p,-.044,.044,side*radius*.70-.014,side*radius*.70+.014),0x202324,.165);
+          for(let i=-2;i<=2;i++){
+            const bar=rect(s,p,side<0?-.157:.012,side<0?-.012:.157,i*.056-.007,i*.056+.007);
+            const tooth=bar.map((q,j)=>j===(side<0?0:1)||j===(side<0?3:2)?{x:q.x-s.dz*.048,z:q.z+s.dx*.048}:q);
+            stamp("road",tooth,side===1?0x363839:0x414443,.165);
+          }
+        }
         ok=true;
       }
     }else{

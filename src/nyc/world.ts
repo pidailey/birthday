@@ -1,3 +1,4 @@
+import {ConflictView} from "./conflict-view.ts";
 import * as THREE from "three";
 import {VehicleFleet} from "./streetscape-vehicles/fleet.ts";
 import {SkylineResidency} from "./skyline.ts";
@@ -6,7 +7,10 @@ import { buildTileGeometry,disposeGroup } from "./mesh.ts";
 import {buildFacadeDetail} from "./facade-detail.ts";
 import {buildNearFacade} from "./near-facade.ts";
 import {CityDetailSidecars,type TileDetail} from "./detail-sidecars.ts";
-import {buildTreeDetail} from "./tree-detail.ts";
+import {StreetSpace} from "./clearance.ts";
+import {visibleBlocks,type View} from "./detail-priority.ts";
+import {Pedestrians} from "./pedestrians.ts";
+import {buildTreeDetail,animateCanopy} from "./tree-detail.ts";
 import {buildStreetDetail} from "./street-detail.ts";
 import { createCityMaterials,disposeMaterials,prepareRealismMaterials } from "./materials.ts";
 import { createPropertyGround } from "./property.ts";
@@ -15,7 +19,7 @@ import {seamSurfaceAt} from "./approach.ts";
 import {projectEstateSeam} from "./estate-seam.ts";
 import { CITY_SITE } from "./site.ts";
 import { TILE,tileHeight,buildingBounds,insideMansionShell,intersectsBuilding,nearbyTiles,nearestStreet,tileID,tileOrigin,type Manifest,type Tile,type BuildingCollision } from "./model.ts";
-type Entry={tile:Tile;projected:Tile;mesh:THREE.Group;collision:Map<string,BuildingCollision[]>;detail?:THREE.Group;detailKey?:string;sidecar?:TileDetail;sidecarState?:"pending"|"ready"|"failed"};
+type Entry={tile:Tile;projected:Tile;mesh:THREE.Group;collision:Map<string,BuildingCollision[]>;detail?:THREE.Group;detailKey?:string;focus?:{x:number;z:number};surfaces:BuildingCollision[];sidecar?:TileDetail;retryDetailAt?:number;sidecarState?:"pending"|"ready"|"failed"};
 const COLLISION_CELL=24;
 function collisionGrid(tile:Tile){
   const map=new Map<string,BuildingCollision[]>();
@@ -50,11 +54,18 @@ export class CityWorld {
   private skyline:THREE.InstancedMesh|null=null;
   private skylineResidency:SkylineResidency|null=null;
   readonly property;
+  private readonly debug?:ConflictView;
+  private readonly space=new StreetSpace();
+  private readonly people:Pedestrians;
+  private view:View={x:0,z:-1,scale:1};
+  private readonly calm=typeof matchMedia!=="undefined"&&matchMedia("(prefers-reduced-motion: reduce)").matches;
   private readonly vehicles:VehicleFleet;
   private water:THREE.Mesh|null=null;
   error="";
   constructor(parent:THREE.Object3D,readonly mobile:boolean){
     parent.add(this.root);this.vehicles=new VehicleFleet(this.root,this.mobile);this.root.name="Manhattan geographic scene";
+    if(import.meta.env?.DEV&&new URLSearchParams(location.search).has("cityClearance"))this.debug=new ConflictView(this.root);
+    this.people=new Pedestrians(this.root,mobile,(x,z,r)=>this.space.free(x,z,r)&&this.vehicles.walkable({x,z},r));
     this.property=createPropertyGround(this.materials);this.root.add(this.property);
   }
   async initialize(){
@@ -81,17 +92,21 @@ export class CityWorld {
   }
   private remove(id:string){
     const e=this.entries.get(id);if(!e)return;
-    disposeGroup(e.mesh);this.entries.delete(id);this.tiles.delete(id);evictTile(id);this.skylineResidency?.setLoaded(id,false)
+    this.space.drop(id);disposeGroup(e.mesh);this.entries.delete(id);this.tiles.delete(id);evictTile(id);this.skylineResidency?.setLoaded(id,false)
   }
   private baseTrees(e:Entry,visible:boolean){
     for(const child of e.mesh.children)if(child.name==="Surveyed street tree trunks"||child.name==="Original approximated tree crowns")child.visible=visible;
   }
   private removeDetail(e:Entry){
-    if(e.detail){disposeGroup(e.detail);e.detail=undefined;e.detailKey=undefined;this.baseTrees(e,true);e.mesh.traverse(o=>{const mesh=o as THREE.Mesh;if(mesh.isMesh){mesh.castShadow=false;mesh.receiveShadow=false}})}
+    if(e.detail){this.space.clear(e.tile.id);disposeGroup(e.detail);e.detail=undefined;e.detailKey=undefined;this.baseTrees(e,true);e.mesh.traverse(o=>{const mesh=o as THREE.Mesh;if(mesh.isMesh){mesh.castShadow=false;mesh.receiveShadow=false}})}
   }
   private requestSidecar(id:string,e:Entry){
     const base=this.manifest;
-    if(!base||this.disposed||!this.realismDetail||e.sidecarState||this.sidecarPending.size>=(this.mobile?1:2))return;
+    if(!base||this.disposed||!this.realismDetail||this.sidecarPending.size>=(this.mobile?1:2))return;
+    if(e.sidecarState){
+      if(e.sidecarState!=="failed"||performance.now()<(e.retryDetailAt??Infinity))return;
+      e.retryDetailAt=Infinity; // One retry per residency. Stay on the fallback if invalid.
+    }
     e.sidecarState="pending";this.sidecarPending.add(e);
     void this.sidecars.load(base,e.tile).then(detail=>{
       if(this.disposed||this.entries.get(id)!==e)return;
@@ -101,7 +116,9 @@ export class CityWorld {
       // bounded streaming update rebuilds it once from accepted inputs.
       e.detailKey=undefined;
     }).catch(()=>{
-      if(!this.disposed&&this.entries.get(id)===e)e.sidecarState="failed";
+      if(!this.disposed&&this.entries.get(id)===e){
+        e.sidecarState="failed";e.retryDetailAt??=performance.now()+4000;
+      }
     }).finally(()=>this.sidecarPending.delete(e));
   }
   private updateDetails(x:number,z:number){
@@ -110,34 +127,38 @@ export class CityWorld {
     const active=[...this.entries.entries()].map(([id,e])=>{
       const o=tileOrigin(id),fx=x-o.x,fz=z-o.z;
       const d=Math.hypot(Math.max(0,-fx,fx-TILE),Math.max(0,-fz,fz-TILE));
-      return {id,e,focus:{x:fx,z:fz},d};
+      return {id,e,focus:{x:fx,z:fz},d,held:!!e.detail,surfaces:e.surfaces};
     }).sort((a,b)=>a.d-b.d);
     // Under Auto pressure retain a compact street around the player.
     // Performance can opt out without changing building or vehicle collision.
     const compact=this.mobile||this.lowDetail;
-    const wanted=!this.nearDetailsEnabled?[]:active.filter(v=>v.d<85).slice(0,compact?1:2);
+    const wanted=!this.nearDetailsEnabled?[]:visibleBlocks(active,this.view,compact);
     this.detailWanted=new Set(wanted.map(v=>v.id));
     for(const {id,e} of active){
       if(!this.detailWanted.has(id))this.removeDetail(e);
       if((!this.detailWanted.has(id)||!this.realismDetail)&&e.sidecarState==="ready"){e.sidecar=undefined;e.sidecarState=undefined}
     }
-    for(const {id,e,focus} of wanted){
+    for(const {id,e,focus,d} of wanted){
       if(e.detail)this.requestSidecar(id,e);
-      const grid=this.realismDetail?26:64,key=Math.floor(focus.x/grid)+","+Math.floor(focus.z/grid)+","+this.realismDetail+","+(this.realismDetail&&!!e.sidecar);
-      if(e.detail&&e.detailKey===key)continue;
+      const light=this.mobile||compact&&d>18;
+      const key=[light,compact,this.realismDetail,!!e.sidecar].join(":");
+      if(e.detail&&e.detailKey===key&&e.focus&&Math.hypot(focus.x-e.focus.x,focus.z-e.focus.z)<(compact?16:12))continue;
       this.removeDetail(e);
       const detail=new THREE.Group();detail.name="Bounded detailed street geometry";
       const height=(u:number,v:number)=>tileHeight(e.tile,u,v);
-      const facade=this.realismDetail?buildNearFacade(e.projected,this.materials,this.mobile,focus,e.sidecar):buildFacadeDetail(e.projected,this.materials,compact,focus);
-      detail.add(facade,buildTreeDetail(e.projected,this.materials,compact,height,focus,this.realismDetail),buildStreetDetail(e.projected,this.materials,compact,height,focus));
+      const space=this.space.local(id,(x,z,r)=>this.vehicles.walkable({x,z},r));
+      const facade=this.realismDetail?buildNearFacade(e.projected,this.materials,light,focus,e.sidecar,space):buildFacadeDetail(e.projected,this.materials,compact,focus);
+      detail.add(facade,buildTreeDetail(e.projected,this.materials,compact,height,focus,this.realismDetail,space),buildStreetDetail(e.projected,this.materials,compact,height,focus,space,e.mesh));
       e.mesh.add(detail);
       // Narrow shadow receivers and casters; only the detailed nearby tile is
       // considered when the game enables shadows.
       e.mesh.traverse(o=>{const mesh=o as THREE.Mesh;if(mesh.isMesh){mesh.receiveShadow=true;mesh.castShadow=/facade|massing|trim|crown|branches|street props|foliage|leaf|bark/i.test(mesh.name)}});
-      e.detail=detail;e.detailKey=key;this.baseTrees(e,false);this.requestSidecar(id,e);
+      e.detail=detail;e.detailKey=key;e.focus=focus;this.baseTrees(e,false);this.requestSidecar(id,e);
       break; // At most one new near-detail group per streaming update.
     }
   }
+  sheltered(x:number,y:number,z:number){return this.space.sheltered(x,y,z)}
+  setView(view:View){this.view=view}
   update(x:number,z:number,force=false){
     this.position={x,z};if(!this.manifest||this.disposed)return;
     const t=performance.now();if(!force&&t-this.lastUpdate<180)return;this.lastUpdate=t;
@@ -146,8 +167,16 @@ export class CityWorld {
     this.wanted=new Set(ids);
     // Stable small residency, no unbounded GPU or network cache.
     for(const id of this.entries.keys())if(!this.wanted.has(id))this.remove(id);
-    this.vehicles.sync(this.entries,{x,z},this.nearDetailsEnabled,this.realismDetail);
+    this.vehicles.sync(this.entries,{x,z},this.nearDetailsEnabled,this.realismDetail,b=>{
+      for(let sign=-1;sign<=1;sign++){
+        const t=sign*(b.halfLength-b.halfWidth);
+        if(!this.space.free(b.x+b.dx*t,b.z+b.dz*t,b.halfWidth+.15))return false;
+      }
+      return true;
+    });
     this.updateDetails(x,z);
+    this.debug?.update(this.space,(u,v)=>this.height(u,v));
+    this.people.sync(this.entries,{x,z},this.nearDetailsEnabled,this.lowDetail);
     const loadLimit=this.entries.size===0?1:this.mobile?1:2;
     for(const id of ids){
       if(this.pending.size>=loadLimit)break;
@@ -156,10 +185,10 @@ export class CityWorld {
     }
   }
   setDetailPolicy(low:boolean,realism:boolean,near=true){
-    const detailed=realism&&!low&&near;
+    const detailed=realism&&near;
     if(this.lowDetail===low&&this.realismDetail===detailed&&this.nearDetailsEnabled===near)return;
     this.lowDetail=low;this.realismDetail=detailed;this.nearDetailsEnabled=near;
-    if(detailed)prepareRealismMaterials(this.materials);
+    if(detailed)prepareRealismMaterials(this.materials,this.mobile);
     this.update(this.position.x,this.position.z,true);
   }
   private async load(id:string){
@@ -171,7 +200,10 @@ export class CityWorld {
       if(this.disposed||!this.wanted.has(id)){evictTile(id);return}
       const projected=projectEstateSeam(tile),mesh=buildTileGeometry(projected,this.materials,this.mobile,tile);
       const o=tileOrigin(id);mesh.position.set(o.x,0,o.z);
-      this.root.add(mesh);this.entries.set(id,{tile,projected,mesh,collision:collisionGrid(projected)});this.tiles.set(id,tile);
+      this.space.add(projected);
+      const collision=collisionGrid(projected);
+      const surfaces=[...new Set([...collision.values()].flat())];
+      this.root.add(mesh);this.entries.set(id,{tile,projected,mesh,surfaces,collision});this.tiles.set(id,tile);
       if(id==="7,4")shapeGateApproach(this.property,(x,z)=>this.height(x,z));
       this.skylineResidency?.setLoaded(id,true);this.failed.delete(id);this.error="";
     }catch(e){
@@ -202,10 +234,15 @@ export class CityWorld {
   }
   vehicleSweep(from:{x:number;z:number},to:{x:number;z:number}){return this.vehicles.sweep(from,to)}
   street(x:number,z:number){return nearestStreet(this.tiles.values(),x,z)}
-  status(){const entries=[...this.entries.values()];const close=entries.filter(e=>e.detail);return {mapCache:mapCacheStats(),...this.vehicles.stats(),sidecarReady:close.filter(e=>e.sidecarState==="ready").length,sidecarTiles:close.filter(e=>!!e.sidecar).length,sidecarPending:this.sidecarPending.size,sidecarFailed:close.filter(e=>e.sidecarState==="failed").length,sidecarFallbacks:close.reduce((n,e)=>n+(e.sidecar?.fallbacks??0),0),sidecarRecipeEdges:close.reduce((n,e)=>n+Number(e.detail?.children[0]?.userData.sidecarRecipeEdges??0),0),sidecarQualifiedEdges:close.reduce((n,e)=>n+Number(e.detail?.children[0]?.userData.sidecarQualifiedEdges??0),0),...this.sidecars.stats(),loaded:this.entries.size,closePBR:[this.materials.closeBrick,this.materials.closeBrick2].filter(m=>!!m.userData.cc0Source).length,realism:this.realismDetail,facadeCells:[...this.entries.values()].reduce((n,e)=>n+Number(e.detail?.children[0]?.userData.cells??0),0),detailTiles:[...this.entries.values()].filter(e=>e.detail).length,pending:this.pending.size,total:Object.keys(this.manifest?.tiles??{}).length}}
-  animate(seconds:number){if(this.materials.water.map){this.materials.water.map.offset.x=(seconds*.002)%1;this.materials.water.map.offset.y=(seconds*.0008)%1}}
+  status(){const entries=[...this.entries.values()];const close=entries.filter(e=>e.detail);return {streetMaps:Object.values(this.materials).filter(m=>m.userData.cc0Source).length,materialFailures:Object.values(this.materials).filter(m=>m.userData.surfaceFailed).length,mapCache:mapCacheStats(),...this.vehicles.stats(),...this.people.stats(),declined:this.space.report(),sidecarReady:close.filter(e=>e.sidecarState==="ready").length,sidecarTiles:close.filter(e=>!!e.sidecar).length,sidecarPending:this.sidecarPending.size,sidecarFailed:close.filter(e=>e.sidecarState==="failed").length,sidecarFallbacks:close.reduce((n,e)=>n+(e.sidecar?.fallbacks??0),0),sidecarRecipeEdges:close.reduce((n,e)=>n+Number(e.detail?.children[0]?.userData.sidecarRecipeEdges??0),0),sidecarQualifiedEdges:close.reduce((n,e)=>n+Number(e.detail?.children[0]?.userData.sidecarQualifiedEdges??0),0),...this.sidecars.stats(),loaded:this.entries.size,closePBR:[this.materials.closeBrick,this.materials.closeBrick2].filter(m=>!!m.userData.cc0Source).length,realism:this.realismDetail,facadeCells:[...this.entries.values()].reduce((n,e)=>n+Number(e.detail?.children[0]?.userData.cells??0),0),detailTiles:[...this.entries.values()].filter(e=>e.detail).length,pending:this.pending.size,total:Object.keys(this.manifest?.tiles??{}).length}}
+  animate(seconds:number,rain=0,day=1){
+    const glass=this.materials.closeGlass;
+    this.vehicles.reflect(glass.envMap,glass.envMapIntensity,glass.envMapRotation.y);
+    this.people.animate(seconds,this.position,rain,day);
+    for(const e of this.entries.values())if(e.detail)animateCanopy(e.detail.children[1],seconds,rain,this.calm);
+    if(this.materials.water.map){this.materials.water.map.offset.x=(seconds*.002)%1;this.materials.water.map.offset.y=(seconds*.0008)%1}}
   dispose(){
-    if(this.disposed)return;this.disposed=true;this.vehicles.dispose();this.sidecars.dispose();this.detailWanted.clear();
+    if(this.disposed)return;this.disposed=true;this.debug?.dispose();this.people.dispose();this.vehicles.dispose();this.sidecars.dispose();this.detailWanted.clear();
     for(const id of this.entries.keys())this.remove(id);
     if(this.skyline)this.skyline.geometry.dispose();if(this.water)this.water.geometry.dispose();
     this.property.traverse(o=>{const m=o as THREE.Mesh;if(m.isMesh)m.geometry.dispose()});

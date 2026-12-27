@@ -27,8 +27,8 @@ export function climateTarget(p:WeatherProfile,elapsed:number,utc:Date){
   const at=(p.hour??(p.time==="night"?22.5:12.5))+(p.cycleMinutes?elapsed*24/(60*p.cycleMinutes):0);
   const clock=local?utc:new Date(Date.UTC(2026,5,21,4)+((at%24+24)%24)*3600000);
   const cloud=p.cloudCover??(p.condition==="rain"?.97:p.condition==="cloudy"?.89:p.afterRain?.43:.1);
-  return {...solarTime(clock),clock,cloud,rain:Number(p.condition==="rain"),
-    wet:p.condition==="rain"?1:p.afterRain?.84:0};
+  return {...solarTime(clock),clock,cloud,rain:p.condition==="rain"?p.rainfall??1:0,
+    wet:p.condition==="rain"?.42+.58*(p.rainfall??1):p.afterRain?.84:0};
 }
 export type Climate=ReturnType<typeof climateTarget>;
 // Interpolate the shortest arc through midnight. An interrupted transition starts

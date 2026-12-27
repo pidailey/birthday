@@ -36,7 +36,7 @@ export function vehicleGeometry(kind:Kind,lod:LOD):Parts{
   return section(z,w*taper,Math.min(bottom,deck-.16),deck,.07);
  });
  put("paint",loft(body));
- // Opaque glazing is deliberate: no fabricated interior or occupants.
+ // Opaque, probe-reflecting glazing preserves the single shared batch.
  const commercial=kind==="van"||kind==="delivery",cargo=kind==="delivery";
  const rear=cargo?half*.24:-half*(commercial?.76:.60),front=half*(commercial?.64:.44),back=cargo?half*.02:rear;
  const roof=d.height-(kind==="taxi"?.16:.045),lo=d.deck-.015;
@@ -56,7 +56,12 @@ export function vehicleGeometry(kind:Kind,lod:LOD):Parts{
   if(near&&commercial)box("trim",x,(roof+lo)/2,back+(front-back)*.32,.032,Math.max(.12,roof-lo-.07),.05);
   box("trim",side*w*.97,d.deck-.045,0,.027,.036,d.length*.67);
   box("metal",side*w*.95,d.deck-.12,-half*.03,.025,.03,.17);
-  if(near)box("paint",side*w*.97,lo+.16,front-.14,.065,.10,.18);
+  if(near){
+   box("paint",side*w*.97,lo+.16,front-.14,.065,.10,.18);
+   box("metal",side*w*.97,lo+.16,front-.234,.056,.074,.012);
+   box("trim",side*(w+.002),d.deck*.59,half*.055,.012,d.deck*.53,.014);
+   box("metal",side*(w+.008),d.deck-.147,half*.134,.026,.024,.133);
+  }
  }
  if(cargo){
   const cargoRear=-half+.13,cargoFront=back-.05;
@@ -68,7 +73,12 @@ export function vehicleGeometry(kind:Kind,lod:LOD):Parts{
   const n=near?16:8,tire=new THREE.CylinderGeometry(d.radius,d.radius,d.tire,n,1);
   tire.rotateZ(Math.PI/2);tire.translate(a.x,d.radius,a.z);put("rubber",tire);
   const sign=Math.sign(a.x),rim=new THREE.CylinderGeometry(d.radius*.60,d.radius*.60,.026,n,1);
-  rim.rotateZ(Math.PI/2);rim.translate(a.x+sign*(d.tire/2+.004),d.radius,a.z);put("metal",rim);
+  rim.rotateZ(Math.PI/2);rim.translate(a.x+sign*(d.tire/2+.004),d.radius,a.z);put("metal",rim,near?0x55595a:tones.metal);
+  if(near)for(let i=0;i<3;i++){
+   const spoke=new THREE.BoxGeometry(.013,.035,d.radius*.98);
+   spoke.rotateX(i*Math.PI/3);spoke.translate(a.x+sign*(d.tire/2+.022),d.radius,a.z);
+   put("metal",spoke,0xd5d9d7);
+  }
   if(near){const hub=new THREE.CylinderGeometry(d.radius*.19,d.radius*.19,.037,8,1);
    hub.rotateZ(Math.PI/2);hub.translate(a.x+sign*(d.tire/2+.02),d.radius,a.z);put("trim",hub)}
  }

@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import type {LocalClearance} from "./clearance.ts";
+import {dressTreeBases,groundSampler} from "./street-dressing.ts";
 import type { CityMaterials } from "./materials.ts";
 import { tileOrigin, TILE, distanceToSegment, type Tile } from "./model.ts";
 import { CITY_SITE,withinProperty, onApproach } from "./site.ts";
@@ -117,7 +119,7 @@ function segments(tile:Tile):Segment[]{
 // CPU-only spatial indices across successive near-detail focus rebuilds;
 // WeakMap ownership follows the retained tile and cannot retain evicted packs.
 const streetIndices=new WeakMap<Tile,ReturnType<typeof makeStreetIndex>>();
-function makeStreetIndex(tile:Tile){return {walk:indexed(tile.walk),road:indexed(tile.roads),parks:indexed(tile.parks),buildings:indexed(tile.b.map(x=>x[5])),street:segments(tile),anchors:new Map<boolean,Anchor[]>()}}
+function makeStreetIndex(tile:Tile){return {walk:indexed(tile.walk),road:indexed(tile.roads),parks:indexed(tile.parks),path:indexed(tile.path),buildings:indexed(tile.b.map(x=>x[5])),street:segments(tile),anchors:new Map<boolean,Anchor[]>()}}
 function junction(c:Pick<Anchor,"segment"|"x"|"z">,street:readonly Segment[]){
  const s=c.segment;if(s.kind!==1)return false;
  const endpoints=[{x:s.ax,z:s.az},{x:s.bx,z:s.bz}];
@@ -157,40 +159,21 @@ function unionPlacement(a:FurniturePlacement,b:FurniturePlacement):FurniturePlac
  const bounds=(x:typeof a.ground,y:typeof b.ground)=>({x1:Math.min(x.x1,y.x1),x2:Math.max(x.x2,y.x2),z1:Math.min(x.z1,y.z1),z2:Math.max(x.z2,y.z2)});
  return {ground:bounds(a.ground,b.ground),envelope:bounds(a.envelope,b.envelope),lane:bounds(a.lane,b.lane)};
 }
-export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,height:(x:number,z:number)=>number,focus:XZ={x:TILE/2,z:TILE/2}):THREE.Group{
+export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,height:(x:number,z:number)=>number,focus:XZ={x:TILE/2,z:TILE/2},space?:LocalClearance,base?:THREE.Group):THREE.Group{
   const group=new THREE.Group();group.name="Illustrative street detail";
   if(!tile.walk.length||!tile.centers.length)return group;
   let indices=streetIndices.get(tile);if(!indices){indices=makeStreetIndex(tile);streetIndices.set(tile,indices)}
-  const b=new Detail(mobile?5200:10500),{walk,road,buildings}=indices,o=tileOrigin(tile.id);
+  const b=new Detail(mobile?5200:10500),{walk,road,buildings,parks,path}=indices,o=tileOrigin(tile.id);
+  const ground=groundSampler(base,height);
   const radius=mobile?72:100,nearEstate=CITY_SITE.x>=o.x-100&&CITY_SITE.x<=o.x+TILE+100&&CITY_SITE.z>=o.z-100&&CITY_SITE.z<=o.z+TILE+100;
   const inside=(x:number,z:number,margin=.2)=>x>=margin&&z>=margin&&x<=TILE-margin&&z<=TILE-margin&&(!nearEstate||(!withinProperty(o.x+x,o.z+z,.35)&&!onApproach(o.x+x,o.z+z)));
   const street=indices.street.filter(s=>nearbySegment(s,focus,radius+15)).sort((a,b)=>
     distanceToSegment(focus.x,focus.z,a.ax,a.az,a.bx,a.bz).distance-distanceToSegment(focus.x,focus.z,b.ax,b.az,b.bx,b.bz).distance||a.seed-b.seed);
-  const eligible=(kind:"road"|"walk",x:number,z:number)=>inside(x,z)&&
-    (kind==="road"?contained(road,x,z)&&!contained(walk,x,z):contained(walk,x,z))&&!contained(buildings,x,z);
+  const eligible=(kind:"road"|"walk"|"soil",x:number,z:number)=>inside(x,z)&&
+    !buildings(x,z)&&(kind==="walk"?walk(x,z):!walk(x,z)&&!path(x,z)&&(kind==="road"?road(x,z):!road(x,z)&&!parks(x,z)));
   // Share the existing triangle/draw cap, prioritising the real near-player
   // pavement before ornamental objects. No new collision or surface layer.
-  group.userData.streetSurface=emitStreetSurfaceDetails({mobile,segments:street,focus,height,eligible,pen:b});
-  // Recessed soil, iron edging and radial ribs only where the census
-  // trunk and the entire rim fit the walk. Share the existing triangle cap.
-  let pits=0;
-  const trees=tile.trees.map(t=>({x:t[0]/10,z:t[1]/10})).filter(t=>distance(t,focus)<42)
-    .sort((a,c)=>distance(a,focus)-distance(c,focus));
-  for(const {x,z} of trees){
-    if(pits>=(mobile?3:8)||!b.room(180))break;
-    const rim=Array.from({length:12},(_,i)=>({x:x+.67*Math.cos(i*Math.PI/6),z:z+.67*Math.sin(i*Math.PI/6)}));
-    if(!rim.every(t=>inside(t.x,t.z)&&contained(walk,t.x,t.z)&&!contained(buildings,t.x,t.z)))continue;
-    const y=height(x,z)+.245;
-    if(!Number.isFinite(y))continue;
-    pits++;
-    const corner=(i:number,r:number,h:number)=>p(x+r*Math.cos(i*Math.PI/6),y+h,z+r*Math.sin(i*Math.PI/6));
-    for(let i=0;i<12;i++){
-      b.tri(p(x,y,z),corner(i+1,.67,0),corner(i,.67,0),0x3b3128);
-      b.top(corner(i,.59,.02),corner(i,.67,.02),corner(i+1,.67,.02),corner(i+1,.59,.02),0x494742);
-      b.quad(corner(i,.67,-.045),corner(i,.67,.02),corner(i+1,.67,.02),corner(i+1,.67,-.045),0x2e2925);
-      b.top(corner(i,.27,.012),corner(i,.6,.012),corner(i+.13,.6,.012),corner(i+.13,.27,.012),0x343334);
-    }
-  }
+  group.userData.streetSurface=emitStreetSurfaceDetails({mobile,segments:street,focus,height,ground:base?ground:undefined,eligible,pen:b});
   const curbSeen=new Set<string>();
   // Sidewalk adjacency—not centerline guessing alone—validates every curb.
   // Gaps at junctions and tile boundaries follow the mapped pavement.
@@ -224,14 +207,16 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
   const candidates:Candidate[]=canonicalAnchors(tile,indices,mobile,inside).map(c=>({...c,distance:distance(c,focus)})).filter(c=>c.distance<=radius);
   candidates.sort((a,z)=>a.distance-z.distance||a.seed-z.seed);
   const placed:XZ[]=[];const glow:LampGlow[]=[];let signs=0,lamps=0,props=0;
-  const validPlacement=createFurniturePlacement(tile,o,height),reserve=mobile?80:144;
+  const validPlacement=createFurniturePlacement(tile,o,height),reserve=mobile?246:520;
+  const propRadius=({ground:r}:FurniturePlacement)=>Math.hypot(Math.max(Math.abs(r.x1),Math.abs(r.x2)),Math.max(Math.abs(r.z1),Math.abs(r.z2)));
+  const reserveProp=(p:Pose,f:FurniturePlacement)=>space?.reserve("prop",p.x,p.z,propRadius(f))!==false;
   type PlacedFurniture={kind:FurnitureKind|"street-name";lod:FurnitureLOD|"label";pose:Pose;placement:FurniturePlacement;triangles:number};
   const records:PlacedFurniture[]=[];
   function originFor(c:Candidate,f: FurniturePlacement){
     // Shift only toward the road by a few centimetres if needed to keep the
     // actual pedestrian lane behind the prop clear. The strict transformed
     // footprint check rejects any intrusion into the roadway or estate.
-    for(const forward of [0,.17,.31]){const p=furniturePose(c,forward);if(validPlacement(p,f))return p}
+    for(const forward of [0,.17,.31]){const p=furniturePose(c,forward);if(validPlacement(p,f)&&space?.free(p.x,p.z,propRadius(f))!==false)return p}
     return null;
   }
   for(const c of candidates){
@@ -240,8 +225,8 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
     if(intended==="streetlight"&&lamps<(mobile?7:12))selected="streetlight";
     else if(intended==="street-name"&&signs<(mobile?3:6)){
       const spec=bladeSpec(c),pose=spec&&originFor(c,spec.placement);
-      if(spec&&pose){const point={...c,x:pose.x,z:pose.z},y=height(pose.x,pose.z)+.24;
-        if(Number.isFinite(y)&&streetBlade(b,point,y,spec,reserve)){records.push({kind:"street-name",lod:"label",pose,placement:spec.placement,triangles:spec.triangles});signs++;placed.push(pose);success=true}}
+      if(spec&&pose){const point={...c,x:pose.x,z:pose.z},y=ground("walk",pose.x,pose.z)+.02;
+        if(Number.isFinite(y)&&b.room(spec.triangles+reserve)&&reserveProp(pose,spec.placement)&&streetBlade(b,point,y,spec,reserve)){records.push({kind:"street-name",lod:"label",pose,placement:spec.placement,triangles:spec.triangles});signs++;placed.push(pose);success=true}}
     }else if(intended!=="streetlight"&&intended!=="street-name"&&intended!=="grate")selected=intended;
     if(selected){
       // A single validated pose and conservative envelope for both LODs;
@@ -250,7 +235,9 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
       const pose=originFor(c,f),lods=c.distance<(mobile?21:37)?[near,medium]:[medium];
       if(pose)for(const recipe of lods){
         if(!b.room(recipe.triangles+reserve))continue;
-        const y=height(pose.x,pose.z)+.24,result=emitFurniture(b,recipe,pose,y,reserve);if(!result)continue;
+        const y=ground("walk",pose.x,pose.z)+.02;
+        if(!Number.isFinite(y)||!reserveProp(pose,f))break;
+        const result=emitFurniture(b,recipe,pose,y,reserve);if(!result)continue;
         records.push({kind:selected,lod:recipe.lod,pose,placement:f,triangles:result.triangles});if(result.glow){glow.push(result.glow);lamps++}
         placed.push(pose);success=true;break;
       }
@@ -262,7 +249,8 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
       if(!b.room(72+reserve))continue;
       const f=furniturePose(c,1.08),corners=[worldPoint(f,-.32,-.155),worldPoint(f,.32,-.155),worldPoint(f,.32,.155),worldPoint(f,-.32,.155)];
       if(!surfacePolygonFits(corners,(u,v)=>eligible("road",u,v)))continue;
-      grate(b,c,height);placed.push({x,z});success=true;
+      const h=ground("road",x,z);if(!Number.isFinite(h))continue;
+      grate(b,c,()=>h-.15);placed.push({x,z});success=true;
     }
     if(success)props++;
   }
@@ -274,13 +262,15 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
     if(crossings>=(mobile?3:6)||!b.room(80))break;if(s.kind!==1||s.half<3||s.half>12||s.length<8)continue;
     const intersection=street.find(t=>t!==s&&t.kind===1&&t.name!==s.name&&Math.abs(t.dx*s.dx+t.dz*s.dz)<.86&&(Math.hypot(t.ax-s.ax,t.az-s.az)<4||Math.hypot(t.bx-s.ax,t.bz-s.az)<4));
     if(!intersection)continue;const x=s.ax+s.dx*3.9,z=s.az+s.dz*3.9;if(distance({x,z},focus)>radius||!inside(x,z,2)||placed.some(v=>distance(v,{x,z})<3))continue;
-    const nx=-s.dz,nz=s.dx,paint=(u:number,v:number):P=>{const px=x+s.dx*u+nx*v,pz=z+s.dz*u+nz*v;return p(px,height(px,pz)+.194,pz)};
+    const nx=-s.dz,nz=s.dx,paint=(u:number,v:number):P=>{const px=x+s.dx*u+nx*v,pz=z+s.dz*u+nz*v;return p(px,ground("road",px,pz)+.009,pz)};
     let painted=0;
     for(let v=-s.half+.65;v<s.half-.8;v+=1.12){
       const a=paint(-1.25,v),d=paint(1.25,v),e=paint(1.25,v+.47),f=paint(-1.25,v+.47);
-      if(surfacePolygonFits([a,d,e,f].map(q=>({x:q[0],z:q[2]})),(u,v)=>eligible("road",u,v))){b.top(a,d,e,f,0xd7d5c8);painted++}
+      if([a,d,e,f].every(t=>Number.isFinite(t[1]))&&surfacePolygonFits([a,d,e,f].map(q=>({x:q[0],z:q[2]})),(u,v)=>eligible("road",u,v))){b.top(a,d,e,f,0xd7d5c8);painted++}
     }if(painted){placed.push({x,z});crossings++}
   }
+  group.userData.treeBases=dressTreeBases({tile,mobile,focus,pen:b,space,ground,eligible});
+  group.userData.crossings=crossings;
   const mesh=b.finish(m);if(mesh)group.add(mesh);
   if(glow.length){
     const light=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),m.streetLampGlow,glow.length);

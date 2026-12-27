@@ -1,3 +1,4 @@
+import {finishStreet} from "./street-materials.ts";
 import {paving,buildingSkin} from "./pavement.ts";
 import {glazing} from "./facade-glazing.ts";
 import * as THREE from "three";
@@ -44,8 +45,15 @@ function facade(kind:"brick"|"stone"|"glass",variant=0,baseImage?:HTMLImageEleme
       const ww=isGlass?(variant?88:103):(variant?63:80),hh=isGlass?(variant?104:110):(variant?99:87),xx=x+(isGlass?0:10),yy=y+(isGlass?0:13);
       ctx.fillStyle=isGlass?"#203745":"#302b2a";ctx.fillRect(xx-3,yy-3,ww+6,hh+6);
       const grad=ctx.createLinearGradient(xx,yy,xx+ww,yy+hh);
-      grad.addColorStop(0,isGlass?"#7099ab":"#44606a");grad.addColorStop(.36,isGlass?"#476f84":"#31464c");grad.addColorStop(.64,isGlass?"#86a6b6":"#5d7780");grad.addColorStop(1,"#243b48");
+      grad.addColorStop(0,isGlass?"#99afc0":"#829197");grad.addColorStop(.36,isGlass?"#637c91":"#5d6d79");grad.addColorStop(.64,isGlass?"#a1b3bd":"#94a3a8");grad.addColorStop(1,"#425360");
       ctx.fillStyle=grad;ctx.fillRect(xx,yy,ww,hh);
+      // Upper panes pick up more sky. Half-drawn shades break long runs
+      // of identical openings beyond the relief radius.
+      if(!isGlass&&rng()>.46){
+        const drop=hh*(.17+.46*rng());
+        ctx.fillStyle=rng()>.5?"#dbcbb78a":"#bfc8ce83";ctx.fillRect(xx,yy,ww,drop);
+        ctx.fillStyle="#192a3242";for(let k=3;k<drop;k+=4)ctx.fillRect(xx,yy+k,ww,.8);
+      }
       // Window recess ambient shading and soft weathered sill.
       const reveal=ctx.createLinearGradient(xx,yy,xx+7,yy);reveal.addColorStop(0,"#060a0dcc");reveal.addColorStop(1,"#060a0d00");ctx.fillStyle=reveal;ctx.fillRect(xx,yy,8,hh);
       const top=ctx.createLinearGradient(xx,yy,xx,yy+10);top.addColorStop(0,"#07101699");top.addColorStop(1,"#07101600");ctx.fillStyle=top;ctx.fillRect(xx,yy,ww,10);
@@ -187,6 +195,7 @@ export function createCityMaterials(){
   const solid=(color:string,seed:number)=>standard(masonry(color,seed),0xffffff,.86,0,true);
   const m={
     ...createTreeDetailMaterials(),
+    closeFactory:solid("#a2644d",417),closeBuff:solid("#b5987b",419),
     closeBrick:solid("#9a6652",422),closeBrick2:solid("#9b7661",423),closeStone:solid("#b6aea0",424),
     closeTrim:solid("#c7bfb0",425),closeMetal:closeStandard(0x514e47,.31,.68),
     closeGlass:glazing(false),closeLit:glazing(true),
@@ -236,10 +245,10 @@ export function createCityMaterials(){
 }
 export type CityMaterials=ReturnType<typeof createCityMaterials>;
 const realisticPrepared=new WeakSet<CityMaterials>();
-export function prepareRealismMaterials(m:CityMaterials){
-  if(realisticPrepared.has(m))return;realisticPrepared.add(m);
+export function prepareRealismMaterials(m:CityMaterials,mobile=false){
+  if(realisticPrepared.has(m))return;realisticPrepared.add(m);finishStreet(m,mobile);
   // Reuse the same verified local CC0 brick sources. Their original maps
-  // are loaded only on explicit high detail, with a procedural fallback.
+  // are loaded after startup, with a procedural fallback.
   void applySurfaceMaterial(m.closeBrick,"red_brick");
   void applySurfaceMaterial(m.closeBrick2,"brown_brick_02");
 }

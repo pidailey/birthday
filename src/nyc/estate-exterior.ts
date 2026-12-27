@@ -20,7 +20,8 @@ export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE
   frame.position.set(18-center.x,-center.y,5-center.z);
   scene.add(frame);
   const mobile=matchMedia("(pointer:coarse)").matches||navigator.maxTouchPoints>0;
-  const world=new CityWorld(frame,mobile),weather=createCityWeather(scene,world.materials,sun,sky,mobile);
+  const world=new CityWorld(frame,mobile),weather=createCityWeather(scene,world.materials,sun,sky,mobile,world);
+  const look=new THREE.Vector3();
   const startupDetail=new CityStartupDetail(),pressure=new FramePressure();
   let quality:CityQuality="Auto",low=false,disposed=false,nextGlass=0,retryAt=0;
   let pending:Promise<void>|undefined;
@@ -69,6 +70,8 @@ export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE
     },
     stream(camera:THREE.Camera){
       const point=estateToCity(camera.position.x,camera.position.z);
+      camera.getWorldDirection(look).applyAxisAngle(THREE.Object3D.DEFAULT_UP,CITY_SITE.theta);
+      world.setView({x:look.x,z:look.z,scale:camera.projectionMatrix.elements[5]});
       world.update(point.x,point.z);
     },
     update(camera:THREE.Camera,now:number,dt:number,visible:boolean,interactive:boolean,graphics:{q:string;reflections:string},serial:number,active:boolean,backendReady:boolean){
@@ -78,7 +81,7 @@ export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE
       const released=startupDetail.tryRelease(serial,()=>backendReady);
       if(released||low!==reduced){low=reduced;policy()}
       if(visible){
-        this.stream(camera);world.animate(now/1000);
+        this.stream(camera);world.animate(now/1000,weather.rain,weather.day.strength);
         if(now>=nextGlass){
           nextGlass=now+250;
           const p=estateToCity(camera.position.x,camera.position.z);

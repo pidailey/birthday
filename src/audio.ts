@@ -510,6 +510,12 @@ export const AU = function() {
         ]};
         amb.environmental.set(target.id,entry);
       }
+      if(target.position&&target.id==="urban-tyres"){
+        const gain=entry.layer.v;
+        if(gain._pn)P(gain._pn,target.position);
+        if(gain._v)Object.assign(gain._v.p,target.position);
+        entry.position=target.position;
+      }
       entry.lastAudible=now;
       setOcc(entry.layer,target.cutoff,target.gain);
     }
@@ -695,7 +701,7 @@ export const AU = function() {
         if (!on){setOcc(amb.garden,300,0);updateEnvironmentalSources([]);}
       }
     },
-    env: function(outside,dt,underground=false,targets=[],zone=null,roomTone=[]){
+    env: function(outside,dt,underground=false,targets=[],zone=null,roomTone=[],cityRain){
       if(!ac)return;
       applyReverb(zone,outside,underground);
       if(!amb)return;
@@ -704,7 +710,7 @@ export const AU = function() {
       envAcc=0;
       if(!amb.on){updateEnvironmentalSources([]);return;}
       var air=Math.max(0,Math.min(1,Number(outside)||0));
-      const epoch=Date.now()/1000,rain=gardenWeather().rain,w=weatherAudio(epoch,rain,air,underground);
+      const epoch=Date.now()/1000,rain=cityRain??gardenWeather().rain,w=weatherAudio(epoch,rain,air,underground);
       setOcc(amb.garden,360+2440*air,w.wind);
       const cycle=thunderDue(epoch,amb.lastThunderCycle,rain,!!window.AV?.thunder&&!document.hidden&&!underground);
       if(cycle!==null&&w.thunderGain>0){amb.lastThunderCycle=cycle;nz({category:"ambience",ty:"lowpass",f:150,f2:58,q:.70,g:w.thunderGain,a:.42,d:3.2});}

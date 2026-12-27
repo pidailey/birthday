@@ -80,7 +80,7 @@
   function frame(t){
     if(last){const elapsed=Math.round(t-last);push(intervals,elapsed);push(windowIntervals,elapsed)}
     last=t;
-    const serial=window.Room?.graphicsDiagnostics?.().drawSerial;
+    let serial;try{serial=window.Room?.graphicsDiagnostics?.().drawSerial}catch(e){if(!(e instanceof ReferenceError))throw e}
     if(serial && serial!==lastSerial){push(draws,Math.round(t));push(windowDraws,Math.round(t));lastSerial=serial}
     if(performance.memory && intervals.length%10===0){push(heap,performance.memory.usedJSHeapSize);push(windowHeap,performance.memory.usedJSHeapSize)}
     requestAnimationFrame(frame);

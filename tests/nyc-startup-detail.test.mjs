@@ -16,7 +16,7 @@ test("active quality after release preserves Auto, Detail and Performance/fallba
  assert.deepEqual(s.policy("Performance",true),{low:true,near:false,realism:false});
  assert.equal(s.tryRelease(2,()=>true),true);
  assert.deepEqual(s.policy("Performance",true),{low:true,near:false,realism:false});
- assert.deepEqual(s.policy("Auto",true),{low:true,near:true,realism:false});
+ assert.deepEqual(s.policy("Auto",true),{low:true,near:true,realism:true});
  assert.deepEqual(s.policy("Auto",false),{low:false,near:true,realism:true});
  assert.deepEqual(s.policy("Detail",false),{low:false,near:true,realism:true});
 });
@@ -27,6 +27,6 @@ test("boot and manual quality share one gate; street and estate retain unchanged
  assert.match(main,/startupDetail\.tryRelease\(serial,/);
  assert.match(main,/world\.setDetailPolicy\(p\.low,p\.realism,p\.near\)/);
  assert.match(world,/private nearDetailsEnabled=true/);
- assert.match(world,/const wanted=!this\.nearDetailsEnabled\?\[\]:.+compact\?1:2/);
+ assert.match(world,/visibleBlocks\(active,this\.view,compact\)/);
  assert.match(world,/setDetailPolicy\(low:boolean,realism:boolean,near=true\)/);
 });

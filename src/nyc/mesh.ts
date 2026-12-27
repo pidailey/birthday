@@ -1,3 +1,6 @@
+import {groundSampler} from "./street-dressing.ts";
+import {blockedStems,treeHabits} from "./tree-habit.ts";
+import {crownGeometry,leafTint,treeForm,treeSeed} from "./tree-clusters.ts";
 import {trackBatch,retireBatch} from "./retire.ts";
 import * as THREE from "three";
 import type { CityMaterials } from "./materials.ts";
@@ -75,8 +78,15 @@ function lineRibbon(batch:Batch,r:Ring,width:number,y:(x:number,z:number)=>numbe
       const end=Math.min(len,at+(dashes?3.2:len)),a=at/len,b=end/len;
       const sx=ax+dx*a,sz=az+dz*a,ex=ax+dx*b,ez=az+dz*b;
       const p=(x:number,z:number):Point=>[x,y(x,z),z];
-      batch.flat(p(sx+nx,sz+nz),p(ex+nx,ez+nz),p(ex-nx,ez-nz),4);
-      batch.flat(p(sx+nx,sz+nz),p(ex-nx,ez-nz),p(sx-nx,sz-nz),4);
+      const q0=p(sx+nx,sz+nz),q1=p(ex+nx,ez+nz),q2=p(ex-nx,ez-nz),q3=p(sx-nx,sz-nz);
+      if(!Number.isFinite(q0[1]+q1[1]+q2[1]+q3[1]))continue;
+      if(dashes){
+        // Tessellated asphalt can cross a slope break within one stripe.
+        // Skip unsupported spans instead of projecting paint through a gap.
+        const middle=y((sx+ex)/2,(sz+ez)/2);
+        if(!Number.isFinite(middle)||Math.abs(middle-(q0[1]+q2[1])*.5)>.005)continue;
+      }
+      batch.flat(q0,q1,q2,4);batch.flat(q0,q2,q3,4);
     }
   }
 }
@@ -116,7 +126,8 @@ export function buildTileGeometry(tile:Tile,m:CityMaterials,mobile:boolean,sourc
   for(const b of tile.b){
     const [h,base,year,id,approx,poly]=b,look=appearance(b);
     const tone=(year>0&&year<1920||id%3===0)?(look.material+"2") as "brick2"|"stone2"|"glass2":look.material;
-    const c=new THREE.Color(look.tint,look.tint,look.tint);const y0=base/10,y1=y0+h/10;
+    const warmth=((Math.imul(id,15731)>>>0)%31-15)/140;
+    const c=new THREE.Color(look.tint*(1+warmth),look.tint,look.tint*(1-warmth));const y0=base/10,y1=y0+h/10;
     const plinth=Math.min(y0+3.3,y1);
     edgeWall(walls[tone],poly,y0-.8,plinth,c.clone().multiplyScalar(.78));
     if(y1>plinth)edgeWall(walls[tone],poly,plinth,y1,c);
@@ -137,9 +148,10 @@ export function buildTileGeometry(tile:Tile,m:CityMaterials,mobile:boolean,sourc
   attach(g,roof,m.roof,"Measured-height building massing tops");
   if(surveyedBuildings)g.userData.surveyRoof={surveyYear:2017,buildings:surveyedBuildings,measuredTriangles,fallbackTriangles};
   const marking=new Batch(),bridge=new Batch(),rails=new Batch();
+  const surface=groundSampler(g,height);
   for(const [,kind,width,r] of tile.centers){
     // Visual centerline paint is illustrative, not mapped marking inventory.
-    if(kind===1&&width>=62&&width<450)lineRibbon(marking,r,.085,(x,z)=>height(x,z)+.19,true);
+    if(kind===1&&width>=62&&width<450)lineRibbon(marking,r,.085,(x,z)=>surface("road",x,z)+.008,true);
   }
   for(const [,width,lo,hi,r] of tile.bridges){
     const grade=Math.max(0,Math.min(3,(lo+hi)/2-13)),deck=(x:number,z:number)=>Math.max(4,height(x,z))+grade*3.5+3;
@@ -161,22 +173,20 @@ export function buildTileGeometry(tile:Tile,m:CityMaterials,mobile:boolean,sourc
   attach(g,rails,m.railing,"Original generic bridge railings");
   // Actual mapped street-tree positions, approximate crown style and sizes.
   if(tile.trees.length){
-    const trees=tile.trees.slice(0,mobile?180:320),n=trees.length,matrix=new THREE.Matrix4(),obj=new THREE.Object3D();
-    const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.08,.11,1,6),m.trunk,n);
-    const crownShape=new THREE.IcosahedronGeometry(1,1),cp=crownShape.getAttribute("position");
-    for(let i=0;i<cp.count;i++){
-      const x=cp.getX(i),y=cp.getY(i),z=cp.getZ(i);
-      const k=1+.11*Math.sin(x*6.9+y*4.2+z*5.6)+.05*Math.sin(x*13.2-z*4.8);
-      cp.setXYZ(i,x*k,y*k,z*k);
-    }
-    cp.needsUpdate=true;crownShape.computeVertexNormals();
-    const crowns=new THREE.InstancedMesh(crownShape,m.foliage,n);
+    const codes=treeHabits(tile),blocked=blockedStems(tile),n=Math.min(tile.trees.length,mobile?180:320),matrix=new THREE.Matrix4(),obj=new THREE.Object3D();
+    const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.52,1,1,6),m.trunk,n);
+    const crowns=new THREE.InstancedMesh(crownGeometry(false,mobile),m.closeFoliage,n);
+    const colour=new THREE.Color();
+    let count=0;
     for(let i=0;i<n;i++){
-      const [px,pz,dbh]=trees[i],x=px/10,z=pz/10,b=height(x,z),t=Math.min(12,Math.max(3,2+dbh*.24)),r=Math.min(5.3,Math.max(1.4,1+dbh*.12));
-      obj.position.set(x,b+t*.32,z);obj.scale.set(Math.max(.5,dbh/12),t*.64,Math.max(.5,dbh/12));obj.updateMatrix();matrix.copy(obj.matrix);trunks.setMatrixAt(i,matrix);
-      obj.position.set(x,b+t*.75,z);obj.rotation.y=i*1.19;obj.scale.set(r*(.82+(i%5)*.085),t*.41,r*(.88+(i%7)*.045));obj.updateMatrix();crowns.setMatrixAt(i,obj.matrix);
-      crowns.setColorAt(i,new THREE.Color().setHSL(.23+(i%11)*.006,.39+(i%7)*.022,.36+(i%5)*.032));
+      if(blocked.includes(i))continue;
+      const [px,pz,dbh]=tile.trees[i],x=px/10,z=pz/10,b=height(x,z),seed=treeSeed(px,pz,tile.id);
+      const {h,r,trunk,theta}=treeForm(dbh,seed,codes[i]);
+      obj.position.set(x,b+h*.385,z);obj.scale.set(trunk,h*.77,trunk);obj.updateMatrix();matrix.copy(obj.matrix);trunks.setMatrixAt(count,matrix);
+      obj.position.set(x,b+h*.78,z);obj.rotation.y=theta;obj.scale.set(r,h*.28,r);obj.updateMatrix();crowns.setMatrixAt(count,obj.matrix);
+      crowns.setColorAt(count++,leafTint(colour,seed,1,codes[i]));
     }
+    crowns.count=trunks.count=count;
     trunks.instanceMatrix.needsUpdate=true;crowns.instanceMatrix.needsUpdate=true;
     trunks.computeBoundingSphere();crowns.computeBoundingSphere();trunks.name="Surveyed street tree trunks";crowns.name="Original approximated tree crowns";g.add(trunks,crowns);
   }
