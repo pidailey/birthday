@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import {CITY_SITE,estateToCity} from "./site.ts";
-import {GATE_APPROACH} from "./gate-transition.ts";
+import {GATE_APPROACH} from "./approach.ts";
 export function createGateApproachMesh(material:THREE.Material){
   const mesh=new THREE.Mesh(new THREE.BoxGeometry(GATE_APPROACH.x2-GATE_APPROACH.x1,1.5,GATE_APPROACH.z2-GATE_APPROACH.z1,1,1,28),material);
   mesh.position.set(0,-.75,(GATE_APPROACH.z1+GATE_APPROACH.z2)/2-5);mesh.name="Fictional gradual gate approach";return mesh;

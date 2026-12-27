@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import {buildTreeDetail,treeDetailBudget} from '../src/nyc/tree-detail.ts';
 import {buildStreetDetail} from '../src/nyc/street-detail.ts';
 import {buildFacadeDetail} from '../src/nyc/facade-detail.ts';
-import {createWeatherDaylight,skyKey,weatherPresets} from '../src/nyc/weather-state.ts';
+import {skyKey,weatherPresets} from '../src/nyc/weather-state.ts';
+import {climateTarget,illumination} from "../src/nyc/solar.ts";
 import {createDaylight} from '../src/rooms/mansion/daylight.ts';
 import {tileHeight,tileID,tileOrigin} from '../src/nyc/model.ts';
 import {cityStart} from '../src/nyc/site.ts';
@@ -23,11 +24,11 @@ test('actual city tile uses bounded detailed trees, street props and building tr
  }
 });
 test('shared clear/cloud/rain/night presets are distinct and select correct sky assets',()=>{
- const base=createDaylight()(0,new Date(2026,1,1,12)),profiled=createWeatherDaylight(),[,clear]=weatherPresets[1],[,cloud]=weatherPresets[2],[,rain]=weatherPresets[3],[,night]=weatherPresets[4];
- const dry=profiled(base,clear,0,10000),dryStrength=dry.strength;
- assert.equal(skyKey(clear,dry),'clear');const cloudy=profiled(base,cloud,0,12000);assert.equal(skyKey(cloud,cloudy),'cloudy');assert.ok(cloudy.strength<dryStrength);
- const wet=profiled(base,rain,1,14000);assert.equal(skyKey(rain,wet),'rain');assert.ok(wet.strength<dryStrength);
- const dark=profiled(base,night,0,16000);assert.equal(skyKey(night,dark),'night');assert.ok(dark.strength<.1);
+ const base=createDaylight()(0,new Date(2026,1,1,12)),[,clear]=weatherPresets[1],[,cloud]=weatherPresets[2],[,rain]=weatherPresets[3],[,night]=weatherPresets[4];
+ const power=p=>illumination(climateTarget(p,0,new Date("2026-06-01T12:00:00Z"))).sunPower;
+ for(const [p,key] of [[clear,"clear"],[cloud,"cloudy"],[rain,"rain"],[night,"night"]])assert.equal(skyKey(p,base),key);
+ assert.ok(power(cloud)<power(clear)&&power(rain)<power(clear));
+ assert.ok(power(night)<.1);
 });
 test('local CC0 physical textures and sky assets are credited, encoded and below static blob cap',()=>{
  const mats=JSON.parse(read('textures/credits.json')),skies=JSON.parse(read('sky/credits.json'));

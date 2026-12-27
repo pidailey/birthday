@@ -1,0 +1,5 @@
+.street-settings{position:fixed;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));z-index:12;pointer-events:auto;color:#fff;background:#15232be8;border:1px solid #ffffff32;border-radius:12px;padding:9px 13px;font:600 14px/1.5 system-ui,sans-serif}
+.street-settings[hidden]{display:none}
+.street-settings summary{cursor:pointer}
+.street-settings button{display:block;min-height:42px;width:100%;text-align:left;padding:6px 10px;margin:8px 0;background:#ffffff12;color:inherit;border:1px solid #ffffff38;border-radius:7px;cursor:pointer;font:inherit}
+.street-settings small{display:block;max-width:205px;font-weight:400}

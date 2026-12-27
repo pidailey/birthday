@@ -5,7 +5,6 @@ import { buildBathroom } from "./rooms/bathroom";
 import { buildBilliards } from "./rooms/billiards";
 import { buildTableTennis } from "./rooms/table-tennis";
 import * as THREE from "three";
-import {mountCityExterior} from "../../nyc/estate-exterior.ts";
 import { Batch } from "../auditorium/prop";
 import { createCollisionGrid } from "../collision-grid";
 import { hingedDoor, mansionShell } from "./architecture";
@@ -28,7 +27,21 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
   const { materials: m } = kit;
   mansionShell(kit);
   buildStairs(kit);
-  const cityExterior=mountCityExterior(root,interact);
+  // Dimensioned bronze fascia, entrance soffit and narrow pressure caps.
+  // Keep every pane, door opening and column of the original shell.
+  kit.box(6.32,.12,2.07,[18,3.83,21.04],m.iron);
+  kit.box(6.38,.035,.09,[18,3.86,22.09],m.brass);
+  for(let i=0;i<32;i++)kit.box(.104,.035,1.94,[15.055+i*.19,3.75,21.04],m.walnut);
+  for(const side of [-1,1]){
+    kit.box(.065,2.86,.083,[18+side*1.74,1.43,20.12],m.brass);
+    for(let i=0;i<5;i++){
+      const x=18+side*(4.55+i*1.99);
+      kit.box(.065,8.59,.10,[x,4.31,20.12],m.iron);
+      kit.box(.019,8.59,.013,[x,4.31,20.175],m.brass);
+    }
+  }
+  kit.box(28.28,.13,.31,[18,8.77,20],m.iron);
+  kit.box(28.27,.034,.33,[18,8.68,20],m.brass);
 
   const furniture = new Batch();
   const interiors = buildKit(furniture, m, blocks);
@@ -64,8 +77,6 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
   return {
     materials: m,
     bakeOccluders: blocks,
-    updateCityExterior:cityExterior.update,
-    disposeCityExterior:cityExterior.dispose,
     step(p: Point, dt: number) {
       for (const update of doors) update(p, dt);
       for (const update of curtains) update(dt);

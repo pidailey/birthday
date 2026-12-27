@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
-import {CITY_SITE,cityStart,estateToCity,cityToEstate,withinProperty,onApproach,estateGateExit,cityGateReturn} from '../src/nyc/site.ts';
+import {CITY_SITE,cityStart,estateToCity,cityToEstate,withinProperty,onApproach} from '../src/nyc/site.ts';
 import {tileID,tileOrigin,surfaceAt,insideMansionShell,moveWithCollision,nearbyTiles,nearestStreet,pixelRatioFor,buildingBounds,intersectsBuilding} from '../src/nyc/model.ts';
 const data=new URL('../public/nyc-data/',import.meta.url);
 const read=(p)=>readFileSync(new URL(p,data));
@@ -34,9 +34,4 @@ test('bounded tile geometry streaming and collision sweep',()=>{
 });
 test('credits explicitly distinguish actual map data from render approximations',()=>{
  const c=JSON.parse(read('credits.json'));assert.ok(c.datasets.some(d=>d.id==='5zhs-2jue'));assert.ok(c.datasets.some(d=>d.id==='inkn-q76z'));assert.match(JSON.stringify(c),/fictional/i);assert.match(JSON.stringify(c),/illustrative/i);
-});
-
-test('street and mansion gate crossings require correct direction, position and floor',()=>{
- assert.ok(estateGateExit(18,1.6,27.8));assert.equal(estateGateExit(18,1.6,25),false);assert.equal(estateGateExit(18,5.8,27.8),false);assert.equal(estateGateExit(22,1.6,27.8),false);
- assert.ok(cityGateReturn(estateToCity(18,29),estateToCity(18,28)));assert.equal(cityGateReturn(estateToCity(18,28),estateToCity(18,29)),false);assert.equal(cityGateReturn(estateToCity(22,29),estateToCity(22,28)),false);
 });

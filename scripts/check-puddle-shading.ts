@@ -27,9 +27,9 @@ export async function checkPuddleShading(){
  if(!material.userData.puddleShading||inside.userData.puddleShading)throw Error("Exterior-only pooling tags changed");
  const camera=new THREE.PerspectiveCamera(65,W/H,.01,80);camera.position.set(18,1.85,35.2);camera.lookAt(18,0,28.2);
  const gl=renderer.getContext() as WebGL2RenderingContext,weather=createEstateWeather(scene);
- const hideRain=()=>{const rain=scene.getObjectByName("Estate rain streaks");if(rain)rain.visible=false;};
  function draw(quality:string,now:number){
-  weather.draw(camera,quality,true,now);hideRain();renderer.render(scene,camera);
+  const wet=Number(now>=80&&now<240);
+  weather.draw(camera,quality,true,wet,wet);renderer.render(scene,camera);
   const pixels=new Uint8Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,pixels);return pixels;
  }
  function diff(a:Uint8Array,b:Uint8Array,wallOnly=false){
@@ -44,12 +44,7 @@ export async function checkPuddleShading(){
  const original=draw("high",0);
  material.colorNode=color;material.roughnessNode=rough;material.normalNode=normal;material.needsUpdate=true;
  const dry=draw("high",40);
- const channels=(window as unknown as {SyncShared:Record<string,{set(v:{open:boolean}):void}>}).SyncShared;
- channels["tap:weather-rain"].set({open:true});
- for(let i=0;i<48;i++)weather.step(.25);
  const baseWet=draw("low",80),pooled=draw("high",120),ultra=draw("ultra",160),baseRestored=draw("med",200);
- channels["tap:weather-rain"].set({open:false});
- for(let i=0;i<48;i++)weather.step(.25);
  const restored=draw("high",240);
  const results={dryOriginal:diff(original,dry),pool:diff(baseWet,pooled),vertical:diff(baseWet,pooled,true),ultra:diff(pooled,ultra),qualityRestore:diff(baseWet,baseRestored),dryRestore:diff(dry,restored),insideRoughness:inside.roughness};
  if(results.dryOriginal>.1||results.pool<.2||results.vertical>.1||results.ultra>.1||results.qualityRestore>.1||results.dryRestore>.1||inside.roughness!==.88)

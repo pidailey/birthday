@@ -46,10 +46,3 @@ export function getTile(m:Manifest,id:string):Promise<Tile>{
   return p;
 }
 export function evictTile(id:string){tilePromises.delete(id)}
-export type MapOverview={land:number[][][];roads:[number,number,number[]][]};
-let mapPromise:Promise<MapOverview>|undefined;
-export function getOverview(){
-  return mapPromise??=download(BASE()+"map.json.gz",500000)
-    .then(({bytes})=>decompressData(bytes) as Promise<MapOverview>)
-    .catch(e=>{mapPromise=undefined;throw e});
-}

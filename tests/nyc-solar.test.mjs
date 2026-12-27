@@ -58,22 +58,32 @@ test("weather owns one reusable local rain mesh, respects mobile limits and rele
     const scene=new THREE.Scene(),sun=new THREE.DirectionalLight(),camera=new THREE.PerspectiveCamera();
     scene.fog=new THREE.FogExp2();
     const m=Object.fromEntries("brick brick2 stone stone2 glass glass2 closeGlass closeLit streetLampGlow streetLightPool road walkway driveway water".split(" ").map(key=>[key,new THREE.MeshStandardMaterial()]));
-    const w=createCityWeather(scene,m,sun,new THREE.HemisphereLight(),mobile);
+    camera.position.set(100,1.6,100);
+    const w=createCityWeather(scene,m,sun,new THREE.AmbientLight(),mobile);
     const t=performance.now();
     w.set(rain);
-    w.update(t+5000,.02,camera,false,false);
+    w.update(t+5000,.02,camera,false);
     const mesh=scene.children[0];
     assert.equal(mesh.count,mobile?210:680);
     assert.equal(sun.castShadow,false);
-    w.update(t+5100,.02,camera,true,false);
+    w.update(t+5100,.02,camera,true);
     assert.equal(mesh.count,mobile?120:300);
+    camera.position.set(18,1.6,5);
+    w.update(t+5200,.02,camera,false);
+    const matrix=new THREE.Matrix4();
+    for(let i=0;i<mesh.count;i++){
+      mesh.getMatrixAt(i,matrix);
+      const {x,y,z}=new THREE.Vector3().setFromMatrixPosition(matrix);
+      assert.ok(y>=9||x<=6||x>=30||z<=-7||z>=17,"no rain in the house core");
+    }
     const disposed=[];
     for(const o of [mesh,mesh.geometry,mesh.material])o.addEventListener("dispose",()=>disposed.push(o));
-    w.set(clear);w.update(t+31000,.03,camera,false,!mobile);
+    sun.castShadow=!mobile; // Only the game may toggle shadow rendering.
+    w.set(clear);w.update(t+31000,.03,camera,false);
     assert.equal(mesh.visible,false);
     assert.equal(sun.castShadow,!mobile);
     assert.ok(m.road.roughness>.9);
-    w.set(rain);w.update(t+32000,.02,camera,false,false);
+    w.set(rain);w.update(t+32000,.02,camera,false);
     assert.equal(scene.children[0],mesh);
     w.dispose();
     assert.equal(scene.children.length,0);

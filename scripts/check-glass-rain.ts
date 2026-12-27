@@ -25,9 +25,9 @@ export async function checkGlassRain(){
  if(Boolean(pane.material.userData.glassRainShading)===mobile||interior.material.userData.glassRainShading)throw Error("Wet glazing tags were not isolated");
  const camera=new THREE.PerspectiveCamera(48,W/H,.01,30);camera.position.set(0,0,1.75);camera.lookAt(0,0,0);
  const weather=createEstateWeather(scene),gl=renderer.getContext() as WebGL2RenderingContext;
- const channels=(window as unknown as {SyncShared:Record<string,{set(v:{open:boolean}):void}>}).SyncShared;
  function draw(quality:string,now:number){
-  weather.draw(camera,quality,true,now);const rain=scene.getObjectByName("Estate rain streaks");if(rain)rain.visible=false;
+  const wet=Number(now>=80&&now<240);
+  weather.draw(camera,quality,true,wet,wet);
   renderer.render(scene,camera);
   const pixels=new Uint8Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,pixels);return pixels;
  }
@@ -40,9 +40,7 @@ export async function checkGlassRain(){
  }
  const decorated=pane.material;pane.material=interior.material;const original=draw("high",0);pane.material=decorated;
  const dry=draw("high",40);
- channels["tap:weather-rain"].set({open:true});for(let i=0;i<48;i++)weather.step(.25);
  const low=draw("low",80),wet=draw("high",120),amount=glassRainWetness(),ultra=draw("ultra",160),medium=draw("med",200);
- channels["tap:weather-rain"].set({open:false});for(let i=0;i<48;i++)weather.step(.25);
  const restored=draw("high",240);
  const estate=new THREE.Group();buildMansion(estate,()=>{});let wetMeshes=0,indoorMeshes=0;
  estate.traverse(o=>{if(o instanceof THREE.Mesh&&!Array.isArray(o.material)){

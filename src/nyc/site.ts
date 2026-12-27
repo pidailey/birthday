@@ -21,6 +21,3 @@ export function onApproach(x:number,z:number){
   const p=cityToEstate(x,z);
   return Math.abs(p.x-18)<2.3&&p.z>=27.8&&p.z<=33.3;
 }
-
-export function estateGateExit(x:number,y:number,z:number){return z>=27.65&&z<=29&&Math.abs(x-MANSION_ENTRY.x)<1.75&&Math.abs(y-MANSION_ENTRY.y)<.65}
-export function cityGateReturn(before:GroundPoint,after:GroundPoint){const a=cityToEstate(before.x,before.z),b=cityToEstate(after.x,after.z);return a.z>=28.2&&b.z<28.2&&Math.abs(b.x-MANSION_ENTRY.x)<1.75}

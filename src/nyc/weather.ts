@@ -1,3 +1,5 @@
+import {CITY_SITE} from "./site.ts";
+import {CORE_BOUNDS} from "../rooms/mansion/core-bounds.ts";
 import * as THREE from "three";
 import {createDaylight} from "../rooms/mansion/daylight.ts";
 import {rainBudget} from "../rooms/mansion/rain-model.ts";
@@ -28,32 +30,33 @@ export function applyCityAtmosphere(m:CityMaterials,profile:WeatherProfile,day:W
     material.roughness=(road?.96:.92)-(road?.22:.17)*wet;
   }
 }
-export function createCityWeather(scene:THREE.Scene,m:CityMaterials,sun:THREE.DirectionalLight,hemi:THREE.HemisphereLight,mobile:boolean){
+export function createCityWeather(scene:THREE.Scene,m:CityMaterials,sun:THREE.DirectionalLight,ambient:THREE.AmbientLight,mobile:boolean){
   const track=new ClimateTrack(readWeather(),performance.now()),sunDirection=new THREE.Vector3();
   const sky=installCityCumulus(scene,sunDirection,mobile),currentDay=createDaylight()(0);
   const zenith=new THREE.Color(0xb8dafa),slate=new THREE.Color(0xabb8c1),amber=new THREE.Color(0xffae74);
-  const plaster=new THREE.Color(0xe3c4a5),evening=new THREE.Color(0x566185),ivory=new THREE.Color(0xfff2d8);
-  let exposure=1,probeProfile=track.profile;
+  const evening=new THREE.Color(0x566185),ivory=new THREE.Color(0xfff2d8);
+  let rainAmount=0,wetness=0,exposure=1,probeProfile=track.profile;
   const rand=rng(81739),dummy=new THREE.Object3D(),drops:{x:number;y:number;z:number;speed:number}[]=[];
   let rain:THREE.InstancedMesh<THREE.BufferGeometry,THREE.MeshBasicMaterial>|null=null;
   let appliedAt=-Infinity;
-  const shadowFocus=new THREE.Vector3(Infinity,0,Infinity),shadowDirection=new THREE.Vector3();
   const axis=new THREE.Vector3(.09,-1,.04).normalize(),up=new THREE.Vector3(0,1,0);
   const tilt=new THREE.Quaternion().setFromUnitVectors(up,axis);
   function spawn(p:{x:number;y:number;z:number;speed:number},c:THREE.Vector3,initial=false){
     p.x=c.x+(rand()-.5)*30;p.z=c.z+(rand()-.5)*30;p.y=c.y+(initial?rand()*14-2:12+rand()*3);p.speed=6+rand()*4;
   }
   return {
+    get rain(){return rainAmount},get wet(){return wetness},
     get profile(){return {...track.profile}},get day(){return currentDay},get probe(){return probeProfile},get direction(){return sunDirection},get exposure(){return exposure},
     set(p:WeatherProfile){track.select(p,performance.now());writeWeather(p);appliedAt=-Infinity},
     dispose(){
       if(rain){rain.removeFromParent();rain.geometry.dispose();rain.material.dispose();rain.dispose();rain=null}
       sky.dispose();releaseProbes();
     },
-    update(now:number,dt:number,camera:THREE.Camera,low:boolean,detailShadows:boolean){
+    update(now:number,dt:number,camera:THREE.Camera,low:boolean,visible=true){
       const c=track.sample(now),light=illumination(c),{day,dusk,night,sunPower}=light,amount=c.rain;
       const {x,y,z}=light.sun;
-      sunDirection.set(x,y,z);
+      sunDirection.set(x,y,z).applyAxisAngle(up,-CITY_SITE.theta);
+      rainAmount=amount;wetness=c.wet;
       const d=currentDay;
       d.strength=.035+.965*day;
       d.angle=c.hour*Math.PI/12;
@@ -65,19 +68,10 @@ export function createCityWeather(scene:THREE.Scene,m:CityMaterials,sun:THREE.Di
       exposure=light.exposure;
       if(scene.fog instanceof THREE.FogExp2){scene.fog.color.copy(d.sky);scene.fog.density=light.density}
       sun.color.copy(d.sun);sun.intensity=3.65*sunPower;
-      hemi.color.copy(evening).lerp(zenith,day).lerp(white,c.cloud*day*.46);
-      hemi.groundColor.copy(evening).lerp(plaster,day).multiplyScalar(light.groundBounce);
-      hemi.intensity=light.skyFill;
-      const shadow=detailShadows&&sunPower>.065;
-      sun.shadow.radius=1.6+c.cloud*2;
+      ambient.color.copy(evening).lerp(zenith,day).lerp(white,c.cloud*day*.46);
+      ambient.intensity=light.skyFill*1.35;
+      // The game's graphics policy owns the single shadow map and its focus.
       sun.shadow.intensity=.87-.42*c.cloud;
-      if(!shadow||!sun.castShadow||shadowFocus.distanceToSquared(camera.position)>16||shadowDirection.distanceToSquared(sunDirection)>.00007){
-        shadowFocus.copy(camera.position);shadowDirection.copy(sunDirection);
-        sun.target.position.set(camera.position.x,camera.position.y-1.6,camera.position.z);
-        sun.position.copy(sun.target.position).addScaledVector(sunDirection,92);
-        if(shadow)sun.shadow.needsUpdate=true;
-      }
-      sun.castShadow=shadow;
       if(now-appliedAt>=120){
         appliedAt=now;
         const profile:WeatherProfile={condition:amount>.55?"rain":c.cloud>.62?"cloudy":"clear",time:night>.7?"night":"day"};
@@ -88,7 +82,7 @@ export function createCityWeather(scene:THREE.Scene,m:CityMaterials,sun:THREE.Di
         scene.userData.urbanSkyHDR=m.road.envMap instanceof THREE.DataTexture;
         scene.userData.urbanSkyEnvironment=scene.userData.urbanSkyHDR?"hdr":m.road.envMap?"ldr-cube":"loading";
       }
-      if(amount<.005){if(rain)rain.visible=false;return}
+      if(!visible||amount<.005){if(rain)rain.visible=false;return}
       const capacity=rainBudget(mobile,"high");
       if(!rain){
         const mat=new THREE.MeshBasicMaterial({color:0xd2e5f0,transparent:true,opacity:.36,depthWrite:false});
@@ -96,12 +90,14 @@ export function createCityWeather(scene:THREE.Scene,m:CityMaterials,sun:THREE.Di
         for(let i=0;i<capacity;i++){const p={x:0,y:0,z:0,speed:0};spawn(p,camera.position,true);drops.push(p)}
       }
       const n=Math.min(capacity,rainBudget(mobile,low?"low":"high")),p=camera.position;
+      let count=0;
       for(let i=0;i<n;i++){
         const d=drops[i];d.x+=.8*dt;d.y-=d.speed*dt;d.z+=.35*dt;
         if(d.y<p.y-3||Math.abs(d.x-p.x)>15||Math.abs(d.z-p.z)>15)spawn(d,p);
-        dummy.position.set(d.x,d.y,d.z);dummy.quaternion.copy(tilt);dummy.scale.set(1,d.speed/14,1);dummy.updateMatrix();rain.setMatrixAt(i,dummy.matrix);
+        if(d.y<9&&d.x>CORE_BOUNDS.x1&&d.x<CORE_BOUNDS.x2&&d.z>CORE_BOUNDS.z1&&d.z<CORE_BOUNDS.z2)continue;
+        dummy.position.set(d.x,d.y,d.z);dummy.quaternion.copy(tilt);dummy.scale.set(1,d.speed/14,1);dummy.updateMatrix();rain.setMatrixAt(count++,dummy.matrix);
       }
-      rain.count=n;rain.visible=true;rain.material.opacity=.61*amount;rain.instanceMatrix.needsUpdate=true;
+      rain.count=count;rain.visible=true;rain.material.opacity=.61*amount;rain.instanceMatrix.needsUpdate=true;
     },
   };
 }

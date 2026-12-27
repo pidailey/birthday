@@ -4,10 +4,6 @@ import {applyConcreteApproachUV} from "./material-scale.ts";
 import { CITY_SITE, MANSION_LOT } from "./site.ts";
 import {createGateApproachMesh} from "./gate-approach-mesh.ts";
 import { Batch } from "../rooms/auditorium/prop";
-import { buildKit, finishes } from "../rooms/mansion/kit";
-import { mansionShell } from "../rooms/mansion/architecture";
-import { slidingGlassDoor } from "../rooms/mansion/sliding-door";
-import { FRONT } from "../rooms/mansion/layout";
 
 function propertyFrame(){
   const group=new THREE.Group();group.name="Fictional glass mansion parcel, Charles Street";
@@ -49,31 +45,4 @@ export function createPropertyGround(m:CityMaterials){
   }
   unit.dispose();metal.flush(g,"Slotted approach drains");
   return g;
-}
-// The original core shell is rendered at exactly the same transform in street
-// view. The actual estate interior remains in its own existing renderer.
-export function createMansionPreview(){
-  const group=propertyFrame(),shell=new THREE.Group();
-  shell.position.set(-18,0,-5);group.add(shell);
-  const materials=finishes(),batch=new Batch(),kit=buildKit(batch,materials,[]);
-  mansionShell(kit);
-  // Dimensioned bronze fascia, entrance soffit and narrow pressure caps.
-  // Keep every pane, door opening and column of the original shell.
-  kit.box(6.32,.12,2.07,[18,3.83,21.04],materials.iron);
-  kit.box(6.38,.035,.09,[18,3.86,22.09],materials.brass);
-  for(let i=0;i<32;i++)kit.box(.104,.035,1.94,[15.055+i*.19,3.75,21.04],materials.walnut);
-  for(const side of [-1,1]){
-    kit.box(.065,2.86,.083,[18+side*1.74,1.43,20.12],materials.brass);
-    for(let i=0;i<5;i++){
-      const x=18+side*(4.55+i*1.99);
-      kit.box(.065,8.59,.10,[x,4.31,20.12],materials.iron);
-      kit.box(.019,8.59,.013,[x,4.31,20.175],materials.brass);
-    }
-  }
-  kit.box(28.28,.13,.31,[18,8.77,20],materials.iron);
-  kit.box(28.27,.034,.33,[18,8.68,20],materials.brass);
-  batch.flush(shell,"Original glass mansion shell",20);
-  shell.traverse(o=>{if(o instanceof THREE.Mesh&&!o.material.transparent)o.castShadow=o.receiveShadow=true});
-  slidingGlassDoor(shell,kit,()=>{},FRONT.x,FRONT.z,FRONT.width,"Grand entrance");
-  return group;
 }

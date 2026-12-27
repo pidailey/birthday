@@ -10,6 +10,6 @@ export class CityStartupDetail {
     this.released=true;return true;
   }
   policy(quality:CityQuality,low:boolean){
-    return {low,realism:this.released&&!low&&quality!=="Performance",near:this.released};
+    return {low,realism:this.released&&!low&&quality!=="Performance",near:this.released&&quality!=="Performance"};
   }
 }

@@ -1,6 +1,6 @@
 import type {Building,Tile} from "./model.ts";
 import {cityToEstate} from "./site.ts";
-import {GATE_APPROACH} from "./gate-transition.ts";
+import {GATE_APPROACH} from "./approach.ts";
 
 // Exact known malformed fragment of BIN1011845 at the *fictional* parcel
 // clipping seam in tile 7,4. Ring edges 1 and 3 self-intersect. The dangling

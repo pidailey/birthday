@@ -20,18 +20,3 @@ export class FramePressure {
     return reduced;
   }
 }
-
-export class StartupTimeout extends Error {}
-export function deadline<T>(task:Promise<T>,ms:number,retire:(value:T)=>void):Promise<T>{
-  return new Promise((resolve,reject)=>{
-    let expired=false;
-    const timer=setTimeout(()=>{
-      expired=true;
-      reject(new StartupTimeout("Renderer startup timed out. Retry to reconnect."));
-    },ms);
-    task.then(value=>{
-      clearTimeout(timer);
-      if(expired)retire(value);else resolve(value);
-    },err=>{clearTimeout(timer);reject(err)});
-  });
-}

@@ -7,7 +7,7 @@ import {TREE_TEXTURE_SIZE,treeLeafPixels,treeBarkPixels} from "../src/nyc/tree-a
 import {createTreeDetailMaterials,buildTreeDetail,realisticTreeBudget,treeDetailBudget} from "../src/nyc/tree-detail.ts";
 import {tileHeight,tileOrigin,tileID} from "../src/nyc/model.ts";
 import {cityStart,cityToEstate} from "../src/nyc/site.ts";
-import {GATE_APPROACH} from "../src/nyc/gate-transition.ts";
+import {GATE_APPROACH} from "../src/nyc/approach.ts";
 
 test("original branching leaf coverage is deterministic, perforated and not a solid billboard",()=>{
  const data=treeLeafPixels(),n=TREE_TEXTURE_SIZE*TREE_TEXTURE_SIZE;

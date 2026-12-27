@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import { buildingBounds, intersectsBuilding, surfaceAt, tileOrigin, tileID, tileIsLand, tileHeight, insideMansionShell,
   moveWithCollision } from '../src/nyc/model.ts';
-import { cityGateReturn, estateToCity, cityStart } from '../src/nyc/site.ts';
+import { cityToEstate, estateToCity, cityStart } from '../src/nyc/site.ts';
 
 const root = new URL('../',import.meta.url);
 const read = p => readFileSync(new URL(p, root));
@@ -30,7 +30,11 @@ test('infrastructure source pins, bounded packs and base tile identity',()=>{
   assert.equal(index.sources,sha(source('sources.json')));
   const pins=JSON.parse(source('sources.json'));
   for(const [p,h] of Object.entries(pins.archives)) assert.equal(sha(source(p)),h,p);
-  for(const [p,h] of Object.entries(pins.inputs)) assert.equal(sha(read(p)),h,p);
+  for(const [p,h] of Object.entries(pins.inputs)){
+    const bytes=p==="src/nyc/site.ts"?source("site-v1.ts.txt"):read(p);
+    assert.equal(sha(bytes),h,p);
+    if(p==="src/nyc/site.ts")assert.equal(read(p).toString(),bytes.toString().split("\nexport function estateGateExit")[0]);
+  }
   assert.equal(sha(asset('index.json')),report.storage.index_sha256);
   assert.equal(sha(asset('gate.svg')),report.preview_sha256);
   assert.deepEqual(Object.keys(index.tiles).sort(),Object.keys(m.tiles).sort());
@@ -121,7 +125,8 @@ test('Charles St gate return and two same-block ramp approaches clear game colli
         const after=moveWithCollision(pos,px-pos.x,pz-pos.z,allowed);
         assert.ok(Math.hypot(px-after.x,pz-after.z)<1e-6);
         step=Math.max(step,Math.abs(surfaceAt(tiles,px,pz)-surfaceAt(tiles,pos.x,pos.z)));
-        returned ||= cityGateReturn(pos,after);
+        const local=cityToEstate(after.x,after.z);
+        returned ||= local.z<28.2 && Math.abs(local.x-18)<1.75;
         pos=after;
       }
     }

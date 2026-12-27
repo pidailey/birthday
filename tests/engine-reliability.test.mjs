@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { disposeGroup } from '../src/nyc/mesh.ts';
 import { PackCache, download, readLimited } from '../src/nyc/pack-cache.ts';
-import { FramePressure, deadline, StartupTimeout } from '../src/nyc/session-policy.ts';
+import { FramePressure } from '../src/nyc/session-policy.ts';
 
 const row = new Uint8Array([3,1,4,1,5,9]);
 const bytes = buf=>[...new Uint8Array(buf)];
@@ -98,14 +98,7 @@ test('Auto ignores isolated stalls, idle recovery and cooldown, recovers after s
   assert.equal(low,false);
 });
 
-test('late renderer is retired exactly once and cannot win a deadline race',async()=>{
-  let release;
-  const old=new Promise(resolve=>{release=resolve}), retired=[];
-  await assert.rejects(deadline(old,10,v=>retired.push(v)),StartupTimeout);
-  release(1);await Promise.resolve();
-  assert.equal(await deadline(Promise.resolve(2),100,v=>retired.push(v)),2);
-  assert.deepEqual(retired,[1]);
-});
+
 
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';

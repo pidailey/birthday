@@ -35,7 +35,7 @@ for(const path of files.sort()){
   if(!/\.(css|js)$/.test(path))sizes.push({path,bytes:bytes.length});
 }
 const preloads={};
-for(const page of ['index.html','nyc.html']){
+for(const page of ['index.html']){
   const html=readFileSync(join(root,page),'utf8');
   preloads[page]=[...html.matchAll(/<link rel="(?:module)?preload"[^>]*href="([^"]+)"/g)].map(m=>m[1]);
 }

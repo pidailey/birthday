@@ -1,6 +1,5 @@
 import * as THREE from "three";
-import {installSky} from "../rooms/sky.ts";
-import {readWeather,skyKey,type WeatherDay,type WeatherProfile} from "./weather-state.ts";
+import {skyKey,type WeatherDay,type WeatherProfile} from "./weather-state.ts";
 type Key="clear"|"cloudy"|"rain"|"night";
 type Asset={photo:THREE.Texture|null;cube:THREE.CubeTexture|null;hdr:THREE.Texture|null;hdrLoading:boolean};
 const assets=new Map<Key,Asset>();
@@ -62,16 +61,6 @@ export function releaseProbes(){
 export function urbanEnvironment(profile:WeatherProfile,day:WeatherDay){
   const a=asset(skyKey(profile,day));return graphicsNative()&&a.hdr?a.hdr:a.cube;
 }
-export function installUrbanSky(scene:THREE.Scene){
-  const updateProcedural=installSky(scene),node=scene.backgroundNode;let last:THREE.Texture|null=null;
-  return (day:WeatherDay&{rain?:number},now:number,profile=readWeather(),usePhoto=true)=>{
-    updateProcedural(day,now);
-    const a=asset(skyKey(profile,day)),photo=usePhoto&&a.photo?(graphicsNative()?a.photo:a.cube):null;
-    if(photo!==last){last=photo;scene.background=photo;scene.backgroundNode=photo?null:node}
-    scene.backgroundIntensity=1;scene.userData.urbanSkyKey=skyKey(profile,day);scene.userData.urbanSkyPhoto=Boolean(photo);
-    scene.userData.urbanSkyHDR=Boolean(graphicsNative()&&a.hdr);scene.userData.urbanSkyEnvironment=graphicsNative()&&a.hdr?"hdr":a.photo?"ldr-cube":"procedural-cube";
-  };
-}
 // Only explicitly exposed architectural glazing is redirected away from old
 // estate probes. Indoor partitions and privacy glass retain their own maps.
 const glassCache=new WeakMap<THREE.Object3D,THREE.MeshStandardMaterial[]>();
@@ -108,9 +97,4 @@ export function clearSkyProbeYaw(direction:THREE.Vector3){
   const horizontal=Math.hypot(direction.x,direction.z);if(horizontal<1e-5)return 0;
   const original=clearSkySunDirection(),yaw=Math.atan2(original.z,original.x)-Math.atan2(direction.z,direction.x);
   return Math.atan2(Math.sin(yaw),Math.cos(yaw));
-}
-export function urbanLightDirection(day:Pick<WeatherDay,"angle"|"strength">&Partial<WeatherDay>,profile=readWeather(),out=new THREE.Vector3()){
-  if(profile.condition==="clear"&&profile.time!=="night"&&(day.celestial?.sunVisible??Number(day.strength>.2))>.12&&assets.get("clear")?.photo)return clearSkySunDirection(out);
-  // The existing production procedural sky retains its original direction.
-  return out.set(35*Math.cos(day.angle),8+34*Math.sin(day.angle),26).normalize();
 }

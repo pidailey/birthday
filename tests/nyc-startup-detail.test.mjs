@@ -15,18 +15,18 @@ test("active quality after release preserves Auto, Detail and Performance/fallba
  const s=new CityStartupDetail();
  assert.deepEqual(s.policy("Performance",true),{low:true,near:false,realism:false});
  assert.equal(s.tryRelease(2,()=>true),true);
- assert.deepEqual(s.policy("Performance",true),{low:true,near:true,realism:false});
+ assert.deepEqual(s.policy("Performance",true),{low:true,near:false,realism:false});
  assert.deepEqual(s.policy("Auto",true),{low:true,near:true,realism:false});
  assert.deepEqual(s.policy("Auto",false),{low:false,near:true,realism:true});
  assert.deepEqual(s.policy("Detail",false),{low:false,near:true,realism:true});
 });
 test("boot and manual quality share one gate; street and estate retain unchanged collision policy",()=>{
- const main=readFileSync(new URL("../src/nyc/main.ts",import.meta.url),"utf8");
+ const main=readFileSync(new URL("../src/nyc/estate-exterior.ts",import.meta.url),"utf8");
  const world=readFileSync(new URL("../src/nyc/world.ts",import.meta.url),"utf8");
- assert.match(main,/applyDetailPolicy\(\);await world\.initialize\(\);if\(!await world\.waitAt/);
- assert.match(main,/startupDetail\.tryRelease\(output\.drawMetrics\.read\(\)\.drawSerial,\(\)=>output\.backlog\.ready&&fallbackReady\(\)\)/);
- assert.match(main,/reduced=low;applyDetailPolicy\(\);resize\(\)/);
+ assert.match(main,/policy\(\);begin\(\)/);
+ assert.match(main,/startupDetail\.tryRelease\(serial,/);
+ assert.match(main,/world\.setDetailPolicy\(p\.low,p\.realism,p\.near\)/);
  assert.match(world,/private nearDetailsEnabled=true/);
- assert.match(world,/const wanted=this\.lowDetail\|\|!this\.nearDetailsEnabled\?\[\]:/);
+ assert.match(world,/const wanted=!this\.nearDetailsEnabled\?\[\]:.+compact\?1:2/);
  assert.match(world,/setDetailPolicy\(low:boolean,realism:boolean,near=true\)/);
 });

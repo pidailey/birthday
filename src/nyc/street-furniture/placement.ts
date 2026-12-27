@@ -1,6 +1,6 @@
 import {buildingBounds,insidePolygon,TILE,type Poly,type Tile} from "../model.ts";
 import {CITY_SITE,cityToEstate,MANSION_LOT} from "../site.ts";
-import {GATE_APPROACH} from "../gate-transition.ts";
+import {GATE_APPROACH} from "../approach.ts";
 import {furnitureEnvelope,type FurnitureRecipe} from "./recipes.ts";
 /** Conservative placement checks for illustrative furniture only. In this
  * adapter, local +X is along the curb and +Z faces the roadway. Ground

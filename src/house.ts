@@ -1,4 +1,7 @@
-import {urbanLightDirection} from "./nyc/sky.ts";
+import {mountCityExterior} from "./nyc/estate-exterior.ts";
+import {onParcel,streetStep,streetFloor} from "./nyc/continuous-ground.ts";
+import {GATE_APPROACH} from "./nyc/approach.ts";
+import {MANSION_LOT} from "./nyc/site.ts";
 import {CHEF,CHEF_ENTRY,CHEF_ROOM} from "./rooms/mansion/chef-layout.ts";
 import {QUIET,QUIET_ENTRY,QUIET_ROOM} from "./rooms/mansion/quiet-garden-layout.ts";
 import {resolveSavedPosition} from "./rooms/resume-position.ts";
@@ -43,6 +46,7 @@ import { LIBRARY,LIBRARY_ENTRY } from "./rooms/mansion/library-layout.ts";
 
 const MARGIN = .28;
 let activeFloor = 0;
+let outsideFloor:number|null=null;
 let liftFloor = 0;
 let wingAccess = false;
 let visitingService=false;
@@ -57,6 +61,7 @@ export function cinemaSurface(x: number, z: number, floor: number) {
 const groundArchive = (x: number, z: number, floor: number) => wingAccess && Math.abs(floor) < .45 && archiveSurface(x, z);
 
 export function houseZone(x: number, z: number): HouseZone {
+  if(outsideFloor!==null)return "grounds";
   if(visitingService)return SERVICE_ROOM;
   if (within(LIFT, x, z)) return "elevator";
   if (groundArchive(x, z, activeFloor)) return inLegacyRoom(x, z) ? "L1" : "archive";
@@ -65,6 +70,7 @@ export function houseZone(x: number, z: number): HouseZone {
 }
 
 export function floorHeight(x: number, z: number, previous = activeFloor) {
+  if(outsideFloor!==null)return activeFloor=outsideFloor;
   if(visitingService){
     const q=cinemaLocal({x,z,y:previous});
     return activeFloor=BASEMENT_Y+(serviceFloor(q.x,q.z,.26,q.y)??q.y);
@@ -124,13 +130,14 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
   const rotation = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2);
   const daylight = new EstateSun(0xffdec2, 0);
   const skylight = new EstateSkyLight(0xc9ddff,0);
-  const skyWhite = new THREE.Color(0xffffff);
+  outsideFloor=null;
+  const city=mountCityExterior(root,estate,daylight,skylight);
   // Center the sun's projection over the estate while keeping its direction
   // aligned with the sky shader. The target is part of the scene.
   daylight.target.position.set(18,0,2);
   const sunShadows = createEstateSunShadows(daylight,estate);
   root.add(daylight,skylight,daylight.target);
-  function view(camera: THREE.Camera, zone: HouseZone, day?: { sun: THREE.Color; sky?: THREE.Color; strength: number; angle: number },allowCityTransition=false) {
+  function view(camera: THREE.Camera, zone: HouseZone, day?: { sun: THREE.Color; sky?: THREE.Color; strength: number; angle: number }) {
     const atB = zone === "elevator" && lift.height === BASEMENT_Y;
     aud.cinema.remote.atLanding = atB;
     const inCinema = zone === "auditorium" || visitingService || atB, inArchive = zone === "archive", inOriginal = zone === "L1";
@@ -140,7 +147,9 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
     estate.visible = !inCinema && !legacyView.value && (zone !== "elevator" ||
       lift.visibleFloor === 0 || lift.visibleFloor === UPPER);
     archive.view(camera, inArchive, inOriginal, zone === "elevator");
-    if (estate.visible && !inArchive) mansion.updateCityExterior(camera,allowCityTransition);
+    // Cull the furnished house only when well out of view. Manhattan is
+    // a sibling of the house, so streaming continues outside its bounds.
+    if(outsideFloor!==null&&Math.hypot(camera.position.x-18,camera.position.z-5)>450)estate.visible=false;
     if (inCinema) {
       const local = cinemaLocal(camera.position);
       localCamera.projectionMatrix.copy(camera.projectionMatrix);
@@ -152,29 +161,29 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
       aud.update(camera, zone ?? "");
     }
     if (!inCinema) aud.cinema.pause();
-    const sunStrength = day?.strength ?? 1;
-    const daylightFactor = THREE.MathUtils.smoothstep(sunStrength,.055,.9);
-    // In daylight the sun is the strong directional key and the sky is
-    // the softer fill. Retain the much dimmer original night contribution.
-    daylight.intensity = sunStrength * (.48 + .92 * daylightFactor);
-    skylight.intensity = daylightFactor * 2.4;
-    if (day) {
-      skylight.color.copy(day.sky ?? day.sun).lerp(skyWhite,.38);
-      daylight.color.copy(day.sun);
-      const focus=sunShadows.focus(estate.visible,zone,camera.position,day.angle);
-      // Translate both light and aim together: the solar direction,
-      // indoor transmission and foliage shading must remain unchanged.
-      daylight.target.position.set(focus.x,0,focus.z);
-      const skyLight=urbanLightDirection(day);
-      const lightDistance=Math.hypot(35*Math.cos(day.angle),8+34*Math.sin(day.angle),26);
-      daylight.position.set(focus.x+skyLight.x*lightDistance,skyLight.y*lightDistance,focus.z+skyLight.z*lightDistance);
+    if(day&&city){
+      const enabled=estate.visible||outsideFloor!==null;
+      const focus=sunShadows.focus(enabled,zone,camera.position,day.angle);
+      daylight.target.position.set(focus.x,outsideFloor??0,focus.z);
+      daylight.position.copy(daylight.target.position).addScaledVector(city.weather.direction,72);
       setLeafDaylight(daylight.position,daylight.target.position,day.strength);
-      sunShadows.update(estate.visible,day.angle);
+      sunShadows.update(enabled,day.angle);
     }
   }
 
   function walkable(x: number, z: number, previous: Point) {
     const feet = previous.y - EYE;
+    const inLane=z>=GATE_APPROACH.z1-MARGIN&&x>GATE_APPROACH.x1+MARGIN&&x<GATE_APPROACH.x2-MARGIN;
+    if(outsideFloor!==null||!onParcel(previous.x,previous.z)&&!wingAccess&&!visitingService&&!cinemaSurface(previous.x,previous.z,feet)){
+      if(!city||!streetStep(city.world,x,z,previous,MARGIN))return false;
+      return !onParcel(x,z)||inLane;
+    }
+    // Inside the parcel the house owns the physical doors and stairs.
+    // Overlap its capsule margin with the graded apron, not the entire lot.
+    if(city&&inLane&&Math.abs(feet)<.5&&!wingAccess&&!visitingService){
+      if(z<=MANSION_LOT.z2&&z>MANSION_LOT.z2-MARGIN)return true;
+      if(z>MANSION_LOT.z2)return streetStep(city.world,x,z,previous,MARGIN);
+    }
     const q = cinemaLocal({ x, y: feet, z });
     const oldCinema = cinemaSurface(previous.x, previous.z, feet);
     if(visitingService || oldCinema && q.y<.45 && q.z<AUDITORIUM.z1+MARGIN && Math.abs(q.x-access)<.84){
@@ -212,8 +221,8 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
 
   return {
     groups: [cinema, estate, liftShaft, archive.landing], estate, cinema, liftShaft, view,
-    updateCityExterior:mansion.updateCityExterior,
-    disposeCityExterior:mansion.disposeCityExterior,
+    city,
+    get onStreet(){return outsideFloor!==null},
     setSunShadows(enabled:boolean,refresh=false) {
       sunShadows.setEnabled(enabled,refresh);
       interiorSunTransmission.value=enabled ? .74 : 0;
@@ -224,6 +233,13 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
       wingAccess = saved && Math.abs(floor) < .45 && archiveSurface(x, z);
     },
     async restoreSavedPosition(saved:unknown,signal?:AbortSignal){
+      const street=await city?.restore(saved);
+      if(signal?.aborted)return null;
+      if(street){
+        wingAccess=visitingService=false;outsideFloor=activeFloor=street.floor;
+        archive.setOccupied(false);return street;
+      }
+      outsideFloor=null;
       const target=await resolveSavedPosition(saved,{
         estate(p){
           const actual=estateFloor(p.x,p.z,p.floor);
@@ -302,7 +318,7 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
       }else if(zone==="auditorium"){
         const q=cinemaLocal({...to,y:floor});
         if(Math.abs(floorAt(q.x,q.z,q.y)-q.y)>.25)return false;
-      }else if(zone!=="L1"&&Math.abs(estateFloor(to.x,to.z,floor)-floor)>.25)return false;
+      }else if(outsideFloor===null&&zone!=="L1"&&Math.abs(estateFloor(to.x,to.z,floor)-floor)>.25)return false;
       return walkable(to.x,to.z,{...from,y:floor+EYE});
     },
     get physicalFloor(){return activeFloor;},
@@ -310,6 +326,10 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
       const feet=activeFloor;
       const next=sweepGround({x:oldX,z:oldZ},p,(x,z,from)=>walkable(x,z,{...from,y:feet+EYE}));
       p.x=next.x;p.z=next.z;
+      if(city&&(outsideFloor!==null||(!onParcel(p.x,p.z)&&!wingAccess&&!visitingService&&!cinemaSurface(oldX,oldZ,feet)))){
+        outsideFloor=onParcel(p.x,p.z)?null:streetFloor(city.world,p.x,p.z);
+        activeFloor=outsideFloor??0;return;
+      }
       if(visitingService||cinemaSurface(oldX,oldZ,feet)){
         const q=cinemaLocal({...p,y:feet+EYE});
         if(Math.abs(q.x-access)<.84&&q.y<2.5&&Math.abs(q.z-AUDITORIUM.z1)<1)visitingService=q.z<AUDITORIUM.z1;

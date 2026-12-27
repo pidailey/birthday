@@ -1,6 +1,6 @@
 # Engine performance and reliability review
 
-**Historical benchmark.** The streamed row cache and resource-retirement changes from this review are integrated; the separately proposed shared lifecycle patch remains a dated fixture, not an instruction to reapply it. The following measurements belong only to the immutable baseline/candidate recorded below, not current performance. The newer city gate path has different controls.
+**Historical benchmark.** Results below describe the retired two-page build. The current browser harness uses the game entry and a continuous walk along Charles Street. Probe version 3 runs are comparable only with other version 3 runs.
 
 ## Immutable inputs
 
@@ -19,7 +19,7 @@ No generated geographic data, art assets, weather, renderer settings or licensin
 - **Row streaming:** bounded 12-second fetch, declared/actual response size, valid byte ranges, gzip decoded-size bound, retry on transient/corrupt data; immutable per-member or per-row LRU at 4 MiB (was 8 MiB full rows only). Coalesce in-flight identical members, learn 206/200 capability, and never preserve duplicate slice and full-pack cache entries. Failed decoded member is invalidated and next network request revalidates the HTTP cache. Decoded tiles remain managed by the existing city owner; no source data is changed.
 - **Resource retirement:** dispose batch geometry and renderer object state on eviction; hold at most 24 rendered bindings or 6 MiB estimated CPU arrays for up to 5 seconds to bridge transitions. Release when shared material is drawn again or disposed. No detail reduction. No claim that GL object counts equal exact GPU memory or hardware frames per second.
 - **Route recovery:** if the city code split fails to load, offer a retry without altering authorization. Existing WebGL fallback and quality options stay intact.
-- **Shared lifecycle:** `scripts/engine-qa/coordination.patch` contains an intentionally unapplied proposal for `src/nyc/main.ts`: authorized collision-critical prefetch during renderer startup, a bounded startup deadline with late renderer retirement, visible interruption/retry, suspend-aware scheduling and Auto-only hysteresis/cooldown. `session-policy.ts` has focused regression tests but does not affect the shipped candidate until primary coordinates the patch. The explicit Detail setting remains unchanged. Do not apply to a divergent shared file without review.
+- The historical shared lifecycle experiment applied to the former standalone renderer. The single-scene game uses its existing renderer lifecycle.
 - **Asset/bundle audit:** same 155 files and same 6,267,257-byte public NYC data, same asset geometry/textures, no byte-identical duplicate files, and no offline source, test or docs files bundled. Existing splash/city dynamic imports already split the route; no speculative deletion or heavy runtime dependency. Baseline 17,022,623 bytes, candidate 17,025,871 (+3,248 bytes, 0.019%); JS gzip estimate 724,672 → 725,888 (+1,216). Largest chunks are weather/runtime; preserving ownership is preferable to another pipeline. Build audit measures files, not actual network compressed payload for every route.
 
 ## Reproduce

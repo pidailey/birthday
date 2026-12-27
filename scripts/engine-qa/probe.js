@@ -61,7 +61,7 @@
     const original=gl[name];
     gl[name]=function(...args){
       const result=original.apply(this,args);
-      if(this.canvas?.id==='city-canvas'||this.canvas?.id==='gl'){
+      if(this.canvas?.id==='gl'){
         firstDraw=performance.now();
         const ext=this.getExtension('WEBGL_debug_renderer_info');
         renderer=ext ? this.getParameter(ext.UNMASKED_RENDERER_WEBGL) : this.getParameter(this.RENDERER);
@@ -80,7 +80,7 @@
   function frame(t){
     if(last){const elapsed=Math.round(t-last);push(intervals,elapsed);push(windowIntervals,elapsed)}
     last=t;
-    const serial=window.NYC?.stats().drawSerial;
+    const serial=window.Room?.graphicsDiagnostics?.().drawSerial;
     if(serial && serial!==lastSerial){push(draws,Math.round(t));push(windowDraws,Math.round(t));lastSerial=serial}
     if(performance.memory && intervals.length%10===0){push(heap,performance.memory.usedJSHeapSize);push(windowHeap,performance.memory.usedJSHeapSize)}
     requestAnimationFrame(frame);
@@ -93,7 +93,7 @@
   window.measureGame = (reset=false) => {
     const all=performance.getEntriesByType('resource');
     const map=all.filter(e=>e.name.includes('/nyc-data/row-'));
-    const now=performance.now(),serial=window.NYC?.stats().drawSerial??0;
+    const now=performance.now(),serial=window.Room?.graphicsDiagnostics?.().drawSerial??0;
     const stage={elapsedMs:Math.round(now-windowStart),drawSubmissions:Math.max(0,serial-lastStageDraw),
       frames:distribution(windowIntervals),submissionIntervals:distribution(windowDraws.slice(1).map((v,i)=>v-windowDraws[i])),
       longTasks:distribution(windowTasks),heap:distribution(windowHeap)};
@@ -103,7 +103,8 @@
       resourceBytes:all.reduce((a,b)=>a+b.encodedBodySize,0),requests:all.length,
       rowBytes:map.reduce((a,b)=>a+b.encodedBodySize,0),rows:map.length,uniquePacks:new Set(map.map(e=>e.name)).size,
       transferBytes:all.reduce((a,b)=>a+b.transferSize,0),rowTransferBytes:map.reduce((a,b)=>a+b.transferSize,0),
-      stage,city:window.NYC?.stats(),room:window.Room?.camera?.position?.toArray()};
+      stage,city:window.Room?.cityStats?{...Room.cityStats(),...Room.graphicsDiagnostics(),
+        position:{x:Room.camera.position.x,z:Room.camera.position.z}}:null,room:window.Room?.camera?.position?.toArray()};
     if(reset){windowStart=now;lastStageDraw=serial;windowIntervals.length=windowDraws.length=windowTasks.length=windowHeap.length=0}
     return result;
   };

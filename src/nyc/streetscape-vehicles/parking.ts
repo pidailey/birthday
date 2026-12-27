@@ -1,6 +1,6 @@
 import {insidePolygon,tileHeight,tileIsLand,tileOrigin,TILE,type Poly,type Tile} from "../model.ts";
 import {estateToCity,MANSION_LOT,cityStart} from "../site.ts";
-import {GATE_APPROACH} from "../gate-transition.ts";
+import {GATE_APPROACH} from "../approach.ts";
 import {boxCorners,pointSegmentDistance,segmentHitsRect,toLocal,toWorld,type Point,type VehicleBox} from "./collision.ts";
 import {recipe,spec,wheelAnchors,type Kind} from "./recipes.ts";
 export type ParkingPose={id:string;kind:Kind;color:number;box:VehicleBox};

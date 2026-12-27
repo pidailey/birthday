@@ -46,7 +46,12 @@ def verified(path, digest):
 def read():
     pins = json.loads((DATA / "sources.json").read_bytes())
     for path, digest in pins["inputs"].items():
-        verified(ROOT / path, digest)
+        # The historical report also pinned the two retired page-routing functions.
+        if path == "src/nyc/site.ts":
+            original = verified(DATA / "site-v1.ts.txt", digest)
+            require((ROOT / path).read_bytes() == original.split(b"\nexport function estateGateExit")[0], "site geometry changed")
+        else:
+            verified(ROOT / path, digest)
     # Reuse the read-only game reader, including exact contiguous byte-range checks.
     sys.path.insert(0, str(ROOT / "scripts/nyc-manhattan-building-detail"))
     import inventory

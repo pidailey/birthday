@@ -1,4 +1,3 @@
-import {GATE_IN_Z} from "../src/nyc/gate-transition.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {decodeResume,resolveSavedPosition,estateStandingClear,FOYER_RESUME,LEGACY_LANDING_RESUME,RESUME_MARGIN,RESUME_FLOOR_TOLERANCE} from "../src/rooms/resume-position.ts";
@@ -27,7 +26,7 @@ test("removed garden and campus saves recover; real parcel and native collision 
  const geometry=makeGeometry();
  for(const [x,z] of [[1e9,0],[-22,5],[58,0],[18,79],[18,-39],[GROUNDS.x1+.1,0],[18,MANSION_LOT.z2-.1],[18,42],[18,60.5],[55.5,67],[18,77.1],[-20.4,70]])
   fallback(await resolveSavedPosition(save(x,z),geometry));
- for(const [x,z] of [[MANSION_ENTRY.x,MANSION_ENTRY.z],[18,GATE_IN_Z],[17.2,GATE_IN_Z],[1,17],[35,8],[18,-13]])
+ for(const [x,z] of [[MANSION_ENTRY.x,MANSION_ENTRY.z],[18,27.15],[17.2,27.15],[1,17],[35,8],[18,-13]])
   sameGround(await resolveSavedPosition(save(x,z),geometry),x,z);
  assert.equal(estateStandingClear(-1,16,0,RESUME_MARGIN,()=>[]),false);
  assert.equal(estateStandingClear(18,28,0,RESUME_MARGIN,()=>[]),false);
