@@ -1,0 +1,63 @@
+name: NYC tree and vehicle single-scene visual QA (isolated)
+on:
+  push:
+    branches: ["qa/game-tree-vehicle-1d38-r2"]
+permissions:
+  contents: read
+concurrency:
+  group: game-tree-vehicle-1d38-qa
+  cancel-in-progress: false
+jobs:
+  visual:
+    if: github.ref == 'refs/heads/qa/game-tree-vehicle-1d38-r2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    env:
+      NO_PROXY: localhost,127.0.0.1
+    steps:
+      - name: Checkout only isolated QA commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Verify exact immutable candidate and baseline, no QA runtime changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^{tree})" != "$(git rev-parse HEAD^1^{tree})"
+          test "$(git rev-parse HEAD^1^{tree})" = 11467161dd9cdd103a8286d4965798fcd1ac6e73
+          test "$(git rev-parse HEAD^1^1)" = 1d38c2091dc8493abfc8a57fe3f92ca866c12155
+          test "$(git rev-parse HEAD^1^1^{tree})" = d362c061397961ef88a5c38e4569e9537e5e3f6e
+          test "$(git diff --name-only HEAD^1 HEAD)" = "$(printf '%s\n' .github/workflows/qa-tree-vehicle.yml scripts/qa-tree-vehicle.py)"
+          test "$(git rev-list --parents -n 1 HEAD | wc -w)" = 2
+          test "$(git rev-list --parents -n 1 HEAD^1 | wc -w)" = 2
+          command -v google-chrome
+          if ! command -v chromedriver; then
+            test -x "${CHROMEWEBDRIVER:-/nonexistent}/chromedriver"
+            echo "$CHROMEWEBDRIVER" >> "$GITHUB_PATH"
+          fi
+          mkdir -p "$RUNNER_TEMP/tree-vehicle-baseline" "$RUNNER_TEMP/tree-vehicle-candidate"
+          git archive HEAD^1 | tar -x -C "$RUNNER_TEMP/tree-vehicle-candidate"
+          git archive HEAD^1^1 | tar -x -C "$RUNNER_TEMP/tree-vehicle-baseline"
+          cmp "$RUNNER_TEMP/tree-vehicle-candidate/package-lock.json" "$RUNNER_TEMP/tree-vehicle-baseline/package-lock.json"
+          cd "$RUNNER_TEMP/tree-vehicle-candidate"
+          npm ci --no-audit --no-fund
+          ln -s "$RUNNER_TEMP/tree-vehicle-candidate/node_modules" "$RUNNER_TEMP/tree-vehicle-baseline/node_modules"
+          npm test
+          npm run build -- --base=./
+          cd "$RUNNER_TEMP/tree-vehicle-baseline"
+          npm run build -- --base=./
+      - name: Genuine synthetic PIN and single scene physical gate, matched visual poses
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/nyc-qa-artifacts"
+          chromedriver --version
+          timeout --kill-after=5s 1000s python -u scripts/qa-tree-vehicle.py
+      - name: Preserve only synthetic QA screenshots and bounded metrics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: game-tree-vehicle-1d38-qa
+          path: ${{ runner.temp }}/nyc-qa-artifacts/
+          retention-days: 7
