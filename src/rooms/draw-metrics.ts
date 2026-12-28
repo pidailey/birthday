@@ -6,11 +6,11 @@ type Counters={calls:number;frameCalls:number;drawCalls:number;triangles:number}
 type Info={frame:number;render:Counters};
 type Sample={
  drawSerial:number;drawCalls:number|null;triangles:number|null;
- renderInvocations:number|null;drawMode:"off"|"contact"|"ssao-fxaa"|null;
+ renderInvocations:number|null;drawMode:"off"|"bloom"|"contact"|"ssao-fxaa"|null;
 };
 const unavailable=(serial=0):Sample=>({drawSerial:serial,drawCalls:null,triangles:null,renderInvocations:null,drawMode:null});
 const valid=(n:number)=>Number.isFinite(n)&&n>=0;
-const mode=(m:unknown):Sample["drawMode"]=>m==="off"||m==="contact"||m==="ssao-fxaa"?m:null;
+const mode=(m:unknown):Sample["drawMode"]=>m==="off"||m==="bloom"||m==="contact"||m==="ssao-fxaa"?m:null;
 export function createDrawMetrics(info:Info){
  let sample=unavailable(),serial=0,retired=false;
  return {

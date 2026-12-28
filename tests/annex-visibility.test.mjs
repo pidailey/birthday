@@ -62,7 +62,7 @@ test("WebGPU clip coordinates retain visible annexes and invalid conventions fai
 test("The live mansion mounts one real city exterior, no retired garden/annex subtrees, and keeps interior builders",()=>{
  const mansion=readFileSync(new URL("../src/rooms/mansion/index.ts",import.meta.url),"utf8");
  const house=readFileSync(new URL("../src/house.ts",import.meta.url),"utf8");
- assert.match(house,/mountCityExterior\(root,estate,daylight,skylight\)/);
+ assert.match(house,/mountCityExterior\(root,estate,daylight,skylight,mobileResidency\)/);
  assert.doesNotMatch(mansion,/buildGrounds|buildGardenDetails|annexStep|buildScreening|buildCinemaTerrace/);
  for(const builder of ["mansionShell","buildStairs","dressMansion","buildKitchen","buildBathroom","buildBilliards","buildTableTennis","buildBalcony","buildRotunda"])assert.ok(mansion.includes(builder),builder);
  assert.match(house,/buildAuditorium\(cinema,/);assert.match(house,/createArchive\(root,/);assert.match(house,/buildElevator\(liftShaft,/);

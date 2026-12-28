@@ -82,8 +82,8 @@ Repeat these on an actual Safari iPhone/iPad, Android Chrome, a desktop with nat
 | Visible symptom | First action |
 | --- | --- |
 | “Restoring the room…” or “Using WebGL 2 compatibility mode.” | Give recovery time without repeatedly reloading. If the room returns, keep exploring at the selected fallback; lower graphics quality if it recurs. |
-| “Graphics reset. Retrying in 15 seconds…” | Wait for the bounded retry. If it repeatedly fails, restart in a compatible browser and lower the graphics preset. |
-| “The 3D renderer could not start. Reload in a WebGPU or WebGL 2 browser.” | Close GPU-heavy tabs and verify hardware acceleration/browser support before retrying. |
+| “Graphics reset. Retrying in 15 seconds…” | Wait for the bounded retry. Mobile may pause after repeated unsuccessful attempts or while a browser device request is still pending; reload once if recovery is paused. Your last valid standing position is kept. |
+| “The 3D renderer could not start. Reload in a WebGPU or WebGL 2 browser.” | Close GPU-heavy tabs and verify hardware acceleration/browser support before retrying. On mobile, use the explicit Retry with Low graphics option if needed. |
 | “Loading L1…” or “L1 · retrying” | Wait on the landing; the room attaches only after loading. Return to the lift if loading remains unavailable. |
 | Gallery door remains shut while room loads | Wait for the speaker gallery to become ready; do not force crossing a closed leaf. Verify network availability. |
 | Media unavailable, no signal, or unsupported decoder | Re-select a browser-supported authorized local file, check the correct source/rack power and the Server permission if applicable. Do not treat missing media as a graphics failure. |

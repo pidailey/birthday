@@ -12,6 +12,8 @@ import { createLocalAudio } from "./local-audio";
 import type { createCinemaPlayer } from "../movie";
 import { paintNoSignal, paintVideo, pictureSizes } from "./video";
 import { createVideoFrameObserver } from "./frame-observer";
+import {createStudioFeedBacking} from "./feed-backing.ts";
+import {mobile} from "./motion";
 import type { VDesc } from "./types";
 
 type Interact = (size: [number, number, number], pos: Point, label: string, range: number, available: (p: Point) => boolean, action: () => void) => void;
@@ -37,16 +39,15 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
     onRackChange: update => { e.subs.add(update); },
     interact, inRoom,
   });
-  const feed = document.createElement("canvas"); feed.width = 1152; feed.height = 512;
-  const standby = document.createElement("canvas"); standby.width = feed.width; standby.height = feed.height;
-  paintNoSignal(standby.getContext("2d")!, standby.width, standby.height);
-  const fx = feed.getContext("2d")!;
-  paintNoSignal(fx, feed.width, feed.height);
+  const backing=createStudioFeedBacking(mobile,()=>document.createElement("canvas"),canvas=>{
+    paintNoSignal(canvas.getContext("2d")!,canvas.width,canvas.height);
+  });
+  const {feed,standby}=backing,fx=feed.getContext("2d")!;
   let output: HTMLCanvasElement | null = null;
   const scene = buildScene(contents, e, {
     interact: (size, pos, label, range, available, action) =>
       interact(size, pos, label, range, p => housePower.on("studio") && available(p), action),
-    inRoom, feed, programmeFrame: () => output === feed ? feed : null, movie: os, stems,
+    inRoom, feed, ensureFeedBacking:()=>{backing.ensureFeed();}, programmeFrame: () => output === feed ? feed : null, movie: os, stems,
   });
   let studioLive = housePower.on("studio");
   if(studioLive && !power.st.main) e.set(power,"main",1);
@@ -137,7 +138,8 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
   let seenVideoTime = -1, lastFrame = 0, audible = false;
   function paint(next: VDesc | null) {
     const time = next?.el instanceof HTMLVideoElement ? (frames.frame >= 0 ? frames.frame : next.el.currentTime) : -1;
-    const changed = picture?.el !== next?.el || picture?.fit !== next?.fit || picture?.br !== next?.br ||
+    const restored=backing.ensureFeed();
+    const changed = restored || picture?.el !== next?.el || picture?.fit !== next?.fit || picture?.br !== next?.br ||
       picture?.ct !== next?.ct || picture?.sat !== next?.sat || picture?.rasterHeight !== next?.rasterHeight ||
       picture?.osd.join("\n") !== next?.osd.join("\n") || time !== seenVideoTime || Boolean(next?.render);
     if (!changed || !paintVideo(fx, feed.width, feed.height, next)) return false;
@@ -165,6 +167,9 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
       if (!heard || gallery) {
         frames.setActive(false);
         if (output) { os.feed(null); output = null; }
+        // No visible programme or preview in this branch. The cinema's feed
+        // is detached first; keep canvas identity for later reactivation.
+        if(backing.hide()){picture=null;seenVideoTime=-1;}
         scene.update(camera, "");
         return;
       }
@@ -179,8 +184,14 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
         lastFrame = now + (os.transmitting ? 1000 / 30 - 1 : 90);
         const next = os.transmitting ? e.screen() : !preview ? null : os.signal() ?? (os.isAudio() ? server.def.video?.(server, e, "hdmi") ?? null : null);
         if (!os.transmitting && next && !next.render) next.fit = scaler.st.fit;
-        const changed = paint(next);
+        // An idle handset does not allocate the programme backing just to
+        // redraw an unseen no-signal frame. Preview and transmission always
+        // initialize the original exact-size feed before it can be consumed.
+        let changed=false;
+        if(!mobile||preview||os.transmitting&&next)changed=paint(next);
+        else {picture=null;seenVideoTime=-1;}
         const target = power.st.main && housePower.on("cinemaAV") ? (os.transmitting && next ? feed : standby) : null;
+        if(target===standby)backing.ensureStandby();
         if (target !== output || (target === feed && changed)) {
           output = target;
           os.feed(target);

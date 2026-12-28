@@ -132,3 +132,29 @@ test('view-aware outer prefetch retains current/crossing priority, hysteresis an
   let previous=new Set(front);
   for(let n=0;n<40;n++){const list=stableTileResidency(fixture,256+(n%2),256,2,2,previous,{...view,z:(n%2)*.02});assert.deepEqual(new Set(list),previous);previous=new Set(list)}
 });
+
+test('mobile sealed-view pause performs no new pack/mesh work, resumes exact complete HLOD, and disposes while paused',async()=>{
+  const root=new THREE.Group(),far=new THREE.MeshStandardMaterial(),requests=[],seen=new Set(),first=Promise.withResolvers();
+  let state;
+  const hooks={position:()=>({x:3778,z:2241}),view:()=>view,resident:id=>id==='7,4',cover:id=>{
+    assert.ok(!seen.has(id));seen.add(id);if(seen.size===1){state.setActive(false);first.resolve()}
+  }};
+  state=new BuildingOverview(root,far,hooks);
+  const opts={base:'https://fixture.invalid/',frame:async()=>{},now:()=>0,request:async u=>{
+    const name=new URL(u).pathname.slice(1);requests.push(name);return new Response(disk(name));
+  }};
+  state.setActive(false);const job=state.start(m,opts);
+  await new Promise(resolve=>setTimeout(resolve,30));
+  assert.equal(requests.length,0);assert.equal(state.status().overviewTiles,0);
+  state.setActive(true);await first.promise;
+  await new Promise(resolve=>setTimeout(resolve,20));
+  assert.equal(requests.length,1);assert.equal(state.status().overviewTiles,1);
+  const accepted=root.children[0].children[0],geometry=accepted.geometry;assert.equal(geometry.isBufferGeometry,true);
+  state.setActive(true);await job;
+  assert.equal(requests.length,15);assert.equal(seen.size,279);assert.deepEqual(state.status(),{buildingOverview:'ready',overviewTiles:279,overviewParts:45168,overviewFailedPacks:0});
+  assert.equal(accepted.geometry,geometry);assert.equal(root.children[0].getObjectByName('Manhattan footprint HLOD 7,4').visible,false);
+  state.dispose();assert.equal(root.children.length,0);
+  const held=new BuildingOverview(root,far,{...hooks,cover:()=>assert.fail('disposed paused owner admitted a tile')});
+  held.setActive(false);const heldJob=held.start(m,opts);await new Promise(resolve=>setTimeout(resolve,20));
+  held.dispose();await heldJob;assert.equal(root.children.length,0);assert.equal(requests.length,15);far.dispose();
+});

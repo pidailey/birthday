@@ -1,7 +1,7 @@
 /** Pure markup for the in-room Echo hub. Runtime owns live preferences,
  * weather refresh, DOM reconciliation, all input and renderer lifecycle. */
 import {audioVolume} from "../audio-model.ts";
-import {REFLECTION_OPTIONS} from "../graphics-settings.ts";
+import {REFLECTION_OPTIONS,MOBILE_QUALITY_OPTIONS,MOBILE_SCALE_OPTIONS,MOBILE_ANISO_OPTIONS,MOBILE_FPS_OPTIONS,MOBILE_POST_OPTIONS,appleGraphicsHelp,mobilePostHelp} from "../graphics-settings.ts";
 import {GRAPHICS_STATUS_MARKUP} from "../graphics-live-status.ts";
 type Preferences=Readonly<Record<string,unknown>>;
 type Options=readonly (readonly [string,string])[];
@@ -53,7 +53,19 @@ export function avPage(AVx:Preferences){
     +swA(AVx,"spatial","Spatial Audio","3D positioned sound around the room")
     +swA(AVx,"hdrb","HDR Highlight Boost","Brighter TV screen on HDR displays")
     +swA(AVx,"capt","Captions","Shown on TV videos when available")+'</div><div class="col"><div class="lbl">'+({ios:"iPhone",and:"Android",pc:"PC"} as Record<string,string>)[P]+' Options</div>'+c3+'<div class="lbl" style="font-size:10.5px;line-height:1.45">Some settings apply after restarting.</div></div></div>'}
-export function gfxPage(G:Preferences){
+export function gfxPage(G:Preferences,mobile=false,apple=false){
+  if(mobile)return '<div class="lt"><div class="col">'
+    +seg(G,"q","Quality Preset",MOBILE_QUALITY_OPTIONS)
+    +seg(G,"res","Render Scale",MOBILE_SCALE_OPTIONS)+'<div class="lbl">Auto and Dynamic Resolution respect device buffer limits. Texture, material and reflection settings are separate.</div></div><div class="col">'
+    +seg(G,"an","Texture Sharpness",MOBILE_ANISO_OPTIONS)
+    +seg(G,"fps","Frame Rate Limit",MOBILE_FPS_OPTIONS)+'<div class="lbl">30 FPS is the balanced starting limit; select 60 or Max. Phone/video playback may temporarily limit rendering.</div></div><div class="col">'
+    +sw(G.drs,"g:drs:"+(G.drs?0:1),"Dynamic Resolution","Reduces live buffer size under measured load")
+    +sw(G.meter,"g:meter:"+(G.meter?0:1),"FPS Counter","Shows frames per second on screen")
+    +sw(G.md,"g:md:"+(G.md?0:1),"Material Detail","Fabric sheen and polished clearcoat")
+    +seg(G,"reflections","Reflections",REFLECTION_OPTIONS)
+    +(apple?'<div class="lbl">'+appleGraphicsHelp+'</div>':seg(G,"postfx","Post-processing",MOBILE_POST_OPTIONS)+'<div class="lbl">'+mobilePostHelp+'</div>')
+    +'</div>'+GRAPHICS_STATUS_MARKUP.replace("Settings apply locally without reloading.","Settings apply locally; Apple antialiasing requests update on a fresh reload.")+'</div>';
+
   return'<div class="lt"><div class="col">'
     +seg(G,"q","Quality Preset",[["low","Low"],["med","Medium"],["high","High"],["ultra","Ultra"]])
     +seg(G,"res","Render Scale",[["auto","Auto"],["0.75","75%"],["1","100%"],["1.5","150%"],["2","200%"]])+'<div class="lbl">Auto adapts to screen density and quality. Manual percentages use CSS pixels within the preset’s pixel budget.</div></div><div class="col">'

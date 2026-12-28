@@ -95,9 +95,9 @@ class FloorGroup extends THREE.Group {
   }
 }
 
-type Controls = { root: THREE.Scene; interact: Interact; interactInside?: Interact; sit?: (spot: Seating) => void };
+type Controls = { root: THREE.Scene; interact: Interact; interactInside?: Interact; sit?: (spot: Seating) => void; mobileResidency?:boolean };
 
-export function createHouse({ root, interact, interactInside = interact, sit }: Controls) {
+export function createHouse({ root, interact, interactInside = interact, sit, mobileResidency=false }: Controls) {
   shareHousePower();
   const estate = new FloorGroup(), cinema = new FloorGroup();
   estate.name = "Glass mansion";
@@ -131,7 +131,7 @@ export function createHouse({ root, interact, interactInside = interact, sit }: 
   const daylight = new EstateSun(0xffdec2, 0);
   const skylight = new EstateSkyLight(0xc9ddff,0);
   outsideFloor=null;
-  const city=mountCityExterior(root,estate,daylight,skylight);
+  const city=mountCityExterior(root,estate,daylight,skylight,mobileResidency);
   // Center the sun's projection over the estate while keeping its direction
   // aligned with the sky shader. The target is part of the scene.
   daylight.target.position.set(18,0,2);

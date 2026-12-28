@@ -1,7 +1,7 @@
+import {graphicsDevice,type GraphicsDeviceInfo} from './device-graphics-profile.ts';
 // The browser composites the video independently of the room's WebGL canvas.
-export function isMobileScreen({ userAgent, maxTouchPoints }: Navigator) {
-  return /Android|iPhone|iPad|iPod|Mobile/i.test(userAgent) ||
-    (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
+export function isMobileScreen(info:GraphicsDeviceInfo) {
+  return graphicsDevice(info).mobile;
 }
 
 let phoneVideo: HTMLIFrameElement | null = null;
@@ -16,19 +16,24 @@ export function hasPhoneVideo() {
 
 export function createRoomDrawGate() {
   let lastLimit = 0;
-  let nextDraw = -Infinity;
+  let nextDraw = -Infinity, lastDraw = -Infinity;
 
   return (now: number, limit: number) => {
     if (limit !== lastLimit) {
       lastLimit = limit;
-      nextDraw = -Infinity;
+      nextDraw = lastDraw = -Infinity;
     }
-    if (limit && now + 1 < nextDraw) return false;
     if (limit) {
       const interval = 1000 / limit;
+      const tolerance = Math.min(3, interval * .15);
+      // Small rAF jitter must not phase-lock a 60-Hz display to 30 FPS.
+      // Keep phase across at most one missed deadline, without allowing
+      // multiple immediate catch-up submissions on a high-refresh display.
+      if (now + tolerance < nextDraw || now - lastDraw < interval * .5 - tolerance) return false;
       const late = now - nextDraw;
-      // Keep a steady deadline on fast displays. After a hitch, start a fresh interval.
-      nextDraw = late < interval / 2 ? nextDraw + interval : now + interval;
+      // Reanchor after genuine jank, backgrounding or sustained GPU blockage.
+      nextDraw = late > interval + tolerance ? now + interval : nextDraw + interval;
+      lastDraw = now;
     }
     return true;
   };
@@ -101,6 +106,12 @@ export function createFrameMeter() {
       last = undefined;
       frames = duration = worst = queueAge = 0;
       clearPhases();
+      // Do not present a previous device/visible window as current. Idle
+      // RAFs can reset repeatedly; allocate only on an actual change.
+      if (stats.fps !== 0 || stats.worstMs !== 0 || stats.queueMs !== 0 ||
+          stats.simulationMs !== 0 || stats.submissionMs !== 0) {
+        stats = { fps: 0, worstMs: 0, queueMs: 0, simulationMs: 0, submissionMs: 0 };
+      }
     },
     record(now: number) {
       const elapsed = last === undefined ? 0 : now - last;
@@ -151,8 +162,8 @@ export function protectOverlay(name: string, update: (now: number) => void) {
 }
 
 // iPad Safari can request the desktop site and report itself as a Mac.
-export function isAppleTouchDevice({ userAgent, maxTouchPoints }: Pick<Navigator, "userAgent" | "maxTouchPoints">) {
-  return /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
+export function isAppleTouchDevice(info:GraphicsDeviceInfo) {
+  return graphicsDevice(info).apple;
 }
 
 export function appleRenderScale(width: number, height: number, requested: number) {

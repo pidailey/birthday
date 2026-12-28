@@ -48,6 +48,7 @@ export class CityWorld {
   private position:{x:number;z:number}={x:CITY_SITE.x,z:CITY_SITE.z};
   private lastUpdate=0;
   private disposed=false;
+  private renderActive=true;
   private initPending:Promise<Manifest>|undefined;
   private residentProjection:readonly Tile[]|undefined;
   private lowDetail=false;
@@ -115,6 +116,7 @@ export class CityWorld {
         if(m.skyline[id]?.length&&--uncoveredSkyline===0&&this.skyline)this.skyline.visible=false;
       }
     });
+    if(!this.renderActive)this.buildingOverview.setActive(false);
     void this.buildingOverview.start(m);return m;
   }
   private buildSkyline(m:Manifest){
@@ -261,8 +263,16 @@ export class CityWorld {
     if(this.carnegieGPU&&this.carnegieGPU.key!==ctx?.key)this.carnegieLandmark.rendererRetired();
     this.carnegieGPU=ctx;
   }
+  // Only the mobile hidden-city path calls this. Keep admitted geometry and
+  // physical ownership intact; stop new tile/sidecar/detail work and wake the
+  // normal residency scheduler on the first visible camera update.
+  setRenderActive(active:boolean){
+    if(this.disposed||this.renderActive===active)return;
+    this.renderActive=active;this.buildingOverview?.setActive(active);
+    if(active)this.lastUpdate=-Infinity;
+  }
   update(x:number,z:number,force=false){
-    this.position.x=x;this.position.z=z;if(!this.manifest||this.disposed)return;
+    this.position.x=x;this.position.z=z;if(!this.manifest||this.disposed||!this.renderActive)return;
     const t=performance.now();if(!force&&t-this.lastUpdate<180)return;this.lastUpdate=t;
     const max=this.lowDetail?(this.mobile?5:7):this.mobile?9:16,r=this.lowDetail||this.mobile?1:2;
     const ids=stableTileResidency(this.manifest,x,z,r,max,this.wanted,this.view);
@@ -331,9 +341,9 @@ export class CityWorld {
     const m=this.manifest;if(!m)return;this.pending.add(id);
     try{
       const tile=await getTile(m,id);
-      if(this.disposed||!this.wanted.has(id)){evictTile(id);return}
+      if(this.disposed||!this.renderActive||!this.wanted.has(id)){evictTile(id);return}
       await nextFrame();
-      if(this.disposed||!this.wanted.has(id)){evictTile(id);return}
+      if(this.disposed||!this.renderActive||!this.wanted.has(id)){evictTile(id);return}
       const projected=projectEstateSeam(tile),mesh=buildTileGeometry(projected,this.materials,this.mobile,tile);
       const o=tileOrigin(id);mesh.position.set(o.x,0,o.z);
       this.space.add(projected);

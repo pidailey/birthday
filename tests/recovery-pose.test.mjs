@@ -70,6 +70,8 @@ test("the real tick freezes a running transition until its replacement frame, wi
   // scene graph. Stubs record input/tween integration, not pixels or hardware.
   const tick=runtime.slice(runtime.indexOf("function tick(now){"),runtime.indexOf("var roomPowered=housePower.on",runtime.indexOf("function tick(now){")))+"}";
   const suspend=runtime.slice(runtime.indexOf("function suspendGraphics(now){"),runtime.indexOf("function tick(now){"));
+  const pauseStart=runtime.indexOf("function pauseRestoredMobileCity(){");
+  const pause=runtime.slice(pauseStart,runtime.indexOf('document.addEventListener("visibilitychange"',pauseStart));
   const first={native:true,backlog:createRenderBacklog(),lost:false,setUrbanGrade(){}},next={...first,backlog:createRenderBacklog()};
   const visiblePose=createVisiblePoseGate(first),events=[];
   const env={visiblePose,runtimeSignal:{aborted:false},requestAnimationFrame(){},document:{hidden:false,pointerLockElement:null},
@@ -77,7 +79,7 @@ test("the real tick freezes a running transition until its replacement frame, wi
     awake:false,sitting:null,echoOpen:false,photoMode:null,stage:{},camera:{position:{}},stalled:()=>false,gesture:{drag:()=>null},frameMeter:{reset(){}},
     resolution:{clearSamples(){}},releaseMovement:()=>events.push("released"),dropSunShadows(){},atmosphere:{disableEnhanced(){}},
     recoverRenderer:()=>events.push("requested"),twStep:t=>events.push(["tween",t]),home:{step:()=>events.push("stepped")}};
-  const runner=new Function("first",...Object.keys(env),'let output=first,last=0,photoRequested=0,restoredHintPending=false;function poseReady(){return visiblePose.live&&!output.lost&&!output.backlog.failed;}'+suspend+tick+'return {tick,install(x){output=x;visiblePose.install(x)}}')(first,...Object.values(env));
+  const runner=new Function("first",...Object.keys(env),'let output=first,last=0,photoRequested=0,restoredHintPending=false;function poseReady(){return visiblePose.live&&!output.lost&&!output.backlog.failed;}'+pause+suspend+tick+'return {tick,install(x){output=x;visiblePose.install(x)}}')(first,...Object.values(env));
   first.backlog.submitted(0);runner.tick(10);assert.ok(events.includes("stepped"));events.length=0;
   first.lost=true;runner.tick(50);runner.tick(1000);
   assert.deepEqual(events,["released","requested","requested"]);events.length=0;

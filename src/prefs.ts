@@ -1,10 +1,8 @@
 import { gameHeight } from "./viewport";
+import {graphicsDevice} from "./device-graphics-profile.ts";
 declare global { interface Window { LVH:()=>number; AV:Partial<typeof ADEF> & {plat:string} } }
 // Saved audio/video preferences and viewport height helper.
-const ua = navigator.userAgent;
-const iosDev = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-const andDev = /Android/.test(ua);
-const plat = iosDev ? "ios" : andDev ? "and" : "pc";
+const {apple:iosDev,platform:plat}=graphicsDevice(navigator);
 window.LVH = gameHeight;
 const AK = "birthday-av2";
 

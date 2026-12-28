@@ -1,7 +1,7 @@
 import { CubeTexture, SRGBColorSpace } from "three";
 import { isMobileScreen } from "../../video-render";
 import { ReflectionRetry } from "./reflection-retry.ts";
-import {ReflectionResidency} from "./reflection-residency.ts";
+import {ReflectionResidency,MobileCompactReflectionJobs} from "./reflection-residency.ts";
 import { REFLECTION_ROOMS, detailParent, isDetailedProbe, type CompactReflectionRoom, type ReflectionRoom } from "./reflection-probes.ts";
 export type { ReflectionRoom } from "./reflection-probes.ts";
 
@@ -11,6 +11,7 @@ const compactFaces=new Map<CompactReflectionRoom,HTMLCanvasElement[]>();
 const residency=new ReflectionResidency<ReflectionRoom>();
 const hdDecoders=new Map<ReflectionRoom,AbortController>();
 const compactReady=new Map<CompactReflectionRoom,Promise<void>>();
+const handsetCompactJobs=new MobileCompactReflectionJobs();
 const compactRetries=new Map<CompactReflectionRoom,ReflectionRetry>();
 // New room captures are discovered by filename. During an extension bake
 // the room retains its own neutral cube until its actual local row exists;
@@ -99,17 +100,27 @@ function requestCompact(room:CompactReflectionRoom) {
   let retry=compactRetries.get(room);
   if(!retry){retry=new ReflectionRetry();compactRetries.set(room,retry);}
   if(!retry.begin(performance.now()))return;
-  const task=decode(url).then(image=>{
-    const size=image.naturalWidth/6;
-    if(size!==128||image.naturalHeight!==size)throw Error("Invalid compact room reflection");
-    const faces=splitRow(image,size);
-    compactFaces.set(room,faces);
-    if(map.userData.reflectionResolution<=size){setFaces(map,faces,size);window.dispatchEvent(new Event("reflection:detail-ready"));}
-    retry.finish(true,performance.now());
+  const mobile=isMobileScreen(navigator);
+  const work=()=>decode(url).then(image=>{
+    try{
+      const size=image.naturalWidth/6;
+      if(size!==128||image.naturalHeight!==size)throw Error("Invalid compact room reflection");
+      const faces=splitRow(image,size);
+      compactFaces.set(room,faces);
+      if(map.userData.reflectionResolution<=size){setFaces(map,faces,size);window.dispatchEvent(new Event("reflection:detail-ready"));}
+      retry.finish(true,performance.now());
+    }finally{
+      // Every face is already copied. The source strip is not used by the
+      // GPU and need not keep its decoded backing alive on a memory-limited
+      // handset. Keep the exact six 128px canvases and original PNG assets.
+      if(mobile)image.removeAttribute("src");
+    }
   }).catch(error=>{
     retry.finish(false,performance.now());
     console.warn("Keeping existing reflection while compact room is unavailable",room,error);
   });
+  // Desktop retains the original parallel request path and HD behavior.
+  const task=mobile?handsetCompactJobs.enqueue(work):work();
   compactReady.set(room,task);
 }
 

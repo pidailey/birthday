@@ -18,7 +18,8 @@ import {createPhoneRequestEpoch} from "./phone-request-epoch.ts";
 import {privatePhoneApp} from "./phone-privacy.ts";
 import { instructions, homeApp } from "./phone-house";
 import tvCss from "./tvos.css?inline";
-import { setPhoneVideo } from "./video-render";
+import { setPhoneVideo,isMobileScreen } from "./video-render";
+import {mobileGraphicsControls} from "./phone-graphics-settings.ts";
 import phoneStyles from "./phoneos.css?inline";
 import {CH, CHL, LET, SVG, row, grp, swt, PAGES, DOCK, registerNativePhoneApps} from "./phoneos-markup.ts";
 import {createYoutubeMarkup} from "./phoneos-youtube-markup.ts";
@@ -241,6 +242,7 @@ if (sc) (function () {
   setBr(bright);
 
   function settingsApp(c) {
+    const mobileGameGraphics=isMobileScreen(navigator);
     // Menu rows and visual switches are keyboard-operable, while hidden
     // nested pages are inert so tab order follows the visible page.
     c.addEventListener("keydown",e=>{
@@ -259,15 +261,16 @@ if (sc) (function () {
       general: (b) => { b.innerHTML = grp([row("", 0, "About", "", "about"), row("", 0, "Software Update", "", 0), row("", 0, "AirDrop", "Contacts Only"), row("", 0, "Date & Time", "")]); },
       pass: (b) => { b.innerHTML = grp([row("", 0, "Turn Passcode Off", ""), row("", 0, "Change Passcode", "")]) + grp([row("", 0, "Require Passcode", "Immediately")]) + '<div class="msg" style="padding:6u 16u;text-align:left">The passcode for this phone is the day it all began.</div>'; },
       accessibility: (b) => { phoneControls(b); },
+      graphics: (b) => { if(mobileGameGraphics)mobileGraphicsControls(b); },
       gen: (b) => { b.innerHTML = '<div class="msg">Nothing to configure here.</div>'; },
     };
-    const T = { wifi: "Wi-Fi", bt: "Bluetooth", battery: "Battery", display: "Display & Brightness", wall: "Appearance & HUD", snd: "Sounds & Haptics", about: "About", general: "General", pass: "Face ID & Passcode", gen: "Settings", air: "Airplane Mode", accessibility:"Accessibility" };
+    const T = { wifi: "Wi-Fi", bt: "Bluetooth", battery: "Battery", display: "Display & Brightness", wall: "Appearance & HUD", snd: "Sounds & Haptics", about: "About", general: "General", pass: "Face ID & Passcode", gen: "Settings", air: "Airplane Mode", accessibility:"Accessibility",graphics:"Game graphics" };
     const nav = Nav(c, "Settings", (b) => {
       b.innerHTML = '<div class="sq"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#8e8e93" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>Search</div>' +
         '<div class="pf"><div class="av">Z</div><div><b>Zaina</b><small>Apple ID, iCloud+, Media & Purchases</small></div></div>' +
         grp([row("#ff9f0a", "air", "Airplane Mode", "", 0, swt(0)), row("#0a84ff", "wifi", "Wi-Fi", "Home", "wifi"), row("#0a84ff", "bt", "Bluetooth", "On", "bt"), row("#30d158", "cell", "Cellular", "", "gen")]) +
         grp([row("#ff3b30", "bell", "Notifications", "", "gen"), row("#ff2d55", "snd", "Sounds & Haptics", "", "snd"), row("#5e5ce6", "moon", "Focus", "", "gen"), row("#5e5ce6", "st", "Screen Time", "", "gen")]) +
-        grp([row("#8e8e93", "gear", "General", "", "general"), row("#636366", "cc", "Control Center", "", "gen"), row("#0a84ff", "sun", "Display & Brightness", "", "display"), row("#5e5ce6", "home", "Home Screen", "", "gen"), row("#0a84ff", "acc", "Accessibility", "", "accessibility"), row("#32ade6", "img", "Appearance & HUD", "", "wall")]) +
+        grp([row("#8e8e93", "gear", "General", "", "general"), row("#636366", "cc", "Control Center", "", "gen"), row("#0a84ff", "sun", "Display & Brightness", "", "display"), ...(mobileGameGraphics?[row("#0a84ff","sun","Game graphics","","graphics")]:[]), row("#5e5ce6", "home", "Home Screen", "", "gen"), row("#0a84ff", "acc", "Accessibility", "", "accessibility"), row("#32ade6", "img", "Appearance & HUD", "", "wall")]) +
         grp([row("#ff3b30", "lock", "Face ID & Passcode", "", "pass"), row("#30d158", "bat", "Battery", "", "battery"), row("#0a84ff", "hand", "Privacy & Security", "", "gen")]);
       labelSwitches(b);b.onclick = (e) => { const t=e.target.closest(".sw");if(t){t.setAttribute("aria-checked",String(t.classList.toggle("on")));return;}const r=e.target.closest("[data-go]");if(r)go(r.dataset.go); };
     });

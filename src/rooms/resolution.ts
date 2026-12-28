@@ -102,9 +102,18 @@ export function createResolution(settings: Settings, mobile: boolean) {
       hold = Math.max(hold, now + 1200);
     },
     get dirty() { return dirty; },
-    ratio(width: number, height: number, dpr: number) {
+    ratio(width: number, height: number, dpr: number, mobileCap?: (base: number) => number) {
       dirty = false;
-      return pixelRatio(settings, mobile, width, height, dpr, settings.drs ? scales[level] : 1);
+      const scale = settings.drs ? scales[level] : 1;
+      // Apply the adaptive step to the physically admitted mobile buffer.
+      // Applying a hard device/attachment cap afterward can hide every
+      // allowed reduction, including the first frame after recovery.
+      if (mobile && mobileCap) {
+        const requested = pixelRatio(settings, true, width, height, dpr, 1);
+        const base = Math.min(requested, mobileCap(requested));
+        return Math.min(base, Math.max(.35, base * scale));
+      }
+      return pixelRatio(settings, mobile, width, height, dpr, scale);
     },
   };
 }

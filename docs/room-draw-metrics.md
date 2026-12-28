@@ -26,7 +26,7 @@ GPU pass or query allocation is added.
   post-processing and shadow rendering when they invoke the renderer.
   This is not a GPU pass count. The same renderer counters cannot split
   main-scene from shadow/post work without intrusive instrumentation.
-- `drawMode`: actual displayed pipeline mode (off, contact, ssao-fxaa)
+- `drawMode`: actual displayed pipeline mode (off, bloom, contact, ssao-fxaa)
   after any fallback. Null before the first successful frame.
 - Recovery/loss invalidates old snapshots; the new renderer measures anew.
 
@@ -50,3 +50,5 @@ snapshot remained intact. Contact post-effects then captured 15 draw
 calls/37 triangles/14 render invocations; after two idle RAFs its snapshot
 also stayed intact. Thus real post work appears in totals, preceding work
 does not, and zero idle counters are never substituted for submitted data.
+
+Recovery and visibility resets clear previously published FPS, queue, simulation and submission measurements until a fresh completed-frame window is available; old-device measurements are not current metrics.

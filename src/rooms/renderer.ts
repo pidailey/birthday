@@ -10,13 +10,15 @@ import { ssao } from "three/addons/tsl/display/SSAONode.js";
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 import { createRenderBacklog, isAppleTouchDevice, isMobileScreen } from "../video-render";
 import {DISPLAY_PHOTOMETRY as PHOTO,shadowReferenceMultiplier,roomBloomProfile} from "./display-photometry.ts";
-import { displayToneProfile } from "../graphics-settings";
+import { displayToneProfile, loadGraphics } from "../graphics-settings";
+import { roomSampleCount } from "./framebuffer-samples.ts";
 import { setTextureAnisotropy } from "./texture-filtering.ts";
 import { hdrEligibility, isExtendedHdrCanvas } from "../hdr-capabilities.ts";
 import { createGpuTiming } from "./gpu-timing";
 import {applyUrbanGrade} from "./urban-color-node.ts";
+import {trackRoomRendererLoss} from "./renderer-loss.ts";
 
-type Display = { mode?: number; p3?: boolean; forceWebGL?: boolean; disableUrbanGrade?: boolean };
+type Display = { mode?: number; p3?: boolean; forceWebGL?: boolean; disableUrbanGrade?: boolean; recovering?: boolean };
 
 function roomToneMapping(hdr: boolean, p3: boolean, urbanGrade?:ReturnType<typeof uniform<"float">>) {
   const toneMapping = Fn(([color, exposure]: [Node<"vec3">, Node<"float">]) => {
@@ -91,28 +93,38 @@ async function createRoomRenderer(canvas: HTMLCanvasElement, display: Display) {
     highDynamicRange:matchMedia("(dynamic-range: high)").matches,
     hasWebGPU:!!navigator.gpu,appleProtected:apple,
   })==="checking");
-  // Keep the recovery renderer lean after an iOS GPU reset.
-  const smoothEdges = !apple || (!forceWebGL && !!navigator.gpu);
+  // Low/Balanced Apple devices retain the native backend, but avoid its
+  // separate four-sample color/depth framebuffer allocation. Quality is
+  // read only when creating a backend; no live sample-count mutation.
+  const samples=roomSampleCount(apple,forceWebGL,apple?loadGraphics(true).q:undefined,display.recovering);
   const renderer = new WebGPURenderer({
     canvas,
     forceWebGL,
     alpha: false,
     // Resolve geometry edges before display or bloom, without accumulating previous frames.
-    antialias: smoothEdges,
-    samples: smoothEdges ? 4 : 0,
+    antialias: samples>0,
+    samples,
     powerPreference: "high-performance",
     ...(canHDR ? { outputType: HalfFloatType } : {}),
   });
+  const loss = trackRoomRendererLoss(renderer);
   try {
     await renderer.init();
+    if(loss.reason)throw Error("Renderer lost during initialization: "+loss.reason);
+    return configureRoomRenderer(renderer,canvas,display,apple,canHDR,loss);
   } catch (error) {
+    loss.retire();
     await disposeBackend(renderer);
     throw error;
   }
+}
+function configureRoomRenderer(renderer:WebGPURenderer,canvas:HTMLCanvasElement,display:Display,apple:boolean,canHDR:boolean,loss:ReturnType<typeof trackRoomRendererLoss>) {
   const native = renderer.coordinateSystem === WebGPUCoordinateSystem;
+  if(apple&&!native&&renderer.samples>0)throw Error("Reopening protected Apple WebGL without multisampling");
   let hdr = false, p3 = false;
   canvas.dataset.renderer = native ? "webgpu" : "webgl2";
-  let queue: GPUQueue | undefined;
+  canvas.dataset.msaaSamples = String(renderer.samples);
+  let queue: GPUQueue | undefined, gl: WebGL2RenderingContext | undefined;
   let maxTextureDimension = 4096;
   if (native) {
     const context = renderer.getContext() as GPUCanvasContext;
@@ -128,7 +140,8 @@ async function createRoomRenderer(canvas: HTMLCanvasElement, display: Display) {
     const configured = context.getConfiguration?.();
     hdr = canHDR && isExtendedHdrCanvas(configured);
   } else {
-    const gl = renderer.getContext() as WebGL2RenderingContext;
+    gl = renderer.getContext() as WebGL2RenderingContext;
+    if(loss.checkGL(gl))throw Error("WebGL context lost during initialization");
     maxTextureDimension = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE) || maxTextureDimension,
       gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || maxTextureDimension);
   }
@@ -161,35 +174,26 @@ async function createRoomRenderer(canvas: HTMLCanvasElement, display: Display) {
     backlog: createRenderBacklog(queue, apple ? 4 : isMobileScreen(navigator) ? 5 : 8),
     lost: false, reason: "device-lost" as import("./renderer-recovery").RecoveryReason };
   let retired = false;
-  const onLost = renderer.onDeviceLost.bind(renderer);
-  renderer.onDeviceLost = info => {
-    if (retired) return;
-    status.lost = true;
-    status.reason = "device-lost";
-    onLost(info);
-    const label = document.querySelector<HTMLElement>("#hint");
-    if (label) {
-      label.textContent = native ? "Restoring WebGPU…" : "Restoring the room…";
-      label.style.opacity = "1";
+  loss.attach(reason=>{
+    status.lost=true;
+    status.reason=reason;
+    const label=document.querySelector<HTMLElement>("#hint");
+    if(label){
+      label.textContent=native?"Restoring WebGPU…":"Restoring the room…";
+      label.style.opacity="1";
     }
-  };
-  // A real GPU out-of-memory/internal error may arrive without a loss event.
-  // Validation messages are not fatal by themselves.
-  const onError = renderer.onError.bind(renderer);
-  renderer.onError = info => {
-    if (retired) return;
-    const type = (info as unknown as { type?: string }).type;
-    if (type === "GPUOutOfMemoryError" || type === "GPUInternalError") {
-      status.lost = true;
-      status.reason = type === "GPUOutOfMemoryError" ? "memory-pressure" : "device-lost";
-    } else onError(info);
-  };
+  });
+  // WebGL loss may precede its asynchronous DOM event. Never acknowledge a
+  // no-op draw on that context as a visible frame or a valid saved pose.
+  const checkLoss=()=>status.lost||!!loss.checkGL(gl);
+  if(checkLoss())throw Error("Renderer lost during configuration");
   // A reload can otherwise overlap the old tab's attachments with the new
   // renderer. Leave back/forward-cache pages intact.
   let retiring: Promise<void> | undefined;
   const detach = () => {
     if (retired) return;
     retired = true;
+    loss.retire();
     status.lost = true;
     status.backlog.retire();
     gpuTiming.retire();
@@ -215,7 +219,7 @@ async function createRoomRenderer(canvas: HTMLCanvasElement, display: Display) {
   }
   window.addEventListener("pagehide", release);
   window.addEventListener("mansion:room-ready", orderReleaseAfterRoom, { once: true });
-  return Object.assign(status, { retire });
+  return Object.assign(status, { retire,checkLoss });
 }
 
 // Three can fall back internally before binding a context. After a partial

@@ -42,3 +42,28 @@ export class ReflectionResidency<T extends string>{
   }
   stats(){return {resident:[...this.resident],pending:[...this.pending],capacity:this.capacity,decodeLimit:this.decodeLimit};}
 }
+
+
+// Compact rows are small individually but basement prewarm can request three
+// at once. A handset decodes, copies, and publishes one row at a time. The
+// timer yields to browser work between rows without depending on a rendered
+// frame (a hidden page or failed renderer must not deadlock a loader).
+export class MobileCompactReflectionJobs {
+  private tail:Promise<void>|undefined;
+  private queued=0;
+  private readonly yieldBetween:()=>Promise<void>;
+  constructor(yieldBetween:()=>Promise<void>=()=>new Promise(resolve=>setTimeout(resolve,16))){this.yieldBetween=yieldBetween;}
+  enqueue<T>(job:()=>Promise<T>):Promise<T>{
+    const previous=this.tail;
+    this.queued++;
+    const run=(previous?previous.then(()=>this.yieldBetween()):Promise.resolve()).then(job);
+    const finished=run.then(()=>{},()=>{});
+    this.tail=finished;
+    void finished.then(()=>{
+      this.queued--;
+      if(this.tail===finished)this.tail=undefined;
+    });
+    return run;
+  }
+  pending(){return this.queued;}
+}

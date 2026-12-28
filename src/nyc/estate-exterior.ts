@@ -10,19 +10,22 @@ import {CityStartupDetail,type CityQuality} from "./startup-detail.ts";
 import {FramePressure} from "./session-policy.ts";
 import {resumeStreet} from "./continuous-ground.ts";
 import {tileID} from "./model.ts";
+import {MobileExteriorFrame} from "./mobile-visibility.ts";
 import {sharedSwitch} from "../party-state";
 
 // One metric space. Keep the camera in the original house coordinates so
 // baked lighting, doors, interaction targets and multiplayer poses still agree.
-export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE.DirectionalLight,sky:THREE.AmbientLight){
+export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE.DirectionalLight,sky:THREE.AmbientLight,mobileResidency=false){
   if(typeof document==="undefined"||typeof requestAnimationFrame==="undefined")return null;
-  const frame=new THREE.Group();frame.name="Manhattan in house coordinates";
+  const frame=mobileResidency?new MobileExteriorFrame():new THREE.Group();frame.name="Manhattan in house coordinates";
+  if(mobileResidency)frame.visible=false;
   frame.rotation.y=-CITY_SITE.theta;
   const center=new THREE.Vector3(CITY_SITE.x,CITY_SITE.y,CITY_SITE.z).applyAxisAngle(new THREE.Vector3(0,1,0),-CITY_SITE.theta);
   frame.position.set(18-center.x,-center.y,5-center.z);
   scene.add(frame);
   const mobile=matchMedia("(pointer:coarse)").matches||navigator.maxTouchPoints>0;
   const world=new CityWorld(frame,mobile),weather=createCityWeather(scene,world.materials,sun,sky,mobile,world);
+  if(mobileResidency)world.setRenderActive(false);
   bindCitySunReceivers(world.materials);
   const streetLamps=new StreetLampLighting(world.root,mobile);
   const directionalFallback=new CitySunOcclusion(mobile);
@@ -40,7 +43,7 @@ export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE
     const p=startupDetail.policy(quality,low);
     world.setDetailPolicy(p.low,p.realism,p.near);
   }
-  policy();begin();
+  policy();if(!mobileResidency)begin();
 
   const controls=document.createElement("details");
   controls.className="street-settings";controls.hidden=true;
@@ -63,6 +66,7 @@ export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE
   labels();(document.getElementById("wake")??document.body).append(controls);
   return {
     world,weather,
+    suspendForRestore(){if(mobileResidency){frame.visible=false;world.setRenderActive(false)}},
     streetLampSources:()=>streetLamps.activePhysicalSources(),
     get quality(){return quality},get reduced(){return low},
     updateSunOcclusion(camera:THREE.Camera,now:number,realShadows:boolean,visible:boolean){
@@ -74,6 +78,9 @@ export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE
     async restore(saved:unknown){
       try{
         return await resumeStreet(saved,async(x,z)=>{
+          // A verified street resume must load its exact collision tile before
+          // the first view, independently of the hidden indoor startup gate.
+          if(mobileResidency)world.setRenderActive(true);
           await begin();
           if(disposed||!world.manifest?.tiles[tileID(x,z)])return false;
           // An eight-second cutoff could expire before a single bounded
@@ -89,7 +96,8 @@ export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE
       world.update(point.x,point.z);
     },
     update(camera:THREE.Camera,now:number,dt:number,visible:boolean,interactive:boolean,graphics:{q:string;reflections:string},serial:number,active:boolean,backendReady:boolean){
-      begin();frame.visible=visible;controls.hidden=!interactive;
+      if(mobileResidency)world.setRenderActive(visible);
+      if(!mobileResidency||visible)begin();frame.visible=visible;controls.hidden=!interactive;
       if(!interactive)controls.open=false;
       if(wasVisible!==visible){wasVisible=visible;pressure.reset(now,1000)}
       // Ultra requests detailed geometry and avoids automatic quality
@@ -98,7 +106,7 @@ export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE
       const qualityChanged=!manualQuality&&quality!==preferred;
       if(qualityChanged){quality=preferred;pressure.reset(now);labels()}
       const reduced=quality==="Performance"||quality==="Auto"&&(graphics.q==="low"||(visible?pressure.sample(now,dt*1000,low,active):low));
-      const released=startupDetail.tryRelease(serial,()=>backendReady);
+      const released=(!mobileResidency||visible)&&startupDetail.tryRelease(serial,()=>backendReady);
       if(released||qualityChanged||low!==reduced){low=reduced;policy()}
       if(visible){
         this.stream(camera);world.animate(now/1000,weather.rain,weather.day.strength);

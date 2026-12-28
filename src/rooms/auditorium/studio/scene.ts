@@ -66,7 +66,7 @@ const plateMat = (t: THREE.Texture) => new THREE.MeshBasicMaterial({ map: t, col
 // Builds the control room: racks, desk, equipment plates (canvas faceplates), cables, hit boxes.
 import { mobile } from "./motion";
 import { movementDisplay } from "./movement-display";
-export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCanvasElement; programmeFrame: () => HTMLCanvasElement | null; movie: ReturnType<typeof createCinemaPlayer>; stems: ReturnType<typeof createStemTransport>; interact: Interact; inRoom: (p: Point) => boolean }) {
+export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCanvasElement; ensureFeedBacking?:()=>void; programmeFrame: () => HTMLCanvasElement | null; movie: ReturnType<typeof createCinemaPlayer>; stems: ReturnType<typeof createStemTransport>; interact: Interact; inRoom: (p: Point) => boolean }) {
 
   const cx0 = contents.position.x, cz0 = contents.position.z;
   const timber=woodSurface(),powder=powderCoatSurface();
@@ -238,7 +238,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
   const meters = document.createElement("canvas");
   meters.width = 960; meters.height = 540;
   const consoleUI = createConsole(e, meters, api.movie, api.feed, api.stems,
-    dashboard.cv, () => { dashboard.t.needsUpdate = true; });
+    dashboard.cv, () => { dashboard.t.needsUpdate = true; },undefined,api.ensureFeedBacking);
   const left = mkPlane(dashboard.t, { ...DESK.mon.f!, z: .62 }, false);
   left.material.fog=false;
   api.interact([.02, .66, 1.18], { x: cx0 - 2.42, y: 1.5, z: cz0 + .62 }, "Studio console", 3, api.inRoom, () => consoleUI.open(left));
@@ -370,7 +370,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       front!.material.fog=false;
       api.interact([.02, .66, 1.18], { x: cx0 - 2.42, y: 1.5, z: cz0 - .62 }, "Audi Screen 1", 3, api.inRoom, () => monitor!.open(front!));
       monitor = createConsole(e, meters, api.movie, api.feed, api.stems,
-        pl.f!.cv, () => { pl.f!.t.needsUpdate = true; }, previewHDMI);
+        pl.f!.cv, () => { pl.f!.t.needsUpdate = true; }, previewHDMI,api.ensureFeedBacking);
       const supply = () => {
         const tint = housePower.on("studio") ? 0xffffff : 0;
         left.material.color.setHex(tint);

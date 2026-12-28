@@ -19,8 +19,8 @@ function fixture(){
  function open(name){
   const status={lost:false,backlog:{failed:false,retire(){this.failed=true;events.push(name+':queue-retire')}}};
   const body=stripTypeScriptTypes('function run(){let retired=false;'+lifecycle+'}',{mode:'strip'})+';return run()';
-  return new Function('window','status','gpuTiming','drawMetrics','renderer','disposeBackend',body)(
-   target,status,{retire:()=>events.push(name+':timer-retire')},{retire:()=>events.push(name+':metrics-retire')},{},()=>{events.push(name+':backend-dispose');return Promise.resolve()}
+  return new Function('window','status','gpuTiming','drawMetrics','renderer','disposeBackend','loss','checkLoss',body)(
+   target,status,{retire:()=>events.push(name+':timer-retire')},{retire:()=>events.push(name+':metrics-retire')},{},()=>{events.push(name+':backend-dispose');return Promise.resolve()},{retire(){}},()=>status.lost
   );
  }
  function runtimeSetup(){

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {ReflectionResidency,HD_REFLECTION_LIMIT,HD_REFLECTION_DECODE_LIMIT} from "../src/rooms/mansion/reflection-residency.ts";
+import {ReflectionResidency,HD_REFLECTION_LIMIT,HD_REFLECTION_DECODE_LIMIT,MobileCompactReflectionJobs} from "../src/rooms/mansion/reflection-residency.ts";
 import {chooseEstateProbe,liftReflectionDestination} from "../src/rooms/mansion/reflection-probes.ts";
 import {transformedReflectionBounds,boxProjectedDirection} from "../src/rooms/mansion/box-reflection-model.ts";
 import {interiorReflectionExposure} from "../src/rooms/mansion/reflection-exposure.ts";
@@ -73,4 +73,37 @@ test("hall and lift have dark-state reflection energy; studio branch controls st
  const dark=interiorReflectionExposure("studio",false,false),wash=interiorReflectionExposure("studio",false,true),ceiling=interiorReflectionExposure("studio",true,false),lit=interiorReflectionExposure("studio",true,true);
  assert.ok(dark<wash&&wash<ceiling&&ceiling<lit);
  assert.ok(Math.abs(lit-1)<1e-10);
+});
+
+test("mobile compact rows serialize decode/publication and yield between jobs, including faults",async()=>{
+  const events=[],gates=[];
+  const queue=new MobileCompactReflectionJobs(async()=>{events.push("yield");});
+  let active=0,peak=0;
+  function job(room,fail=false){
+    return async()=>{
+      active++;peak=Math.max(peak,active);events.push("decode:"+room);
+      try{
+        await new Promise(resolve=>gates.push(resolve));
+        if(fail)throw Error("decode failed");
+        events.push("publish:"+room);return room;
+      }finally{active--}
+    };
+  }
+  const a=queue.enqueue(job("cinema"));
+  const b=queue.enqueue(job("studio",true));
+  const c=queue.enqueue(job("electrical"));
+  const result=Promise.allSettled([a,b,c]);
+  assert.equal(queue.pending(),3);
+  const tick=()=>new Promise(r=>setImmediate(r));
+  await tick();assert.deepEqual(events,["decode:cinema"]);
+  gates.shift()();await tick();assert.deepEqual(events,["decode:cinema","publish:cinema","yield","decode:studio"]);
+  gates.shift()();await tick();assert.equal(events.at(-1),"decode:electrical");
+  gates.shift()();const out=await result;await tick();
+  assert.deepEqual(out.map(x=>x.status),["fulfilled","rejected","fulfilled"]);
+  assert.equal(peak,1);assert.equal(queue.pending(),0);
+  assert.deepEqual(events,["decode:cinema","publish:cinema","yield","decode:studio","yield","decode:electrical","publish:electrical"]);
+  const late=queue.enqueue(()=>{throw Error("synchronous decode fault")});
+  await assert.rejects(late);
+  assert.equal(await queue.enqueue(async()=>42),42);
+  await tick();assert.equal(queue.pending(),0);
 });

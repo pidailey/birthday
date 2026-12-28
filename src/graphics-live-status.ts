@@ -3,7 +3,7 @@ import { GRAPHICS_PRESETS, presetForDevice, REFLECTION_OPTIONS } from "./graphic
 type Quality = keyof typeof GRAPHICS_PRESETS;
 type Preferences = Record<string, unknown> & {q: Quality};
 export function isGraphicsNoop(settings: Preferences, key: string, value: string, mobile: boolean, retryEffects: boolean) {
-  if (retryEffects && (key === "q" || key === "reflections")) return false;
+  if (retryEffects && (key === "q" || key === "reflections" || mobile&&key==="postfx")) return false;
   if (key === "q" && Object.hasOwn(GRAPHICS_PRESETS, value)) {
     // Re-selecting a preset still restores custom overrides, but an already
     // identical preset must not reset the adaptive resolution controller.
@@ -13,7 +13,8 @@ export function isGraphicsNoop(settings: Preferences, key: string, value: string
 }
 
 type RenderStatus = {
-  preferences: Pick<Preferences,"q"> & {res:string;reflections:string};
+  preferences: Pick<Preferences,"q"> & {res:string;reflections:string;fps?:string;postfx?:string};
+  mobile?:boolean; apple?:boolean; samples?:number; presented?:boolean;
   native:boolean; hdr:boolean; hdrRequested:boolean; lost:boolean;
   width:number; height:number; ratio:number; effects?:string;
   effectsRequested:boolean; advancedRequested:boolean;
@@ -22,9 +23,11 @@ const presetLabels = {low:"Low",med:"Medium",high:"High",ultra:"Ultra"} as const
 export function graphicsStatusLines(s: RenderStatus) {
   const requestedScale=s.preferences.res==="auto"?"Auto":`${Math.round(Number(s.preferences.res)*100)}%`;
   const reflections=REFLECTION_OPTIONS.find(([key])=>key===s.preferences.reflections)?.[1]??"Unknown";
-  const choice=`Selected: ${presetLabels[s.preferences.q]} · ${requestedScale} scale · ${reflections} reflections`;
+  const mobileLimit=s.mobile?` · ${s.preferences.fps==="0"?"Max":s.preferences.fps==="60"?"60 FPS limit":"30 FPS limit"}${s.apple?"":s.preferences.postfx?` · ${s.preferences.postfx==="auto"?"Auto":s.preferences.postfx==="bloom"?"Bloom":"Off"} effects`:""}`:"";
+  const choice=`Selected: ${presetLabels[s.preferences.q]} · ${requestedScale} scale · ${reflections} reflections${mobileLimit}`;
   if(s.lost) return [choice,"Renderer recovering · settings retained","Live buffer and effects will update when rendering resumes."];
-  const backend=`${s.native?"WebGPU":"WebGL 2 compatibility"} · ${s.hdr?"HDR active":s.hdrRequested?"SDR fallback":"SDR active"}`;
+  if(s.mobile&&s.presented===false)return [choice,"Waiting for a visible frame","Live buffer and effects will update after presentation."];
+  const backend=`${s.native?"WebGPU":"WebGL 2 compatibility"} · ${s.hdr?"HDR active":s.hdrRequested?"SDR fallback":"SDR active"}${s.mobile&&Number.isFinite(s.samples)?` · MSAA ${Number(s.samples)>1?s.samples+"×":"Off"}`:""}`;
   const buffer=Number.isFinite(s.ratio)&&s.ratio>0&&s.width>0&&s.height>0
     ? `Live buffer: ${s.width} × ${s.height} · ${Math.round(s.ratio*100)}% CSS scale`:"Live buffer: waiting for rendering";
   const effect=s.effects==="ssao-fxaa"?"SSAO + FXAA + bloom":

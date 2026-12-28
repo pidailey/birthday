@@ -18,7 +18,7 @@ const audioPreviews = new Set(["avp", "dcp", "dac", "rta", "vu", "cue", "fosi"])
 import { movementDisplay } from "./movement-display";
 export function createConsole(e: Engine, canvas: HTMLCanvasElement,
   movie: ReturnType<typeof createCinemaPlayer>, feed: HTMLCanvasElement, stems: ReturnType<typeof createStemTransport>,
-  freezeTarget: HTMLCanvasElement, upload: () => void, monitorFrame?: () => HTMLCanvasElement) {
+  freezeTarget: HTMLCanvasElement, upload: () => void, monitorFrame?: () => HTMLCanvasElement, ensureFeedBacking:()=>void=()=>{}) {
   const screen = document.createElement("div");
   screen.hidden = true;
   screen.tabIndex = -1;
@@ -159,7 +159,7 @@ export function createConsole(e: Engine, canvas: HTMLCanvasElement,
       preview.fillRect(0, 0, width, height);
       preview.drawImage(face.canvas, (width - w * scale) / 2, (height - h * scale) / 2, w * scale, h * scale);
     } else if (!video || main.st.main) {
-      if (!video) drawMeters();
+      if (!video) drawMeters();else ensureFeedBacking();
       preview.drawImage(video ? feed : canvas, 0, 0, preview.canvas.width, preview.canvas.height);
     }
     else {

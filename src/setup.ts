@@ -1,5 +1,6 @@
 import {startupLabels,startupWatch,type StartupStage} from "./startup-progress.ts";
 import { fitSignIn } from "./viewport";
+import {graphicsDevice} from "./device-graphics-profile.ts";
 import type { DisplayFormat } from './av-onboarding';
 
 const PARTY_KEY = 'birthday-party';
@@ -172,6 +173,22 @@ async function finishSetup(name: string) {
     retry.style.cssText = 'pointer-events:auto;padding:12px 24px;border-radius:24px;border:0';
     retry.onclick = () => location.reload();
     hint.append(retry);
+    if(graphicsDevice(navigator).mobile){
+      const low=document.createElement("button");
+      low.type="button";low.textContent="Retry with Low graphics";
+      low.style.cssText=retry.style.cssText+";margin:8px";
+      low.onclick=async()=>{
+        low.disabled=true;
+        try{
+          const {saveMobileLowRetryPreferences}=await import("./graphics-settings");
+          if(!saveMobileLowRetryPreferences())throw Error("Cannot save local graphics preferences");
+          location.reload();
+        }catch{
+          low.disabled=false;low.textContent="Low graphics unavailable · Retry";
+        }
+      };
+      hint.append(low);
+    }
     hint.style.opacity = '1';
   } finally {
     await hideSplash();

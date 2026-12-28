@@ -4,6 +4,7 @@ import "../nyc/exterior.css";
 import {streetRecoveryGuard,streetSave} from "../nyc/continuous-ground.ts";
 import {canSaveCinemaStanding} from "./resume-position";
 import {warmStreetBytes} from "../nyc/data.ts";
+import {cityVisibleFromHouse,warmCityVisible} from "../nyc/mobile-visibility.ts";
 import {quietDeckSurface} from "./mansion/quiet-garden-layout.ts";
 import {installHousePuzzle} from "../house-puzzle.ts";
 import {installPartyCountdown} from "../party-countdown.ts";
@@ -50,7 +51,7 @@ import { ClippingGroup } from "three/webgpu";
 import { applyTextureFiltering, openRoomRenderer, roomEffects } from "./renderer";
 import { createPlanarReflections } from "./planar-reflections";
 import {refreshGraphicsStatus,isGraphicsNoop} from "../graphics-live-status.ts";
-import { GRAPHICS_KEY, presetForDevice, loadGraphics, wantsRoomPostFX, wantsSunShadows, wantsExteriorSunShadows } from "../graphics-settings";
+import { GRAPHICS_KEY, presetForDevice, loadGraphics, wantsRoomPostFX, wantsSunShadows, wantsExteriorSunShadows, compactRoomPostFX, validMobileGraphicsSelection, MOBILE_GRAPHICS_REQUEST_EVENT } from "../graphics-settings";
 
 import { createResolution } from "./resolution";
 import {mountRoomCanvas,ensureRoomCanvas,replaceRoomCanvasSlot} from "./canvas-mount.ts";
@@ -117,21 +118,25 @@ async function buildRoom(output,glEl,mobileVideoBudget,displayMode,startupSignal
   var renderer=output.renderer, stage=$("#stage"), G=loadGraphics(mobileVideoBudget);
   const visiblePose=createVisiblePoseGate(output);
   let restoredHintPending=false;
-  function poseReady(){return visiblePose.live&&!output.lost&&!output.backlog.failed;}
+  function poseReady(){return visiblePose.live&&!output.lost&&!output.backlog.failed&&!output.checkLoss?.();}
   const resolution=createResolution(G,mobileVideoBudget);
   window.addEventListener("reflection:detail-ready",()=>resolution.beginUpload(performance.now()),{signal:runtimeSignal});
   const viewportTransaction=createViewportTransaction(),warmStartingView=createShaderWarmup(),transparentCoverage=createTransparentCoverage();
   var compatibilityEffects=false,attachmentBytes=0,photoMode=null,photoRequested=0;
   function postEffectsEnabled(){
-    return !compatibilityEffects&&wantsRoomPostFX(G.q,G.reflections,mobileVideoBudget,output.apple);
+    return !compatibilityEffects&&wantsRoomPostFX(G.q,G.reflections,mobileVideoBudget,output.apple,G.postfx);
   }
   function sizeBuffer(w,h,dpr=devicePixelRatio||1){
     if(output.lost)return;
-    const requested=resolution.ratio(w,h,dpr);
     const profile={samples:renderer.samples,hdr:output.hdr,effects:postEffectsEnabled(),
       advanced:postEffectsEnabled()&&G.q==="ultra"&&!mobileVideoBudget&&!output.hdr,mobile:mobileVideoBudget};
-    const limited=attachmentScale(w,h,requested,profile,output.maxTextureDimension);
-    const ratio=output.apple?appleRenderScale(w,h,limited):limited;
+    function cap(requested){
+      const limited=attachmentScale(w,h,requested,profile,output.maxTextureDimension);
+      return output.apple?appleRenderScale(w,h,limited):limited;
+    }
+    // Mobile DRS steps operate on the admitted buffer; desktop retains its
+    // original scale-then-cap arithmetic and unchanged rendering settings.
+    const ratio=mobileVideoBudget?resolution.ratio(w,h,dpr,cap):cap(resolution.ratio(w,h,dpr));
     if(renderer.getPixelRatio()!==ratio||glEl.width!==Math.floor(w*ratio)||glEl.height!==Math.floor(h*ratio)){
       renderer.setDrawingBufferSize(w,h,ratio);
       resolution.beginUpload(performance.now());
@@ -196,8 +201,10 @@ function roomTarget(size,pos,label,range,available,action,parent,targets){
   return target;
 }
 installPartyCountdown();installHousePuzzle();
+let mobileCityBootReady=false;
 var home = createHouse({
   root:scene,
+  mobileResidency:mobileVideoBudget,
   sit:function(s){sit(s)},
   interact:roomTarget,
   interactInside:function(size,pos,label,range,available,action){
@@ -543,12 +550,13 @@ function dropSunShadows(){
   applySunShadows();
 }
 function setGfx(k,v){
+  if(mobileVideoBudget&&!validMobileGraphicsSelection(k,v,output.apple))return;
   if(isGraphicsNoop(G,k,v,mobileVideoBudget,compatibilityEffects))return;
   var reset=k==="q"||k==="res"||k==="drs";
-  if(k==="fps"||k==="reflections")resolution.clearSamples();
+  if(k==="fps"||k==="reflections"||mobileVideoBudget&&k==="postfx")resolution.clearSamples();
   // Preserve the user's settings; only a new explicit preset/reflection
   // choice opts back in to post effects after a rendering failure.
-  if(k==="q"||k==="reflections"){compatibilityEffects=false;reset=true;}
+  if(k==="q"||k==="reflections"||mobileVideoBudget&&k==="postfx"){compatibilityEffects=false;reset=true;}
   if(k==="q") Object.assign(G,presetForDevice(v,mobileVideoBudget));
   else G[k]=["meter","drs","md"].includes(k)?+v:v;
   if(reset)resolution.reset(performance.now());
@@ -556,19 +564,34 @@ function setGfx(k,v){
   if(k==="q"||k==="md")applyDetail();
   if(k==="q")applySunShadows();
   if(k==="q"||k==="reflections"){
-    roomReflections?.setMode(G.reflections);
-    setGalleryReflections?.(G.reflections);
-    if(G.reflections!=="high")effects?.dispose();
+    if(!mobileVideoBudget||!output.lost){
+      roomReflections?.setMode(G.reflections);
+      setGalleryReflections?.(G.reflections);
+    }
+    if(!mobileVideoBudget&&G.reflections!=="high")effects?.dispose();
   }
+  // Post-effect mode changes retire/rebuild the graph inside the next guarded
+  // render draw, not in the input event (especially during renderer loss).
   fpsEl.style.display=G.meter?"block":"none";
   try{localStorage.setItem(GRAPHICS_KEY,JSON.stringify(G))}catch(e){}
-}function updateGraphicsStatus(){
+}
+if(mobileVideoBudget)window.addEventListener(MOBILE_GRAPHICS_REQUEST_EVENT,event=>{
+  const request=event.detail;
+  if(!request||typeof request!=="object")return;
+  if(request.key!==undefined){
+    if(!validMobileGraphicsSelection(request.key,request.value,output.apple))return;
+    setGfx(request.key,request.value);
+  }
+  request.settings={...G};
+  request.live={lost:output.lost,presented:poseReady(),native:output.native,width:glEl.width,height:glEl.height,ratio:!poseReady()?0:renderer.getPixelRatio(),samples:renderer.samples,effects:glEl.dataset.postEffects};
+},{signal:runtimeSignal});
+function updateGraphicsStatus(){
   if(!echoOpen||ePage!=="gfx")return;
   refreshGraphicsStatus(epg,{
-    preferences:G,native:output.native,hdr:output.hdr,hdrRequested:!!displayMode,lost:output.lost,
+    preferences:G,mobile:mobileVideoBudget,apple:output.apple,samples:renderer.samples,presented:mobileVideoBudget?poseReady():true,native:output.native,hdr:output.hdr,hdrRequested:!!displayMode,lost:output.lost,
     width:glEl.width,height:glEl.height,ratio:output.lost?0:renderer.getPixelRatio(),
     effects:glEl.dataset.postEffects,
-    effectsRequested:wantsRoomPostFX(G.q,G.reflections,mobileVideoBudget,false),
+    effectsRequested:wantsRoomPostFX(G.q,G.reflections,mobileVideoBudget,false,G.postfx),
     advancedRequested:G.q==="ultra"&&!mobileVideoBudget&&!output.hdr
   });
 }
@@ -590,7 +613,7 @@ function hubDashboard(d) {
   ewxLoad();
   return hubDashboardMarkup(d,hubWeather,IX,L);
 }
-function render(){if(echoOpen){var d=new Date,h="";h="home"===ePage?hubDashboard(d):"lights"===ePage?'<div class="lt"><div class="col">'+sw(L.room,"room","Ceiling light","",false)+sw(L.desk,"desk","Desk lamp")+sw(L.bed,"bed","Bedside lamp")+'</div><div class="col">'+""+'</div><div class="col"><div class="lbl">Brightness</div><input id="ebri" type="range" min="10" max="100" value="'+Math.round(100*L.bri)+'"><div class="lbl">Strip colour</div><div class="sws">'+COLS.map(function(c){return'<button class="cs'+(L.col===c[0]?" on":"")+'" data-a="col:'+c[0]+'" style="background:'+c[2]+'"><span>'+c[1]+"</span></button>"}).join("")+"</div></div></div>":"dev"===ePage?'<div class="dv">'+card("tv",IX.tv,"Bedroom TV",L.tv?"On":"Standby",L.tv?"Turn off":"Turn on")+card("spk",IX.spk,"Desk speaker",L.spk?"On · ready for audio":"Off",L.spk?"Turn off":"Turn on")+"</div>":"gfx"===ePage?gfxPage(G):"av"===ePage?avPage(AVx):'<div class="sc">'+[["movie",IX.film,"Movie night"],["bed",IX.bed,"Bedtime"],["party",IX.party,"Party"],["morn",IX.sun,"Good morning"],["off",IX.moon,"All off"]].map(function(s){return'<button class="tl" data-a="scene:'+s[0]+'"><em>'+s[1]+"</em><b>"+s[2]+"</b></button>"}).join("")+"</div>";epg.classList.remove("pg");if(epg.dataset.p===ePage&&epg.firstChild){var tmp=document.createElement("div");tmp.innerHTML=h;morph(epg.firstChild,tmp.firstChild)}else{epg.innerHTML=h;epg.dataset.p=ePage;epg.offsetWidth;epg.classList.add("pg")}enav.firstChild||(enav.innerHTML='<i id="npill"></i>'+NAV.map(function(n){return'<button data-a="nav:'+n[0]+'">'+n[1]+"</button>"}).join(""));var ni=0;[].forEach.call(enav.querySelectorAll("button"),function(b,j){var on=NAV[j][0]===ePage;b.classList.toggle("on",on);on&&(ni=j)});$("#npill").style.transform="translateX("+100*ni+"%)";tick1()}}function morph(a,b){if(a.nodeType===b.nodeType&&a.nodeName===b.nodeName)if(3!==a.nodeType){var i,t;for(i=a.attributes.length-1;i>=0;i--){t=a.attributes[i].name;b.hasAttribute(t)||a.removeAttribute(t)}
+function render(){if(echoOpen){var d=new Date,h="";h="home"===ePage?hubDashboard(d):"lights"===ePage?'<div class="lt"><div class="col">'+sw(L.room,"room","Ceiling light","",false)+sw(L.desk,"desk","Desk lamp")+sw(L.bed,"bed","Bedside lamp")+'</div><div class="col">'+""+'</div><div class="col"><div class="lbl">Brightness</div><input id="ebri" type="range" min="10" max="100" value="'+Math.round(100*L.bri)+'"><div class="lbl">Strip colour</div><div class="sws">'+COLS.map(function(c){return'<button class="cs'+(L.col===c[0]?" on":"")+'" data-a="col:'+c[0]+'" style="background:'+c[2]+'"><span>'+c[1]+"</span></button>"}).join("")+"</div></div></div>":"dev"===ePage?'<div class="dv">'+card("tv",IX.tv,"Bedroom TV",L.tv?"On":"Standby",L.tv?"Turn off":"Turn on")+card("spk",IX.spk,"Desk speaker",L.spk?"On · ready for audio":"Off",L.spk?"Turn off":"Turn on")+"</div>":"gfx"===ePage?gfxPage(G,mobileVideoBudget,output.apple):"av"===ePage?avPage(AVx):'<div class="sc">'+[["movie",IX.film,"Movie night"],["bed",IX.bed,"Bedtime"],["party",IX.party,"Party"],["morn",IX.sun,"Good morning"],["off",IX.moon,"All off"]].map(function(s){return'<button class="tl" data-a="scene:'+s[0]+'"><em>'+s[1]+"</em><b>"+s[2]+"</b></button>"}).join("")+"</div>";epg.classList.remove("pg");if(epg.dataset.p===ePage&&epg.firstChild){var tmp=document.createElement("div");tmp.innerHTML=h;morph(epg.firstChild,tmp.firstChild)}else{epg.innerHTML=h;epg.dataset.p=ePage;epg.offsetWidth;epg.classList.add("pg")}enav.firstChild||(enav.innerHTML='<i id="npill"></i>'+NAV.map(function(n){return'<button data-a="nav:'+n[0]+'">'+n[1]+"</button>"}).join(""));var ni=0;[].forEach.call(enav.querySelectorAll("button"),function(b,j){var on=NAV[j][0]===ePage;b.classList.toggle("on",on);on&&(ni=j)});$("#npill").style.transform="translateX("+100*ni+"%)";tick1()}}function morph(a,b){if(a.nodeType===b.nodeType&&a.nodeName===b.nodeName)if(3!==a.nodeType){var i,t;for(i=a.attributes.length-1;i>=0;i--){t=a.attributes[i].name;b.hasAttribute(t)||a.removeAttribute(t)}
 for(i=0;i<b.attributes.length;i++){t=b.attributes[i];a.getAttribute(t.name)!==t.value&&a.setAttribute(t.name,t.value)}if(a.childNodes.length===b.childNodes.length)for(i=0;i<b.childNodes.length;i++)morph(a.childNodes[i],b.childNodes[i]);else a.innerHTML=b.innerHTML}else a.nodeValue!==b.nodeValue&&(a.nodeValue=b.nodeValue);else a.replaceWith(b)}function tick1(){if(document.hidden)return;if(echoOpen)ewxLoad();updateGraphicsStatus();if(hubIdle)hubSync();if(echoOpen){var d=new Date,t=pad(d.getHours())+":"+pad(d.getMinutes());$("#eclk").textContent=t;var b=$("#ebig");if(b){b.textContent=hubTime(d);$("#hub-date").textContent=hubDate(d);$("#hub-greeting").textContent=greet(d)}}}function refresh(){render()}eEl.addEventListener("click",function(e){var b=e.target.closest("[data-a]");if(b){var a=b.getAttribute("data-a").split(":"),k=a[0],v=a[1];AU.click();if("party"===k){window.dispatchEvent(new Event("mansion:party-settings"));return}if("nav"===k)ePage=v;else"col"===k?L.col=v:"g"===k?setGfx(v,a[2]):"av"===k?avSet(v,a[2]):"scene"===k?function(){Sc[v]()}():null!=L[k]&&(L[k]=L[k]?0:1);render();if("nav"!==k){var el=epg.querySelector('[data-a="'+b.getAttribute("data-a")+'"]');if(el){el.classList.remove("bmp");el.offsetWidth;el.classList.add("bmp")}}}});eEl.addEventListener("input",function(e){
  if("ebri"===e.target.id)L.bri=e.target.value/100;
  const key=e.target.dataset.avRange;
@@ -738,7 +761,14 @@ function releaseMovement(){
   keys={};gesture.cancel();mdx=mdy=pvx=pvz=0;
   if(!studioFocus&&!tw&&!echoOpen)roll=0;
 }
+// A saved street restore owns its exact collision load even before the
+// first mobile view. Only pause background visual residency after that
+// verified pose is installed; the next visible draw resumes normal streaming.
+function pauseRestoredMobileCity(){
+  if(mobileVideoBudget&&mobileCityBootReady)home.city.suspendForRestore();
+}
 document.addEventListener("visibilitychange",function(){
+  if(document.hidden)pauseRestoredMobileCity();
   interactionWarmup?.pause();lastWarmInput=performance.now();
   releaseMovement();
   last=performance.now();
@@ -764,6 +794,7 @@ function requestPhoto(){
   if(!photoMode.open())toast("Finish the current activity before opening photo mode.");
 }
 function suspendGraphics(now){
+  pauseRestoredMobileCity();
   if(visiblePose.lose(now)){
     photoRequested=0;
     try{photoMode?.close()}catch{}
@@ -777,7 +808,7 @@ function suspendGraphics(now){
 function tick(now){
 if(runtimeSignal.aborted)return;
 requestAnimationFrame(tick);
-if(document.hidden){photoRequested=0;return;}
+if(document.hidden){pauseRestoredMobileCity();photoRequested=0;if(mobileVideoBudget)recovery?.presented(now,false,0);return;}
 housePower.updateLighting(now);
 if(photoRequested){
   if(now>photoRequested){photoRequested=0;toast("Close the handset before opening photo mode.")}
@@ -790,6 +821,7 @@ var videoBudget=mobileVideoBudget&&(hasPhoneVideo()||tv.hasVideo()||PHN.held||wi
 var limit=videoBudget?30:(+G.fps||0);
 if(mobileVideoBudget&&studioFocus&&!tw)limit=Math.min(limit||30,30);
 var canDraw=(awake||sitting||echoOpen||tw||studioFocus)&&!window.WINFULL;
+output.checkLoss?.();
 if(canDraw&&output.native&&!output.lost&&output.backlog.failed){
   output.lost=true;
   output.reason="queue-failed";
@@ -800,7 +832,7 @@ if(stalled(now,canDraw&&output.native&&!output.lost&&!output.backlog.ready)){
   output.reason="queue-stalled";
   console.warn("GPU queue stopped completing room frames");
 }
-if(output.lost){suspendGraphics(now);last=now;return;}
+if(output.lost){if(mobileVideoBudget)recovery?.presented(now,false,0);suspendGraphics(now);last=now;return;}
 if(visiblePose.observe(output,!!canDraw,output.backlog.completed,now)){
   releaseMovement();last=now;
   if(restoredHintPending){
@@ -810,6 +842,7 @@ if(visiblePose.observe(output,!!canDraw,output.backlog.completed,now)){
     setTimeout(()=>{if(output===presented&&poseReady())hint.style.opacity=0},2500);
   }
 }
+if(mobileVideoBudget)recovery?.presented(now,!!canDraw&&poseReady(),output.backlog.completed);
 if(!canDraw){
   frameMeter.reset();
   resolution.clearSamples();
@@ -905,11 +938,11 @@ try{
 PHN.projected=undefined;
 syncPhone(now);
 flushViewport(now);
-const streetVisible=home.onStreet||!inLegacy&&!["archive","elevator","auditorium","speaker-gallery"].includes(zone);
+const streetVisible=(!mobileVideoBudget||mobileCityBootReady)&&cityVisibleFromHouse(home.onStreet,zone);
 const landmarkRenderer=renderer,landmarkOutput=output;
 home.city.world.setCarnegieGPU(streetVisible&&!output.lost?createCarnegieGPUContext(landmarkRenderer,scene,camera,output.maxTextureDimension,
   ()=>renderer===landmarkRenderer&&output===landmarkOutput&&!landmarkOutput.lost&&!runtimeSignal.aborted,()=>landmarkOutput.backlog.ready):undefined);
-home.city.update(camera,now,rawDt,streetVisible,zone==="grounds"&&awake&&!photoMode?.active&&!tw&&!echoOpen&&!PHN.held,G,output.drawMetrics.read().drawSerial,spd>.05,output.backlog.ready);
+if(!mobileVideoBudget||mobileCityBootReady)home.city.update(camera,now,rawDt,streetVisible,zone==="grounds"&&awake&&!photoMode?.active&&!tw&&!echoOpen&&!PHN.held,G,output.drawMetrics.read().drawSerial,spd>.05,output.backlog.ready);
 if(sunShadowsExterior!==(home.onStreet||zone==="grounds")||sunShadowsReduced!==((home.onStreet||zone==="grounds")&&home.city.reduced)||sunShadowsQuality!==home.city.quality)applySunShadows();
 // The projected light field is disabled whenever a real shadow map is active.
 home.city.updateSunOcclusion(camera,now,renderer.shadowMap.enabled,streetVisible);
@@ -929,12 +962,13 @@ roomReflections.update(camera.position.y,camera.position.x,camera.position.z,zon
     output.drawMetrics.draw(()=>{
       const draw=(focus)=>{
         planarReflections?.update(now,G.reflections==="high"&&!compatibilityEffects&&!output.apple);
-        return effects.draw(postEffectsEnabled(),G.q==="ultra",G.q==="med"&&G.reflections!=="high",focus);
+        return effects.draw(postEffectsEnabled(),G.q==="ultra",compactRoomPostFX(G.q,G.reflections,mobileVideoBudget,G.postfx),focus);
       };
       if(photoMode?.active)photoMode.render(renderer,glEl,focus=>{home.city.stream(camera);return draw(focus);});
       else draw();
     },()=>glEl.dataset.postEffects);
   });
+  if(output.checkLoss?.()||output.lost){suspendGraphics(now);return;}
   output.backlog.submitted(now);
   frameMeter.observePhases(submitStart-cpuStart,performance.now()-submitStart);
   var frameGap=frameMeter.record(now);
@@ -962,8 +996,7 @@ roomReflections.update(camera.position.y,camera.position.x,camera.position.z,zon
     }catch{interactionWarmup.stop("optional idle prepare failed");}
   }
 }catch(error){
-  output.lost=true;
-  output.reason="draw-failed";
+  if(!output.lost){output.lost=true;output.reason="draw-failed";}
   compatibilityEffects=true;
   console.error("Room rendering failed",error);
   suspendGraphics(now);
@@ -1032,6 +1065,7 @@ function attachEffects(){
   effects=roomEffects(renderer,scene,camera,mobileVideoBudget);
   planarReflections=createPlanarReflections(renderer,scene,camera,mobileVideoBudget);
   roomReflections.setMode(G.reflections);
+  if(mobileVideoBudget)setGalleryReflections?.(G.reflections);
 }
 function releaseEffects(){
   // Each independent cleanup runs even when a lost context rejects another.
@@ -1059,10 +1093,10 @@ recovery=createRendererRecovery({
   open(forceWebGL){
     const nextCanvas=glEl.cloneNode(false);
     nextCanvas.width=nextCanvas.height=1;
-    return openRoomRenderer(nextCanvas,{forceWebGL,mode:displayMode,p3:!!window.AV?.p3,disableUrbanGrade:atmosphere.status().failed});
+    return openRoomRenderer(nextCanvas,{forceWebGL,mode:displayMode,p3:!!window.AV?.p3,disableUrbanGrade:atmosphere.status().failed,recovering:true});
   },
   install({output:next,canvas}){
-    if(next.lost)throw Error("Replacement renderer lost");
+    if(next.checkLoss?.()||next.lost)throw Error("Replacement renderer lost");
     const oldCanvas=glEl,oldOutput=output,oldRenderer=renderer;
     output=next;renderer=next.renderer;glEl=canvas;
     try{
@@ -1085,7 +1119,13 @@ recovery=createRendererRecovery({
   failed(){
     hint.textContent="Graphics reset. Retrying in 15 seconds…";
   },
-});
+  waiting(state,delay){
+    hint.textContent=state==="pending"?"Waiting for the graphics device to release. Reload if it stays here.":
+      state==="exhausted"?"Graphics recovery paused. Reload to try again; your last valid position is kept.":
+      "Graphics reset. Retrying in "+Math.ceil(delay/1000)+" seconds…";
+    hint.style.opacity=1;
+  },
+},15000,mobileVideoBudget);
 function recoverRenderer(){
   home.city.world.carnegieRendererLost();
   updateGraphicsStatus();
@@ -1185,13 +1225,16 @@ async function resumeRoom(r){
 return {
   async start(state){
     if(state?.st?.a)AU.setFmt(state.st.a.k);
+    if(mobileVideoBudget){mobileCityBootReady=false;home.city.suspendForRestore()}
     awake=false;
     AU.init();
     AU.amb(1);
     if(streetSave(state?.resume))state.progress?.("street");
     if(!await resumeRoom(state?.resume||{}))return;
+    mobileCityBootReady=true;
     state.progress?.("warmup");
-    home.city.update(camera,performance.now(),0,true,false,G,0,false,output.backlog.ready);
+    if(mobileVideoBudget&&(document.hidden||output.lost))pauseRestoredMobileCity();
+    else home.city.update(camera,performance.now(),0,warmCityVisible(mobileVideoBudget,home.onStreet,houseZone(camera.position.x,camera.position.z)),false,G,0,false,output.backlog.ready);
     // Start the restored room’s compact reflection request during warm-up, not after the first view.
     roomReflections.update(camera.position.y,camera.position.x,camera.position.z,houseZone(camera.position.x,camera.position.z),home.city.weather.day.strength,home.liftDestination);
     // WebGL compiles on first draw. Never force hidden rooms into the render list.

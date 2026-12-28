@@ -36,6 +36,8 @@ export class BuildingOverview{
   private readonly meshes=new Map<string,THREE.Mesh>();
   private readonly material:THREE.MeshStandardMaterial;
   private disposed=false;
+  private active=true;
+  private resume?:()=>void;
   private controller?:AbortController;
   private task?:Promise<void>;
   private parts=0;private failed=0;private state:"idle"|"loading"|"ready"|"partial"|"fallback"="idle";
@@ -48,6 +50,17 @@ export class BuildingOverview{
   has(id:string){return this.meshes.has(id)}
   setLoaded(id:string,loaded:boolean){const m=this.meshes.get(id);if(m)m.visible=!loaded}
   status(){return {buildingOverview:this.state,overviewTiles:this.meshes.size,overviewParts:this.parts,overviewFailedPacks:this.failed}}
+  // Pause a single coarse-building lane without throwing away accepted
+  // coverage. A request already in flight may finish, but no new pack or mesh
+  // is admitted until the mobile city is visible again.
+  setActive(active:boolean){
+    if(this.disposed||this.active===active)return;
+    this.active=active;
+    if(active){const resume=this.resume;this.resume=undefined;resume?.()}
+  }
+  private async waitActive(){
+    while(!this.active&&!this.disposed)await new Promise<void>(resolve=>{this.resume=resolve});
+  }
   start(m:Manifest,opts:Options={}){
     if(!this.task&&!this.disposed)this.task=this.run(m,opts).catch(()=>{if(!this.disposed)this.state="fallback"});
     return this.task;
@@ -64,6 +77,7 @@ export class BuildingOverview{
     for(let pass=0;pass<2;pass++){
       const todo=new Set(pass?failures:groups.keys());
       while(todo.size&&!this.disposed){
+        if(!this.active)await this.waitActive();if(this.disposed)return;
         const pos=this.hooks.position(),view=this.hooks.view();
         const rank=(n:string)=>Math.min(...groups.get(n)!.map(id=>priority(id,pos,view)));
         const name=[...todo].map(n=>({n,score:rank(n)})).sort((a,b)=>a.score-b.score||a.n.localeCompare(b.n))[0].n;
@@ -71,14 +85,14 @@ export class BuildingOverview{
         const timeout=setTimeout(()=>ctrl.abort(),12000);
         try{
           const raw=await readOverview(ref,(opts.base??import.meta.env.BASE_URL+"nyc-hlod/")+ref.file,ctrl.signal,opts.request);
-          if(this.disposed)return;
+          if(!this.active)await this.waitActive();if(this.disposed)return;
           const tiles=readFootprintPack(raw,m,name),p=this.hooks.position(),v=this.hooks.view();
           tiles.sort((a,b)=>priority(a.id,p,v)-priority(b.id,p,v));
           let end=now()+3,tilesThisFrame=0;
           for(const t of tiles){
-            if(this.disposed)return;
+            if(!this.active)await this.waitActive();if(this.disposed)return;
             if(this.meshes.has(t.id))continue;
-            if(tilesThisFrame&&(tilesThisFrame>=4||now()>=end)){await tick();if(this.disposed)return;end=now()+3;tilesThisFrame=0}
+            if(tilesThisFrame&&(tilesThisFrame>=4||now()>=end)){await tick();if(!this.active)await this.waitActive();if(this.disposed)return;end=now()+3;tilesThisFrame=0}
             const mesh=makeFootprintTile(t,this.material);
             mesh.visible=!this.hooks.resident(t.id);this.group.add(mesh);this.meshes.set(t.id,mesh);this.parts+=t.parts;
             this.hooks.cover(t.id);tilesThisFrame++;
@@ -92,7 +106,7 @@ export class BuildingOverview{
     if(!this.disposed){this.failed=failures.size;this.state=failures.size?(this.parts?"partial":"fallback"):"ready"}
   }
   dispose(){
-    if(this.disposed)return;this.disposed=true;this.controller?.abort();this.group.removeFromParent();
+    if(this.disposed)return;this.disposed=true;this.controller?.abort();const resume=this.resume;this.resume=undefined;resume?.();this.group.removeFromParent();
     for(const mesh of this.meshes.values()){mesh.geometry.dispose();mesh.dispose()}
     this.meshes.clear();this.group.clear();this.material.dispose();
   }
