@@ -1,5 +1,7 @@
 // @ts-nocheck
 import "../nyc/exterior.css";
+import {streetRecoveryGuard,streetSave} from "../nyc/continuous-ground.ts";
+import {warmStreetBytes} from "../nyc/data.ts";
 import {quietDeckSurface} from "./mansion/quiet-garden-layout.ts";
 import {installHousePuzzle} from "../house-puzzle.ts";
 import {installPartyCountdown} from "../party-countdown.ts";
@@ -62,6 +64,8 @@ export let startWakeUp;
 
 ;var $=function(s){return document.querySelector(s)},core=null;window.AU=AU;startWakeUp=async function(state){
   var stage=$("#stage"),glEl=ensureRoomCanvas(stage,()=>document.createElement("canvas")), mobile=isMobileScreen(navigator);
+  const street=streetSave(state.resume);
+  if(street&&!core)void warmStreetBytes(estateToCity(street.x,street.z),state.signal).catch(()=>{}); // Normal restore retries.
   core ||= openRoomRenderer(glEl,{mode:state.mode,p3:!!window.AV?.p3})
     .then(async ({output,canvas})=>{
       mountRoomCanvas($("#stage"),glEl,canvas);
@@ -1081,7 +1085,7 @@ addEventListener("room:computer",()=>photoMode.close(),{signal:runtimeSignal});
 addEventListener("studio:focus",()=>photoMode.close(),{signal:runtimeSignal});
 requestAnimationFrame(tick);
 var svT=0;
-var lastRoomSave="",lastStoredSave="";
+var lastRoomSave="",lastStoredSave="",holdStreetSave;
 function saveRoom(){
   if(!awake||sitting||echoOpen||photoMode?.active||["speaker-gallery","elevator"].includes(houseZone(camera.position.x,camera.position.z)))return;
   try{
@@ -1093,6 +1097,10 @@ function saveRoom(){
     if(stored===lastStoredSave&&state===lastRoomSave)return;
     var save=JSON.parse(stored);
     if(save?.v!==1)return;
+    if(holdStreetSave?.(camera.position)&&streetSave(save.room)){
+      room={...save.room,L};
+      state=JSON.stringify(room);
+    }
     if(JSON.stringify(save.room)!==state){
       save.room=room;
       stored=JSON.stringify(save);
@@ -1115,6 +1123,7 @@ async function resumeRoom(r){
   const restored=await home.restoreSavedPosition(r,runtimeSignal);
   if(runtimeSignal.aborted)return false;
   if(!restored)throw Error("No clear native standing location for the saved room");
+  holdStreetSave=streetRecoveryGuard(r,restored,home.onStreet);
   yaw=restored.yaw;pitch=0;roll=0;pvx=pvz=0;fz=1;setFov();
   visualFloor=restored.floor;
   camera.position.set(restored.x,EYE+restored.floor,restored.z);
@@ -1129,6 +1138,7 @@ return {
     awake=false;
     AU.init();
     AU.amb(1);
+    if(streetSave(state?.resume))state.progress?.("street");
     if(!await resumeRoom(state?.resume||{}))return;
     state.progress?.("warmup");
     home.city.update(camera,performance.now(),0,true,false,G,0,false,output.backlog.ready);

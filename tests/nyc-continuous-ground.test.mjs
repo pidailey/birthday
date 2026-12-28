@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {existsSync,readFileSync} from "node:fs";
-import {onParcel,streetStep,streetFloor,resumeStreet} from "../src/nyc/continuous-ground.ts";
+import {onParcel,streetStep,streetFloor,resumeStreet,streetRecoveryGuard,streetSave} from "../src/nyc/continuous-ground.ts";
 import {estateToCity,CITY_SITE} from "../src/nyc/site.ts";
 
 const world={walkable:()=>true,vehicleSweep:()=>true,height:()=>CITY_SITE.y+1.25};
@@ -39,4 +39,21 @@ test("street resume loads the saved tile and rechecks terrain before placing the
   assert.equal(await resumeStreet(saved,async()=>false,world),null);
   for(const change of [{walkable:()=>false},{height:()=>null},{height:()=>NaN}])
     assert.equal(await resumeStreet(saved,load,{...world,...change}),null);
+});
+
+test("an idle fallback cannot autosave over a street pose before a retry",()=>{
+  const saved={version:5,city:true,x:-78,z:36.5,yaw:-2.253};
+  const camera={x:18,z:18.25};
+  const hold=streetRecoveryGuard(saved,camera,false);
+  assert.equal(hold(camera),true);
+  camera.x+=.025;
+  assert.equal(hold(camera),true);
+  camera.z+=.2;
+  assert.equal(hold(camera),false);
+  assert.equal(hold({x:18,z:18.25}),false);
+  assert.equal(streetRecoveryGuard(saved,saved,true)(saved),false);
+  for(const bad of [null,undefined,{...saved,version:4},{...saved,city:false},{...saved,yaw:NaN},{...saved,x:18,z:18}]){
+    assert.equal(streetSave(bad),null);
+    assert.equal(streetRecoveryGuard(bad,camera,false)(camera),false);
+  }
 });

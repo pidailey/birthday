@@ -15,3 +15,15 @@ test("duplicate or backwards progress cannot keep a stalled startup alive",()=>{
  assert.equal(w.report("geometry",60),false);assert.equal(w.report("renderer",61),false);
  assert.equal(w.expired(64),null);assert.equal(w.expired(65),"stalled");
 });
+test("street validation gets its own deadline without extending the absolute startup limit",()=>{
+ const w=startupWatch(0,45,150);
+ w.report("geometry",40);w.report("lighting",80);
+ assert.ok(w.report("street",120));
+ assert.equal(w.report("street",140),false);
+ assert.equal(w.expired(149),null);
+ assert.equal(w.expired(150),"total");
+ const house=startupWatch(0);
+ house.report("lighting",10);
+ assert.ok(house.report("warmup",15));
+ assert.equal(house.report("street",20),false);
+});

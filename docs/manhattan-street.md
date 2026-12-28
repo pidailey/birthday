@@ -12,6 +12,12 @@ The glass house and exterior still share one camera, collision path and geograph
 - The tree census informs silhouette and colour groups. Branches, autumn foliage and litter are illustrative. The animated pedestrian pool has limits of 12 desktop and 5 mobile, further reduced in rain, at night and under pressure. People follow short clear stretches of pavement, yield to the player and remain local visual actors. They never acquire collision authority or multiplayer state. There is no road-crossing AI or moving traffic. The tyre pass is synthetic ambient audio.
 - Daylight defaults to Partly cloudy. The previous local clock remains selectable. Solar and wetness transitions also feed linear estate fog, illumination, reflections, wind, rain and outdoor sound. Existing accessibility, graphics controls and room audio remain in control.
 
+## Restoring a street save
+
+For a valid street save, renderer startup now warms the saved tile’s compressed range in the existing pack cache. Only the normal streaming path creates the mesh. The player must still pass the terrain, footprint and vehicle checks. Street validation has a separate progress stage under the same absolute startup deadline. The world’s 25 second timeout allows a 12 second range request to finish.
+
+If a street restore falls back to the house, an idle autosave or page close preserves the saved street coordinates, floor and yaw. Door and light state can still update. After a save observes movement more than 10 cm from the fallback location, normal position saving resumes. A blocked street location may still need to fall back on the next reload.
+
 ## Reproducing local assets
 
 The [surface manifest](../public/nyc-data/textures/street/sources.json) identifies all nine added Poly Haven CC0 sets, creators, URLs, input SHA-256 digests, chosen scale and output size. Run `node scripts/prepare-city-surfaces.mjs /tmp/gng-surface-cache --fetch` with curl and ImageMagick 6. Repeat without the flag to work offline. The three WebP channels per set are colour in sRGB, OpenGL tangent normals and linear packed ARM. The runtime reads ambient occlusion and roughness from ARM. Distance scales are estimates. Existing fallback maps stay usable on failure. Only eligible materials request their local sets. The room atlas, pedestrian geometry, leaf clusters and Web Audio layers are original.

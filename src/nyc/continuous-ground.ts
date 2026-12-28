@@ -27,10 +27,29 @@ export function streetStep(world:Surface,x:number,z:number,from:GroundPoint,marg
   return world.walkable(b.x,b.z)&&world.vehicleSweep(a,b);
 }
 
-export async function resumeStreet(saved:unknown,load:(x:number,z:number)=>Promise<boolean>,world:Surface){
+export function streetSave(saved:unknown){
   if(!saved||typeof saved!=="object")return null;
   const p=saved as {version:number;city:boolean;x:number;z:number;yaw:number};
   if(p.version!==5||p.city!==true||![p.x,p.z,p.yaw].every(Number.isFinite)||onParcel(p.x,p.z))return null;
+  return p;
+}
+
+// A delayed street tile can temporarily put the player in the foyer.
+// An idle autosave or pagehide must not replace the retryable street pose.
+// Continue saving door/light changes. Once the player moves, normal saving
+// resumes permanently, even if they subsequently return to the same spot.
+export function streetRecoveryGuard(saved:unknown,spawn:GroundPoint,onStreet:boolean){
+  let hold=!onStreet&&!!streetSave(saved);
+  const {x,z}=spawn;
+  return (current:GroundPoint)=>{
+    if(hold&&Math.hypot(current.x-x,current.z-z)>.1)hold=false;
+    return hold;
+  };
+}
+
+export async function resumeStreet(saved:unknown,load:(x:number,z:number)=>Promise<boolean>,world:Surface){
+  const p=streetSave(saved);
+  if(!p)return null;
   const point=estateToCity(p.x,p.z);
   if(!await load(point.x,point.z)||!world.walkable(point.x,point.z))return null;
   const floor=streetFloor(world,p.x,p.z);

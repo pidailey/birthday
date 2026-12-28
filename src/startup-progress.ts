@@ -1,8 +1,8 @@
-export const STARTUP_STAGES=["modules","renderer","geometry","lighting","warmup","ready"] as const;
+export const STARTUP_STAGES=["modules","renderer","geometry","lighting","street","warmup","ready"] as const;
 export type StartupStage=typeof STARTUP_STAGES[number];
 export const startupLabels:Record<StartupStage,string>={
  modules:"Preparing the experience",renderer:"Opening the graphics renderer",geometry:"Building the mansion",
- lighting:"Loading baked lighting",warmup:"Preparing the first room",ready:"Ready"
+ lighting:"Loading baked lighting",street:"Restoring street position",warmup:"Preparing the first room",ready:"Ready"
 };
 export function startupWatch(now:number,stall=45_000,total=150_000){
  let stage:StartupStage="modules",last=now;

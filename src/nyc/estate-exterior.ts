@@ -73,7 +73,9 @@ export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE
         return await resumeStreet(saved,async(x,z)=>{
           await begin();
           if(disposed||!world.manifest?.tiles[tileID(x,z)])return false;
-          return world.waitAt(x,z,8000);
+          // An eight-second cutoff could expire before a single bounded
+          // twelve-second range request finished. Use the normal tile deadline.
+          return world.waitAt(x,z);
         },world);
       }catch{return null}
     },

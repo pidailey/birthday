@@ -1,5 +1,5 @@
 import type { Manifest, Tile } from "./model.ts";
-import { GRID,TILE } from "./model.ts";
+import { GRID,TILE,tileID } from "./model.ts";
 import {prepareRoofPatches} from "./roof-patches.ts";
 import {download, PackCache, readLimited} from "./pack-cache.ts";
 const BASE=()=>import.meta.env.BASE_URL+"nyc-data/";
@@ -23,6 +23,14 @@ async function bytesFor(m:Manifest,id:string){
   const [name,offset,length]=m.tiles[id]??[];
   if(typeof name!=="string"||!/^row-[+-][0-9]+-[0-9]+[.]bin$/.test(name))throw Error("Unknown city chunk.");
   return packs.member(BASE()+name,m.packSizes[name],offset,length);
+}
+// Start one existing pack request alongside renderer initialization. Share
+// the same bounded cache and in-flight requests, without mounting a mesh,
+// decoding an extra tile or trusting a saved coordinate as walkable.
+export async function warmStreetBytes(point:{x:number;z:number},signal?:AbortSignal){
+  if(signal?.aborted)return;
+  const manifest=await getManifest(),id=tileID(point.x,point.z);
+  if(!signal?.aborted&&manifest.tiles[id])await bytesFor(manifest,id);
 }
 const tilePromises=new Map<string,Promise<Tile>>();
 export function getTile(m:Manifest,id:string):Promise<Tile>{
