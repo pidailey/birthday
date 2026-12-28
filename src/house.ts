@@ -20,6 +20,7 @@ import {sweepGround,findStandingExit} from "./rooms/navigation-model.ts";
 import {CHESS,CHESS_ENTRY,CHESS_ROOM} from "./rooms/mansion/chess-layout.ts";
 import {KOI,KOI_ENTRY,KOI_ROOM} from "./rooms/mansion/koi-layout.ts";
 import * as THREE from "three";
+import {copyRoomProjection} from "./rooms/camera-projection.ts";
 import { SERVICE_ROOM, CONSERVATORY_ROOM, WELLNESS_ROOM, OBSERVATORY_ROOM, ATELIER_ROOM, COURT_ROOM, LIBRARY_ROOM, type RoomId } from "./rooms";
 import {
   AUDITORIUM, TIER_Y,
@@ -152,7 +153,7 @@ export function createHouse({ root, interact, interactInside = interact, sit, mo
     if(outsideFloor!==null&&Math.hypot(camera.position.x-18,camera.position.z-5)>450)estate.visible=false;
     if (inCinema) {
       const local = cinemaLocal(camera.position);
-      localCamera.projectionMatrix.copy(camera.projectionMatrix);
+      copyRoomProjection(localCamera,camera);
       localCamera.position.set(local.x, local.y, local.z);
       localCamera.quaternion.copy(camera.quaternion).premultiply(rotation);
       localCamera.updateMatrixWorld(true);

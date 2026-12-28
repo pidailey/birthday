@@ -66,7 +66,7 @@ export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE
   labels();(document.getElementById("wake")??document.body).append(controls);
   return {
     world,weather,
-    suspendForRestore(){if(mobileResidency){frame.visible=false;world.setRenderActive(false)}},
+    suspendForRestore(){if(mobileResidency){frame.visible=false;world.setRenderActive(false);startupDetail.suspendVisible()}},
     streetLampSources:()=>streetLamps.activePhysicalSources(),
     get quality(){return quality},get reduced(){return low},
     updateSunOcclusion(camera:THREE.Camera,now:number,realShadows:boolean,visible:boolean){
@@ -106,7 +106,12 @@ export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE
       const qualityChanged=!manualQuality&&quality!==preferred;
       if(qualityChanged){quality=preferred;pressure.reset(now);labels()}
       const reduced=quality==="Performance"||quality==="Auto"&&(graphics.q==="low"||(visible?pressure.sample(now,dt*1000,low,active):low));
-      const released=(!mobileResidency||visible)&&startupDetail.tryRelease(serial,()=>backendReady);
+      // A cold mobile return to the city must not count frames drawn in
+      // the sealed auditorium/legacy room toward close material admission.
+      // The visible base remains authoritative until its two draw submissions.
+      const basePoint=mobileResidency&&visible?estateToCity(camera.position.x,camera.position.z):null;
+      const baseVisible=!!basePoint&&world.entries.has(tileID(basePoint.x,basePoint.z));
+      const released=mobileResidency?startupDetail.tryReleaseVisible(serial,baseVisible,()=>backendReady):startupDetail.tryRelease(serial,()=>backendReady);
       if(released||qualityChanged||low!==reduced){low=reduced;policy()}
       if(visible){
         this.stream(camera);world.animate(now/1000,weather.rain,weather.day.strength);

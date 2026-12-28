@@ -7,6 +7,7 @@ import { displayGlass } from "../../mansion/display-glass";
 import type { createCinemaPlayer } from "../movie";
 import { createConsole } from "./console";
 import * as THREE from "three";
+import {roomProjectionReversedDepth} from "../../camera-projection.ts";
 
 import { Batch, boxG, cylG, rboxG } from "../prop";
 import { vuReading } from "./devices/meters";
@@ -613,7 +614,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       // House supplies a cinema-local camera. Mesh matrices include the basement transform.
       projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
       if (contents.parent) projection.multiply(inverse.copy(contents.parent.matrixWorld).invert());
-      frustum.setFromProjectionMatrix(projection);
+      frustum.setFromProjectionMatrix(projection,cam.coordinateSystem,roomProjectionReversedDepth(cam));
       cameraWorld.copy(cam.position);if(contents.parent)cameraWorld.applyMatrix4(contents.parent.matrixWorld);
       // Hysteresis prevents rapid texture swaps while standing near the threshold.
       distant = cam.position.z - cz0 - FZ > (distant ? 1.35 : 1.55);

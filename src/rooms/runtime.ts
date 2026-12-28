@@ -60,6 +60,7 @@ import { createTransparentCoverage } from "./transparent-coverage";
 import { createPhotoMode } from "./photo-mode";
 import { attachmentScale, estimateAttachmentBytes, rendererMemoryEstimate } from "./render-budget";
 import { createRendererRecovery } from "./renderer-recovery";
+import {createRendererDiagnostics,classifyRoomFrameFault} from "./renderer-diagnostics.ts";
 import { createVisiblePoseGate } from "./visible-pose";
 import { createShaderWarmup } from "./shader-warmup";
 import {createInteractionWarmup} from "./interaction-warmup.ts";
@@ -117,6 +118,14 @@ async function buildRoom(output,glEl,mobileVideoBudget,displayMode,startupSignal
   const {installLightProbes}=await import("./mansion/light-probes");
   var renderer=output.renderer, stage=$("#stage"), G=loadGraphics(mobileVideoBudget);
   const visiblePose=createVisiblePoseGate(output);
+  const rendererFaults=createRendererDiagnostics();
+  let frameStage=null;
+  function rendererContext(presented=visiblePose.live){
+    const metric=read=>{try{return read()}catch{return undefined}};
+    return {native:output.native,hdr:output.hdr,apple:output.apple,samples:metric(()=>renderer.samples),width:metric(()=>glEl.width),height:metric(()=>glEl.height),
+      zone:metric(()=>home.onStreet?"street":houseZone(camera.position.x,camera.position.z)),exposure:metric(()=>renderer.toneMappingExposure),
+      lost:output.lost,reason:output.reason,presented,validationErrors:metric(()=>output.validationErrors)};
+  }
   let restoredHintPending=false;
   function poseReady(){return visiblePose.live&&!output.lost&&!output.backlog.failed&&!output.checkLoss?.();}
   const resolution=createResolution(G,mobileVideoBudget);
@@ -583,7 +592,7 @@ if(mobileVideoBudget)window.addEventListener(MOBILE_GRAPHICS_REQUEST_EVENT,event
     setGfx(request.key,request.value);
   }
   request.settings={...G};
-  request.live={lost:output.lost,presented:poseReady(),native:output.native,width:glEl.width,height:glEl.height,ratio:!poseReady()?0:renderer.getPixelRatio(),samples:renderer.samples,effects:glEl.dataset.postEffects};
+  request.live={lost:output.lost,presented:poseReady(),native:output.native,hdr:output.hdr,width:glEl.width,height:glEl.height,ratio:!poseReady()?0:renderer.getPixelRatio(),samples:renderer.samples,effects:glEl.dataset.postEffects};
 },{signal:runtimeSignal});
 function updateGraphicsStatus(){
   if(!echoOpen||ePage!=="gfx")return;
@@ -598,7 +607,7 @@ function updateGraphicsStatus(){
 
 var AVx=window.AV||(window.AV={vol:"100",ambienceVol:"100",uiVol:"100",effectsVol:"100",mediaVol:"100",sfx:1,amb:1,thunder:0,spatial:1,hdrb:0,capt:0,hap:1,silent:0,p3:0,lowlat:1,surr:"auto",sr:"48",hrtf:0,plat:"pc"});
 
-function avSet(k,v){AVx[k]=/^(vol|surr|sr|ambienceVol|uiVol|effectsVol|mediaVol)$/.test(k)?v:+v;try{localStorage.setItem("birthday-av2",JSON.stringify(AVx))}catch(e){}
+function avSet(k,v){if(output.apple&&k==="p3")return;AVx[k]=/^(vol|surr|sr|ambienceVol|uiVol|effectsVol|mediaVol)$/.test(k)?v:+v;try{localStorage.setItem("birthday-av2",JSON.stringify(AVx))}catch(e){}
 if("vol"===k)AU.vol(audioVolume(v));
 else if(/^(ambience|ui|effects|media)Vol$/.test(k)){
  const level=audioVolume(v);AU.category(k.slice(0,-3),level);
@@ -775,7 +784,7 @@ document.addEventListener("visibilitychange",function(){
   frameMeter.reset();
   resolution.clearSamples();
 },{signal:runtimeSignal});
-const stalled=createDrawWatchdog();
+const stalled=createDrawWatchdog(mobileVideoBudget);
 const syncTV=protectOverlay("TV",tvStep);
 const syncHub=protectOverlay("Home Hub",hubStep);
 const syncPhone=protectOverlay("Phone",()=>PHN.step());
@@ -795,7 +804,9 @@ function requestPhoto(){
 }
 function suspendGraphics(now){
   pauseRestoredMobileCity();
+  const wasPresented=visiblePose.live;
   if(visiblePose.lose(now)){
+    try{rendererFaults.capture(rendererContext(wasPresented),frameStage,now)}catch{/* optional diagnostics cannot block recovery */}
     photoRequested=0;
     try{photoMode?.close()}catch{}
     releaseMovement();
@@ -808,7 +819,7 @@ function suspendGraphics(now){
 function tick(now){
 if(runtimeSignal.aborted)return;
 requestAnimationFrame(tick);
-if(document.hidden){pauseRestoredMobileCity();photoRequested=0;if(mobileVideoBudget)recovery?.presented(now,false,0);return;}
+if(document.hidden){pauseRestoredMobileCity();photoRequested=0;recovery?.presented(now,false,0);return;}
 housePower.updateLighting(now);
 if(photoRequested){
   if(now>photoRequested){photoRequested=0;toast("Close the handset before opening photo mode.")}
@@ -827,12 +838,12 @@ if(canDraw&&output.native&&!output.lost&&output.backlog.failed){
   output.reason="queue-failed";
   console.warn("GPU room frame completion failed");
 }
-if(stalled(now,canDraw&&output.native&&!output.lost&&!output.backlog.ready)){
+if(stalled(now,canDraw&&output.native&&!output.lost&&!output.backlog.ready,output.backlog.completed)){
   output.lost=true;
   output.reason="queue-stalled";
   console.warn("GPU queue stopped completing room frames");
 }
-if(output.lost){if(mobileVideoBudget)recovery?.presented(now,false,0);suspendGraphics(now);last=now;return;}
+if(output.lost){recovery?.presented(now,false,0);suspendGraphics(now);last=now;return;}
 if(visiblePose.observe(output,!!canDraw,output.backlog.completed,now)){
   releaseMovement();last=now;
   if(restoredHintPending){
@@ -842,7 +853,7 @@ if(visiblePose.observe(output,!!canDraw,output.backlog.completed,now)){
     setTimeout(()=>{if(output===presented&&poseReady())hint.style.opacity=0},2500);
   }
 }
-if(mobileVideoBudget)recovery?.presented(now,!!canDraw&&poseReady(),output.backlog.completed);
+if(recovery?.trackingPresentation)recovery.presented(now,!!canDraw&&poseReady(),output.backlog.completed);
 if(!canDraw){
   frameMeter.reset();
   resolution.clearSamples();
@@ -934,6 +945,7 @@ if(canDraw)frameMeter.observeQueue(gpuAge);
 if(canDraw&&G.drs&&!videoBudget)resolution.observeQueue(gpuAge,output.backlog.pending,now,limit);
 var drawRoom=canDraw&&!output.lost&&output.backlog.ready&&roomDrawDue(now,limit);
 if(drawRoom){
+frameStage="scene-preparation";
 try{
 PHN.projected=undefined;
 syncPhone(now);
@@ -958,6 +970,7 @@ updateFixtures();
 setBedroomProbeStrength(bedroomStrength);
 roomReflections.update(camera.position.y,camera.position.x,camera.position.z,zone,day.strength,home.liftDestination);
   var submitStart=performance.now();
+  frameStage="draw-submission";
   output.gpuTiming.draw(now,!!G.meter,()=>{
     output.drawMetrics.draw(()=>{
       const draw=(focus)=>{
@@ -971,6 +984,7 @@ roomReflections.update(camera.position.y,camera.position.x,camera.position.z,zon
   if(output.checkLoss?.()||output.lost){suspendGraphics(now);return;}
   output.backlog.submitted(now);
   frameMeter.observePhases(submitStart-cpuStart,performance.now()-submitStart);
+  frameStage="post-draw";
   var frameGap=frameMeter.record(now);
   let transparency=transparentCoverage.stats;
   try{
@@ -996,11 +1010,11 @@ roomReflections.update(camera.position.y,camera.position.x,camera.position.z,zon
     }catch{interactionWarmup.stop("optional idle prepare failed");}
   }
 }catch(error){
-  if(!output.lost){output.lost=true;output.reason="draw-failed";}
-  compatibilityEffects=true;
+  if(!output.lost){output.lost=true;output.reason=classifyRoomFrameFault(frameStage);}
+  if(output.reason==="draw-failed"||output.reason==="memory-pressure")compatibilityEffects=true;
   console.error("Room rendering failed",error);
   suspendGraphics(now);
-}
+}finally{frameStage=null;}
 }
 if(!canDraw)syncTV(now);
 }
@@ -1022,6 +1036,7 @@ cityStats:()=>({...home.city.world.status(),quality:home.city.quality,reduced:ho
 graphicsDiagnostics:()=>({...rendererMemoryEstimate(renderer.info.memory,attachmentBytes),...frameMeter.stats,
   ...output.drawMetrics.read(!output.lost),
   backend:output.native?"webgpu":"webgl2",gpuFrameMs:output.gpuTiming.gpuFrameMs,gpuPending:output.backlog.pending,
+    ...rendererFaults.read(rendererContext()),
   planarReflection:typeof planarReflections==="undefined"?null:planarReflections?.status()??null,transparency:transparentCoverage.stats,interactionWarmup:interactionWarmup?.stats()??null,recoveryReady:recovery!==null,...(recovery?.stats??{})}),state:L,toggle:tog,speaker:spk,scenes:Sc,onComputer:null,refresh:refresh};
 
 
@@ -1097,8 +1112,11 @@ recovery=createRendererRecovery({
   },
   install({output:next,canvas}){
     if(next.checkLoss?.()||next.lost)throw Error("Replacement renderer lost");
-    const oldCanvas=glEl,oldOutput=output,oldRenderer=renderer;
+    const oldCanvas=glEl,oldOutput=output,oldRenderer=renderer,oldBaseExposure=baseExposure;
     output=next;renderer=next.renderer;glEl=canvas;
+    // A native SDR compatibility retry and an HDR renderer have different
+    // calibrated exposure. Never carry the retired backend's multiplier.
+    baseExposure=renderer.toneMappingExposure;
     try{
       // Keep the world, movement/seat transition, media, and device overlays.
       // Do not call resize(), which can start a new chair camera tween.
@@ -1106,11 +1124,11 @@ recovery=createRendererRecovery({
       viewportTransaction.reset();flushViewport(performance.now(),true);
       applyAniso();attachEffects();applySunShadows(true);
       mountRoomCanvas(stage,oldCanvas,canvas);
-      visiblePose.install(next);
+      visiblePose.install(next);rendererFaults.installed();
       restoredHintPending=true; // A visible draw/fence, not install, clears the recovery notice.
     }catch(error){
       releaseEffects();
-      output=oldOutput;renderer=oldRenderer;glEl=oldCanvas;
+      output=oldOutput;renderer=oldRenderer;glEl=oldCanvas;baseExposure=oldBaseExposure;
       ensureRoomCanvas(stage,()=>document.createElement("canvas"));
       throw error;
     }
@@ -1120,9 +1138,12 @@ recovery=createRendererRecovery({
     hint.textContent="Graphics reset. Retrying in 15 seconds…";
   },
   waiting(state,delay){
+    const fault=output.reason==="queue-stalled"?"Graphics work stalled.":output.reason==="queue-failed"?"Graphics queue failed.":
+      output.reason==="draw-failed"?"Room rendering failed.":output.reason==="scene-failed"?"Room preparation or update failed.":
+      output.reason==="memory-pressure"?"Graphics memory pressure.":"Graphics device lost.";
     hint.textContent=state==="pending"?"Waiting for the graphics device to release. Reload if it stays here.":
       state==="exhausted"?"Graphics recovery paused. Reload to try again; your last valid position is kept.":
-      "Graphics reset. Retrying in "+Math.ceil(delay/1000)+" seconds…";
+      fault+" Retrying in "+Math.ceil(delay/1000)+" seconds…";
     hint.style.opacity=1;
   },
 },15000,mobileVideoBudget);

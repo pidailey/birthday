@@ -1,6 +1,6 @@
-import { isAppleTouchDevice } from "./video-render";
+import { isAppleTouchDevice,isMobileScreen } from "./video-render";
 import { createBowPreview } from './bow-preview';
-import { hdrEligibility, hdrStatusText, type HdrStatus } from "./hdr-capabilities.ts";
+import { hdrEligibility, hdrStatusText, canChooseHdrPreset,effectiveDisplayPreset,effectivePreviewMode,type HdrStatus,type DisplayFormat } from "./hdr-capabilities.ts";
 
 const panel = document.querySelector<HTMLElement>('#av-setup')!;
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) => panel.querySelector<T>(selector)!;
@@ -11,7 +11,7 @@ const audioFormats = [
 ];
 
 const DISPLAY_MODES = { sdr: 0, hdr10: 1, dv: 2 } as const;
-export type DisplayFormat = keyof typeof DISPLAY_MODES;
+export type {DisplayFormat} from "./hdr-capabilities.ts";
 
 function show(id: 's1' | 's2' | 's3' | 's4') {
   const last = id === 's4';
@@ -86,21 +86,34 @@ export async function chooseFormats(showLoading: (bow: HTMLElement) => Promise<v
   image.src = bowUrl;
   const select = $<HTMLSelectElement>('#selH');
   const logo = $<HTMLImageElement>('#hdr-logo');
-  const range=matchMedia("(dynamic-range: high)");
+  const range=matchMedia("(dynamic-range: high)"),mobile=isMobileScreen(navigator);
   const initialStatus=()=>hdrEligibility({highDynamicRange:range.matches,hasWebGPU:!!navigator.gpu,appleProtected:isAppleTouchDevice(navigator)});
   let hdrStatus: HdrStatus=initialStatus();
-  let displayActive=false;
-  const cap=$("#cap");
+  let displayActive=false,audio='';
+  let display:DisplayFormat|undefined,preview:ReturnType<typeof createBowPreview>|undefined;
+  let finish:(()=>void)|undefined,pick:((format:DisplayFormat)=>void)|undefined;
+  const cap=$("#cap"),hdrCard=$("#cHd");
+  const syncDisplayNext=()=>{
+    if(displayActive&&finish)nextButton(display&&(!mobile||display==="sdr"||hdrStatus==="ready")?finish:undefined);
+  };
+  const syncPreview=()=>{
+    if(display)preview?.setMode(effectivePreviewMode(DISPLAY_MODES[display],mobile,hdrStatus));
+  };
   const showHdrStatus=(next: HdrStatus)=>{
     hdrStatus=next;
     cap.dataset.hdrStatus=next;
-    cap.textContent=hdrStatusText(next);
+    cap.textContent=hdrStatusText(next,mobile);
+    if(mobile){
+      const unavailable=!canChooseHdrPreset(true,next);
+      select.disabled=unavailable;
+      hdrCard.classList.toggle("hid",unavailable);
+      hdrCard.setAttribute("aria-disabled",String(unavailable));
+      if(unavailable&&displayActive&&display!=="sdr")pick?.("sdr");
+    }
+    syncPreview();syncDisplayNext();
   };
   select.setAttribute("aria-describedby","cap");
   showHdrStatus(hdrStatus);
-  let audio = '';
-  let display: DisplayFormat | undefined;
-  let preview: ReturnType<typeof createBowPreview> | undefined;
   const audioStep = () => {
     displayActive=false;
     preview?.pause();
@@ -110,7 +123,7 @@ export async function chooseFormats(showLoading: (bow: HTMLElement) => Promise<v
   };
   const openPreview=()=>{
     preview ??= createBowPreview(canvas,image,showHdrStatus);
-    if(display)preview.setMode(DISPLAY_MODES[display]);
+    syncPreview();
     preview.resume();
   };
   const displayStep = () => {
@@ -118,7 +131,8 @@ export async function chooseFormats(showLoading: (bow: HTMLElement) => Promise<v
     brand();
     show('s4');
     openPreview();
-    nextButton(display ? finish : undefined);
+    if(mobile&&!canChooseHdrPreset(true,hdrStatus)&&display!=="sdr")pick?.("sdr");
+    syncDisplayNext();
   };
   const rangeChanged=()=>{
     preview?.dispose();
@@ -142,22 +156,24 @@ export async function chooseFormats(showLoading: (bow: HTMLElement) => Promise<v
     await wait(700);
   }
 
-  let finish: () => void;
   return new Promise<{
     st: { a: { k: string }; d: { k: DisplayFormat } };
     loading: Promise<void>;
   }>(resolve => {
     finish = () => {
       if (!display || !preview) return;
+      const actual=effectiveDisplayPreset(display,mobile,hdrStatus,true);
+      if(actual!==display)pick?.(actual);
       nextButton();
       const bow = preview.element();
       preview.dispose();
       range.removeEventListener("change",rangeChanged);
       const loading = showLoading(bow);
       panel.hidden = true;
-      resolve({ st: { a: { k: audio }, d: { k: display } }, loading });
+      resolve({ st: { a: { k: audio }, d: { k: actual } }, loading });
     };
-    const pick = (format: DisplayFormat) => {
+    pick = (requested: DisplayFormat) => {
+      const format=effectiveDisplayPreset(requested,mobile,hdrStatus);
       display = format;
       const standard = format === 'sdr';
       $('#cSd').classList.toggle('sel', standard);
@@ -167,13 +183,12 @@ export async function chooseFormats(showLoading: (bow: HTMLElement) => Promise<v
       $('#hsub').textContent = select.selectedOptions[0].text;
       logo.hidden = standard;
       if (!standard) logo.src = import.meta.env.BASE_URL + `img/ui/${format === 'dv' ? 'dvision' : 'hdr10'}.png`;
-      showHdrStatus(hdrStatus);
-      preview?.setMode(DISPLAY_MODES[format]);
-      nextButton(finish);
+      syncPreview();
+      syncDisplayNext();
     };
     $('#back').onclick = audioStep;
-    $('#cSd').onclick = () => pick('sdr');
-    select.onchange = () => pick(select.value === 'dv' ? 'dv' : 'hdr10');
+    $('#cSd').onclick = () => pick?.('sdr');
+    select.onchange = () => {if(!select.disabled)pick?.(select.value === 'dv' ? 'dv' : 'hdr10')};
     audioStep();
   });
 }

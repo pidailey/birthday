@@ -133,16 +133,32 @@ export function createFrameMeter() {
 }
 
 // Lost or stalled GPU completions must not permanently gate room rendering.
-// Count only consecutive visible, blocked time, never time in a background tab.
-export function createDrawWatchdog() {
-  let since: number | undefined;
-  return (now: number, blocked: boolean) => {
+// Mobile can spend several seconds compiling/uploading a newly visible room.
+// A delayed RAF or one slow frame is not evidence of actual device loss.
+export const MOBILE_QUEUE_STALL_MS=8000;
+const MOBILE_QUEUE_POLL_SLICE_MS=250;
+export function createDrawWatchdog(mobile=false) {
+  let since: number | undefined, lastPoll:number|undefined, lastCompleted:number|undefined, blockedObserved=0;
+  return (now: number, blocked: boolean, completed=0) => {
     if (!blocked) {
-      since = undefined;
+      since=lastPoll=lastCompleted=undefined;blockedObserved=0;
       return false;
     }
-    since ??= now;
-    return now - since >= 2500;
+    if(!mobile){
+      // Preserve the original desktop watchdog.
+      since??=now;
+      return now-since>=2500;
+    }
+    if(!Number.isFinite(now)||!Number.isFinite(completed)||lastPoll===undefined||now<lastPoll||completed!==lastCompleted){
+      lastPoll=Number.isFinite(now)?now:undefined;lastCompleted=completed;blockedObserved=0;
+      return false;
+    }
+    // Only count repeatedly observed, visible blockage with no completion
+    // progress. A background/OS/main-thread gap contributes at most one slice,
+    // so a resumed RAF cannot immediately condemn a healthy native renderer.
+    blockedObserved+=Math.min(now-lastPoll,MOBILE_QUEUE_POLL_SLICE_MS);
+    lastPoll=now;
+    return blockedObserved>=MOBILE_QUEUE_STALL_MS;
   };
 }
 

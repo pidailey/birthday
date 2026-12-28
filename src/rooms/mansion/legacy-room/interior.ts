@@ -4,7 +4,7 @@ import {oakMaps} from "../plank-surface.ts";
 import {isMobileScreen} from "../../../video-render";
 import * as THREE from "three";
 import rugUrl from "../../../assets/original-room-rug.png";
-import { boundedScreenBitmap } from "../screen-bitmap";
+import { ScreenBitmapGate } from "../screen-bitmap";
 import { Batch, boxG, cylG, rboxG } from "../../auditorium/prop";
 import { paint, rng } from "../../auditorium/tex";
 import { createContactShadows } from "../contact-shadows";
@@ -145,7 +145,8 @@ export function buildLegacyRoom(m: Finish, interact: Interact, curtains: Record<
   frame.add(cylG(.9, .9, .01, 64), trim, [0, .024, .30]);
   // The rug is local to this lazy room. Its decoded bitmap and GPU
   // allocation may be evicted safely without disposing shared finishes.
-  let rugBitmap: ImageBitmap | undefined;
+  let rugBitmap: ImageBitmap | undefined,rugGeneration=0;
+  const rugGate=new ScreenBitmapGate();
   const rugTexture = new THREE.Texture();
   rugTexture.colorSpace = THREE.SRGBColorSpace;
   rugTexture.anisotropy = 4;
@@ -207,14 +208,22 @@ export function buildLegacyRoom(m: Finish, interact: Interact, curtains: Record<
   return {
     root, blocks, updateCurtains,
     async loadRug(signal: AbortSignal) {
-      if (rug.visible) return;
+      const generation=++rugGeneration,active=()=>generation===rugGeneration&&!signal.aborted;
+      if (rug.visible||!active()) return;
       try {
+        // A previous entrance may have canceled the waiter, not the
+        // browser's real bitmap decode. Wait for that one slot to drain.
+        if(!await rugGate.waitIdle(6000,signal)){
+          if(active())throw Error("Prior L1 rug decode still pending");
+          return;
+        }
+        if(!active()||rug.visible)return;
         const response = await fetch(rugUrl, { signal });
         if (!response.ok) throw new Error(`Rug request failed (${response.status})`);
         const blob = await response.blob();
-        if (signal.aborted) return;
-        const bitmap = await boundedScreenBitmap(createImageBitmap(blob, { imageOrientation: "flipY" }), 6000);
-        if (signal.aborted) {
+        if (!active()) return;
+        const bitmap = await rugGate.export(()=>createImageBitmap(blob, { imageOrientation: "flipY" }), 6000,signal);
+        if (!active()) {
           bitmap.close();
           return;
         }
@@ -225,10 +234,11 @@ export function buildLegacyRoom(m: Finish, interact: Interact, curtains: Record<
         rug.scale.y = bitmap.height / bitmap.width;
         rug.visible = true;
       } catch (error) {
-        if (!signal.aborted) console.warn("L1 rug could not load", error);
+        if (active()) console.warn("L1 rug could not load", error);
       }
     },
     unloadRug() {
+      rugGeneration++;
       if (!rugBitmap) return;
       rug.visible = false;
       rugTexture.dispose();

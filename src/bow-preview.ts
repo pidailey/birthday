@@ -1,7 +1,7 @@
 /// <reference types="@webgpu/types" />
 
-import { isAppleTouchDevice } from "./video-render";
-import { hdrEligibility, isExtendedHdrCanvas, type HdrStatus } from "./hdr-capabilities.ts";
+import { isAppleTouchDevice,isMobileScreen } from "./video-render";
+import { hdrEligibility, isExtendedHdrCanvas, effectivePreviewMode, type HdrStatus } from "./hdr-capabilities.ts";
 
 const shader = /* wgsl */ `
 struct Preview { time: f32, mode: f32, extended: f32 };
@@ -47,7 +47,8 @@ fn sampleBow(q: vec2f) -> vec4f {
 export function createBowPreview(canvas: HTMLCanvasElement, image: HTMLImageElement, onHdrStatus: (status: HdrStatus)=>void = ()=>{}) {
   let device: GPUDevice | undefined;
   let frame = 0;
-  let mode = 0;
+  let mode = 0,requestedMode=0;
+  const mobile=isMobileScreen(navigator);
   let paused = false;
   let redraw: (() => void) | undefined;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -60,9 +61,14 @@ export function createBowPreview(canvas: HTMLCanvasElement, image: HTMLImageElem
   });
   let status=eligibility;
   let statusTimeout=0;
+  const syncMode=()=>{
+    mode=effectivePreviewMode(requestedMode,mobile,status);
+    image.dataset.mode=String(mode);
+  };
   const report=(next: HdrStatus) => {
     if(disposed)return;
     status=next;
+    if(mobile)syncMode();
     if(next!=="checking")window.clearTimeout(statusTimeout);
     onHdrStatus(next);
   };
@@ -186,11 +192,12 @@ export function createBowPreview(canvas: HTMLCanvasElement, image: HTMLImageElem
 
   const refresh = () => redraw?.();
   reduced.addEventListener('change', refresh);
-  if (!isAppleTouchDevice(navigator)) void start().catch(fallback);
+  // A known SDR-only mobile display needs no second GPU or simulated HDR.
+  if (!isAppleTouchDevice(navigator)&&(!mobile||eligibility==="checking")) void start().catch(fallback);
   return {
     setMode(next: number) {
-      mode = next;
-      image.dataset.mode = String(next);
+      requestedMode=next;
+      syncMode();
       if (reduced.matches) redraw?.();
     },
     pause() {
@@ -205,6 +212,9 @@ export function createBowPreview(canvas: HTMLCanvasElement, image: HTMLImageElem
       // Transfer the already decoded image so loading never holds a second GPU.
       image.hidden = false;
       canvas.hidden = true;
+      // The loading bow is a standard SDR image. Never transfer a mobile
+      // HDR-like CSS brightness boost into the game-opening transition.
+      if(mobile){mode=requestedMode=0;syncMode();}
       return image;
     },
     dispose() {

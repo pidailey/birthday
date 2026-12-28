@@ -1,6 +1,6 @@
 // One replacement transaction at a time. The world and device overlays belong
 // to the caller, not the renderer; a failed candidate must never become live.
-export type RecoveryReason = "device-lost" | "queue-failed" | "queue-stalled" | "draw-failed" | "memory-pressure";
+export type RecoveryReason = "device-lost" | "queue-failed" | "queue-stalled" | "draw-failed" | "scene-failed" | "memory-pressure";
 type RecoveryWait = "pending" | "cooldown" | "exhausted";
 type Hooks<T> = {
   now: () => number;
@@ -18,6 +18,10 @@ type Hooks<T> = {
 const MOBILE_ATTEMPT_LIMIT = 3;
 const MOBILE_STABLE_MS = 10000;
 const MOBILE_STABLE_FRAMES = 30;
+// A healthy intervening episode can retry native again promptly, but rapid
+// repeated losses across rooms still cannot create unbounded native contexts.
+const MOBILE_NATIVE_WINDOW_MS=120000;
+const MOBILE_NATIVE_WINDOW_LIMIT=2;
 function guardedCleanup(cleanup: () => void | Promise<void>) {
   // A cleanup failure never makes the new device unusable or generates an
   // unhandled rejection. Release calls themselves must be idempotent.
@@ -27,8 +31,9 @@ export function createRendererRecovery<T>(hooks: Hooks<T>, timeoutMs = 15000, mo
   let flight: Promise<void> | undefined;
   let retryAfter = 0, lastNativeTry = -Infinity;
   let attempts = 0, restored = 0, opening = 0;
+  const mobileNativeTries:number[]=[];
   let lastLatencyMs = 0, lastReason: RecoveryReason | null = null;
-  let episodeAttempts = 0, stableSince: number | undefined, stableFrames = 0, lastFrame: number | undefined, lastCompleted = 0;
+  let episodeAttempts = 0, desktopSceneAttempts=0, stableSince: number | undefined, stableFrames = 0, lastFrame: number | undefined, lastCompleted = 0;
   let lastWait: RecoveryWait | undefined, awaitingPresentationAt:number|undefined;
   const active = () => !hooks.signal.aborted;
   function resetStreak() { stableSince=lastFrame=undefined;stableFrames=lastCompleted=0; }
@@ -37,7 +42,7 @@ export function createRendererRecovery<T>(hooks: Hooks<T>, timeoutMs = 15000, mo
     lastWait = state;
     try { hooks.waiting?.(state, delay); } catch { /* never block recovery */ }
   }
-  function mobileDelay() { return 15000 * 2 ** Math.max(0,episodeAttempts-1); }
+  function boundedDelay() { return 15000 * 2 ** Math.max(0,(mobile?episodeAttempts:desktopSceneAttempts)-1); }
   function openWithDeadline(forceWebGL: boolean): Promise<T> {
     return new Promise((resolve, reject) => {
       let pending = true;
@@ -75,10 +80,11 @@ export function createRendererRecovery<T>(hooks: Hooks<T>, timeoutMs = 15000, mo
     get stats() { return { attempts, restored, lastLatencyMs, lastReason, recovering: !!flight,
       ...(mobile?{recoveryEpisodeAttempts:episodeAttempts,recoveryPendingOpen:opening,recoveryExhausted:lastWait==="exhausted"}:{}),
     }; },
+    get trackingPresentation(){return mobile?episodeAttempts>0:desktopSceneAttempts>0;},
     // Installation alone is not a healthy generation. Renew the mobile retry
     // allowance after sustained visible, completed frames of that generation.
     presented(now:number, visible:boolean, completed:number) {
-      if (!mobile || episodeAttempts===0) return;
+      if (mobile?episodeAttempts===0:desktopSceneAttempts===0) return;
       if (!visible || !Number.isFinite(now) || !Number.isFinite(completed) || completed<1) { resetStreak(); return; }
       if(awaitingPresentationAt!==undefined){
         restored++;lastLatencyMs=Math.max(0,Math.round(now-awaitingPresentationAt));awaitingPresentationAt=undefined;
@@ -90,27 +96,45 @@ export function createRendererRecovery<T>(hooks: Hooks<T>, timeoutMs = 15000, mo
         stableFrames+=completed-lastCompleted;lastCompleted=completed;lastFrame=now;
       }
       if (now-stableSince>=MOBILE_STABLE_MS && stableFrames>=MOBILE_STABLE_FRAMES) {
-        episodeAttempts=0;resetStreak();lastWait=undefined;
+        episodeAttempts=desktopSceneAttempts=0;resetStreak();lastWait=undefined;
       }
     },
     request(reason: RecoveryReason) {
       const now = hooks.now();
       if (flight || !active() || !hooks.visible()) return;
-      if(mobile){awaitingPresentationAt=undefined;resetStreak();}
-      // Mobile permits ONE outstanding allocation, including late cleanup.
-      // A hung browser open is not permission to create a competing context.
-      if (mobile && opening>0) { wait("pending"); return; }
-      if (mobile && episodeAttempts>=MOBILE_ATTEMPT_LIMIT) { awaitingPresentationAt=undefined;wait("exhausted");return; }
+      const sceneFault=reason==="scene-failed",bounded=mobile||sceneFault;
+      if(bounded&&lastWait==="exhausted")return;
+      if(mobile||desktopSceneAttempts){awaitingPresentationAt=undefined;resetStreak();}
+      // Mobile and non-draw scene faults permit ONE outstanding allocation,
+      // including late cleanup; neither is proof that another context helps.
+      if(bounded&&opening>0){wait("pending");return;}
+      if(bounded&&(mobile?episodeAttempts:desktopSceneAttempts)>=MOBILE_ATTEMPT_LIMIT){
+        awaitingPresentationAt=undefined;wait("exhausted");return;
+      }
       if (opening>=2) return;
-      if (now<retryAfter) { if(mobile)wait("cooldown",retryAfter-now);return; }
-      // Keep the existing desktop cadence. Mobile tries native at most once
-      // in each unhealthy episode; explicit memory pressure goes to WebGL2.
-      const native = hooks.isNative() && now-lastNativeTry>=60000 &&
-        (!mobile || (episodeAttempts===0 && reason!=="memory-pressure"));
-      if (native) lastNativeTry = now;
+      if (now<retryAfter) { if(bounded)wait("cooldown",retryAfter-now);return; }
+      // Keep the existing desktop cadence. Mobile can try native once per
+      // unhealthy episode, with a hard rolling-window budget across even
+      // verified stable episodes. Genuine memory pressure uses compatibility.
+      if(mobile)while(mobileNativeTries.length&&now-mobileNativeTries[0]>=MOBILE_NATIVE_WINDOW_MS)mobileNativeTries.shift();
+      const wasNative=hooks.isNative();
+      // Scene preparation/post-draw exceptions are not evidence that WebGL
+      // is preferable. Reopen the same API within its bounded allowance;
+      // pause rather than blindly change backend when that budget is used up.
+      if(sceneFault&&wasNative&&mobile&&mobileNativeTries.length>=MOBILE_NATIVE_WINDOW_LIMIT){
+        wait("exhausted");return;
+      }
+      const native=wasNative&&(sceneFault|| (mobile?
+        episodeAttempts===0&&reason!=="memory-pressure"&&mobileNativeTries.length<MOBILE_NATIVE_WINDOW_LIMIT:
+        now-lastNativeTry>=60000));
+      if(native){
+        lastNativeTry=now;
+        if(mobile)mobileNativeTries.push(now);
+      }
       attempts++;
       if(mobile){episodeAttempts++;resetStreak();lastWait=awaitingPresentationAt=undefined;}
-      retryAfter = now + (mobile?mobileDelay():4000);
+      else if(sceneFault){desktopSceneAttempts++;resetStreak();lastWait=undefined;}
+      retryAfter = now + (bounded?boundedDelay():4000);
       lastReason = reason;
       flight = Promise.resolve().then(async () => {
         hooks.starting();
@@ -130,8 +154,8 @@ export function createRendererRecovery<T>(hooks: Hooks<T>, timeoutMs = 15000, mo
         }
       }).catch(() => {
         if (active()) {
-          retryAfter = hooks.now() + (mobile?mobileDelay():15000);
-          if(mobile)wait(opening>0?"pending":episodeAttempts>=MOBILE_ATTEMPT_LIMIT?"exhausted":"cooldown",retryAfter-hooks.now());
+          retryAfter = hooks.now() + (bounded?boundedDelay():15000);
+          if(bounded)wait(opening>0?"pending":(mobile?episodeAttempts:desktopSceneAttempts)>=MOBILE_ATTEMPT_LIMIT?"exhausted":"cooldown",retryAfter-hooks.now());
           else try { hooks.failed(); } catch { /* diagnostics cannot block recovery */ }
         }
       }).finally(() => { flight = undefined; });

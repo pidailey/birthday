@@ -101,7 +101,7 @@ const gfxHandler=runtime.slice(runtime.indexOf("function setGfx(k,v){"),runtime.
 function simulatedRuntime(t,apple=false){
  storage(t);
  const target=new EventTarget(),G=loadGraphics(true),calls={resets:0,clears:0,effects:0,aniso:0,detail:0,reflection:0,shadows:0};
- const context=vm.createContext({window:target,G,output:{apple,lost:false,native:true},glEl:{width:900,height:400,dataset:{postEffects:"off"}},renderer:{getPixelRatio:()=>1.2,samples:apple?0:4},mobileVideoBudget:true,compatibilityEffects:false,poseReady:()=>true,performance,localStorage,GRAPHICS_KEY,MOBILE_GRAPHICS_REQUEST_EVENT,validMobileGraphicsSelection,isGraphicsNoop,presetForDevice,
+ const context=vm.createContext({window:target,G,output:{apple,lost:false,native:true,hdr:false},glEl:{width:900,height:400,dataset:{postEffects:"off"}},renderer:{getPixelRatio:()=>1.2,samples:apple?0:4},mobileVideoBudget:true,compatibilityEffects:false,poseReady:()=>true,performance,localStorage,GRAPHICS_KEY,MOBILE_GRAPHICS_REQUEST_EVENT,validMobileGraphicsSelection,isGraphicsNoop,presetForDevice,
  resolution:{reset:()=>calls.resets++,clearSamples:()=>calls.clears++},applyAniso:()=>calls.aniso++,applyDetail:()=>calls.detail++,applySunShadows:()=>calls.shadows++,roomReflections:{setMode:()=>calls.reflection++},setGalleryReflections:()=>{},effects:{dispose:()=>calls.effects++},fpsEl:{style:{}},runtimeSignal:new AbortController().signal});
  vm.runInContext(gfxHandler,context);return{target,G,calls,context}
 }
@@ -116,7 +116,7 @@ test("virtual phone controls exercise the actual runtime handler and change only
  const q=get("Quality preset");q.value="ultra";q.onchange();assert.equal(G.q,"ultra");assert.equal(G.fps,"60","Preset never silently changes manually selected FPS");
  assert.equal(JSON.parse(localStorage.getItem(GRAPHICS_KEY)).q,"ultra");
  const event=new CustomEvent(MOBILE_GRAPHICS_REQUEST_EVENT,{detail:{key:"fps",value:"900"}});target.dispatchEvent(event);assert.equal(G.fps,"60");assert.equal(event.detail.settings,undefined);
- assert(all.some(n=>n.attributes.role==="status"&&n.textContent.includes("MSAA 4×")));
+ assert(all.some(n=>n.attributes.role==="status"&&n.textContent.includes("MSAA 4×")&&n.textContent.includes("SDR active")));
  const reflectionCalls=calls.reflection;context.output.lost=true;context.poseReady=()=>false;
  q.value="low";q.onchange();assert.equal(G.q,"low");assert.equal(calls.reflection,reflectionCalls,"No lost graph reflection reallocation");assert.equal(calls.effects,0);assert.equal(JSON.parse(localStorage.getItem(GRAPHICS_KEY)).q,"low");
  context.output.lost=false;get("Frame rate limit").value="30";get("Frame rate limit").onchange();
@@ -129,7 +129,7 @@ test("Apple UI never exposes unsupported effects switch, reports live AA configu
  const all=walk(section);
  assert(!all.some(n=>n.attributes["aria-label"]==="Post-processing"));
  assert(all.some(n=>n.textContent?.includes("Reload for the selected tier")));
- assert(all.some(n=>n.attributes.role==="status"&&n.textContent.includes("MSAA Off")));
+ assert(all.some(n=>n.attributes.role==="status"&&n.textContent.includes("MSAA Off")&&n.textContent.includes("SDR active")));
  const event=new CustomEvent(MOBILE_GRAPHICS_REQUEST_EVENT,{detail:{key:"postfx",value:"bloom"}});target.dispatchEvent(event);assert.equal(G.postfx,"off");
  const android=gfxPage({...loadGraphics(true)},true,false),apple=gfxPage({...loadGraphics(true)},true,true);
  assert(android.includes('data-a="g:postfx:bloom"'));assert(!apple.includes('data-a="g:postfx:'));assert(apple.includes("Reload for the selected tier"));

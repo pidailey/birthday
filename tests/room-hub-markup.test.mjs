@@ -24,7 +24,7 @@ test('graphics preferences preserve exact HTML and all four preset states',()=>{
 test('audio markup preserves desktop, iOS, Android and unknown platform options and volume clamping',()=>{
  for(const [plat,expected] of [
   ['pc','c143fe0d9e1cc103f665ac74d025db8aee8c715af66a1dfbc8e2a857535fe0da'],
-  ['ios','4b6a639060ab904d7ebb805ed26e60f430d72ec8022f5b1b87689ae59cb0d61b'],
+  ['ios','a33f875ab5dfe1672fb2b8cc9d2b27af0b12a2680ca6155e238aed7c997fdd48'],
   ['and','6336c10bbc2181fdbc22e0f36efe36c81ff7f11a4f3890930c12b2bf800b3746'],
   ['unknown','d2a5c378baafe26620477f91b260d0fae7a49b36237b7c5416870b4f4430d3ab'],
  ])assert.equal(sha(avPage(Object.freeze({...av,plat}))),expected,plat);

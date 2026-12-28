@@ -23,7 +23,7 @@ export function mobileGraphicsControls(container:HTMLElement,info:GraphicsDevice
     for(const [key,select] of controls){const value=(settings as Record<string,unknown>)[key];select.value=String(value??"");select.disabled=!valid;}
     const status=detail.live;
     live.textContent=!valid?"Game graphics controls become available when the room renderer opens.":!status||status.lost?"Renderer recovering. Graphics preferences are retained.":status.presented&&status.width>0&&status.height>0?
-      `Last rendered: ${status.native?"WebGPU":"WebGL 2"} · ${status.width} × ${status.height} · ${Math.round(status.ratio*100)}% CSS scale · MSAA ${status.samples>1?status.samples+"×":"Off"} · ${status.effects==="contact"?"Contact shading + bloom":status.effects==="bloom"?"Bloom":status.effects==="off"?"Post-processing off":"Effects pending"}`:
+      `Last rendered: ${status.native?"WebGPU":"WebGL 2"} · ${status.hdr?"HDR active":"SDR active"} · ${status.width} × ${status.height} · ${Math.round(status.ratio*100)}% CSS scale · MSAA ${status.samples>1?status.samples+"×":"Off"} · ${status.effects==="contact"?"Contact shading + bloom":status.effects==="bloom"?"Bloom":status.effects==="off"?"Post-processing off":"Effects pending"}`:
       "Settings applied; waiting for the first rendered frame.";
   }
   for(const [key,label,options] of MOBILE_GRAPHICS_CONTROLS){

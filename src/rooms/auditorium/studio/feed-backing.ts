@@ -23,8 +23,11 @@ export function createStudioFeedBacking<T extends CanvasSize>(mobile:boolean,mak
   paintNoSignal(canvas);return true;
  }
  return {feed,standby,ensureFeed:()=>ensure(feed),ensureStandby:()=>ensure(standby),
-  hide(){
-   if(!mobile)return false;
+  hide(beforeShrink?:()=>void){
+   if(!mobile||feed.width===1&&feed.height===1&&standby.width===1&&standby.height===1)return false;
+   // The consumer can still own immutable full-size GPU storage during
+   // its idle grace. Disconnect that texture before mutating its image.
+   beforeShrink?.();
    const a=idle(feed),b=idle(standby);return a||b;
   }};
 }

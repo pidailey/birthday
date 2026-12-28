@@ -2,6 +2,8 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{position:fixed;inset:0;width:100%;height:100vh;height:100dvh;margin:0;overscroll-behavior:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:#000;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
 canvas{dynamic-range-limit:no-limit}
+/* Actual protected Apple room canvas only; leave desktop HDR and media intact. */
+canvas[data-protected-sdr="true"]{dynamic-range-limit:standard}
 #wake{display:none}
 #echo{visibility:hidden}
 @font-face{font-family:"Dolby Sans";src:local("Dolby Sans"),local("DolbySans"),local("Dolby-Sans")}

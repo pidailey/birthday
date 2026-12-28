@@ -37,7 +37,7 @@ export function avPage(AVx:Preferences){
   var P=AVx.plat as string,c3;
   c3="ios"===P?swA(AVx,"hap","Haptic Feedback","Taptic Engine feedback on supported room taps")
     +swA(AVx,"silent","Play Over Silent Switch","Keep sound on when the ringer is muted")
-    +swA(AVx,"p3","Vivid Colors (Display P3)","Richer colors on iPhone screens"):"and"===P?swA(AVx,"lowlat","Low-Latency Audio","Faster sound response")
+    +sw(false,"av:p3:"+ (AVx.p3?0:1),"Display P3 (protected)","Protected Apple rendering uses standard sRGB SDR. Saved preference retained.",true):"and"===P?swA(AVx,"lowlat","Low-Latency Audio","Faster sound response")
     +swA(AVx,"p3","Vivid Colors (Display P3)","Richer colors on wide-gamut screens"):segA(AVx,"surr","Speaker Layout",[["auto","Auto"],["stereo","Stereo"],["5.1","5.1"],["7.1","7.1"]])
     +segA(AVx,"sr","Sample Rate",[["44","44.1 kHz"],["48","48 kHz"],["96","96 kHz"]])
     +swA(AVx,"hrtf","Headphone Virtualization","Surround-style 3D sound on headphones");

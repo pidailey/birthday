@@ -122,7 +122,7 @@ test("WebGL context loss before delayed DOM event cannot be presented or overwri
 const rendererSource=readFileSync(new URL("../src/rooms/renderer.ts",import.meta.url),"utf8");
 const runtimeSource=readFileSync(new URL("../src/rooms/runtime.ts",import.meta.url),"utf8");
 function realStartup({loss,configureFails=false}={}){
-  const body=rendererSource.slice(rendererSource.indexOf("async function createRoomRenderer("),rendererSource.indexOf("\nfunction configureRoomRenderer("));
+  const body=rendererSource.slice(rendererSource.indexOf("async function createRoomRenderer("),rendererSource.indexOf("\nasync function configureRoomRenderer("));
   const source=stripTypeScriptTypes(body,{mode:"strip"});
   const events=[];
   class FakeRenderer{
@@ -133,9 +133,9 @@ function realStartup({loss,configureFails=false}={}){
       if(loss)this.onDeviceLost({api:loss});
     }
   }
-  const fn=new Function("WebGPURenderer","navigator","isAppleTouchDevice","matchMedia","hdrEligibility","HalfFloatType","trackRoomRendererLoss","configureRoomRenderer","disposeBackend","loadGraphics","roomSampleCount",source+";return createRoomRenderer")(
-    FakeRenderer,{gpu:{}},()=>false,()=>({matches:false}),()=>false,{},trackRoomRendererLoss,
-    ()=>{events.push("configure");if(configureFails)throw Error("config error");return {healthy:true}},
+  const fn=new Function("WebGPURenderer","navigator","isAppleTouchDevice","matchMedia","hdrEligibility","HalfFloatType","UnsignedByteType","trackRoomRendererLoss","retireAbandonedNativeDevice","NativeHDRPresentationError","WebGPUCoordinateSystem","configureRoomRenderer","disposeBackend","loadGraphics","roomSampleCount",source+";return createRoomRenderer")(
+    FakeRenderer,{gpu:{}},()=>false,()=>({matches:false}),()=>false,{},{},trackRoomRendererLoss,()=>{},Error,2000,
+    async()=>{events.push("configure");if(configureFails)throw Error("config error");return {healthy:true}},
     async()=>{events.push("dispose")},()=>({q:"high"}),()=>4
   );
   return {fn,events};

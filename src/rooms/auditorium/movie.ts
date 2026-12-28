@@ -375,14 +375,20 @@ export function createCinemaPlayer(panel: THREE.Mesh) {
     releaseFeed();
   },{once:true});
 
-  function feed(source: HTMLCanvasElement | null) {
+  function feed(source: HTMLCanvasElement | null, retireBacking=false) {
     watchScreen(source);
     panel.visible = !source;
     if (!source) {
       if(feedMesh){
         feedMesh.visible=false;
-        // Small idle grace avoids reallocating on gallery/lift thresholds.
-        if(feedIdle===undefined&&feedTex?.image)feedIdle=setTimeout(()=>{feedIdle=undefined;releaseFeed();},5000);
+        if(retireBacking){
+          // Only when a mobile producer is about to resize its backing.
+          // Never keep a full-size GPU texture bound to its 1px source.
+          clearTimeout(feedIdle);feedIdle=undefined;releaseFeed();
+        }else{
+          // Small idle grace avoids reallocating on ordinary gallery/lift thresholds.
+          if(feedIdle===undefined&&feedTex?.image)feedIdle=setTimeout(()=>{feedIdle=undefined;releaseFeed();},5000);
+        }
       }
       return;
     }

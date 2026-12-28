@@ -1,4 +1,5 @@
 import { CubeTexture, SRGBColorSpace } from "three";
+import {publishReflectionFaces} from "../reflection-texture.ts";
 import type { MeshPhysicalMaterial } from "three";
 import type {PlantReflective} from "./plant-finishes";
 import {plantOptics} from "./plant-finish-model.ts";
@@ -45,7 +46,7 @@ export function bindPlantReflections(materials: PlantReflective[]){
         face.getContext("2d")!.drawImage(image,-i*size,0);
         return face;
       });
-      map.images=faces;map.userData.reflectionResolution=size;map.needsUpdate=true;
+      publishReflectionFaces(map,faces,size);
       retry.finish(true,performance.now());
     }).catch(error=>{
       retry.finish(false,performance.now());

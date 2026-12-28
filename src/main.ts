@@ -3,6 +3,8 @@ import './home-hub.css';
 import { ColorManagement } from 'three';
 import type {StartupStage} from "./startup-progress.ts";
 import type { DisplayFormat } from './av-onboarding';
+import {graphicsDevice} from './device-graphics-profile.ts';
+import {hdrEligibility,effectiveGameDisplayMode} from './hdr-capabilities.ts';
 
 // Existing scene colors were authored as linear values.
 ColorManagement.enabled = false;
@@ -25,7 +27,12 @@ export async function startGame(name: string, save: { st: { a: { k: string }; d:
 
   startParty(name);
   document.querySelector<HTMLElement>('#wake')!.style.display = 'block';
-  await startWakeUp({ ...save, mode: Number(save.st.d.k !== 'sdr') });
+  const device=graphicsDevice(navigator);
+  const mode=effectiveGameDisplayMode(save.st.d.k,device.mobile,hdrEligibility({
+    highDynamicRange:matchMedia("(dynamic-range: high)").matches,
+    hasWebGPU:!!navigator.gpu,appleProtected:device.apple,
+  }));
+  await startWakeUp({ ...save, mode });
   save.signal?.throwIfAborted();save.progress?.("ready");
   window.dispatchEvent(new Event("mansion:entry-complete"));
 }

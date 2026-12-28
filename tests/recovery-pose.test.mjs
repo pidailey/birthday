@@ -2,6 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {createRenderBacklog} from "../src/video-render.ts";
+import {createRendererDiagnostics} from "../src/rooms/renderer-diagnostics.ts";
 
 const runtime=readFileSync(new URL("../src/rooms/runtime.ts",import.meta.url),"utf8");
 
@@ -66,6 +67,7 @@ test("WebGL first successful draw acknowledges its own generation; a failed nati
 
 test("the real tick freezes a running transition until its replacement frame, with no invisible jump",async()=>{
   const {createVisiblePoseGate}=await import("../src/rooms/visible-pose.ts");
+  const faults=createRendererDiagnostics();
   // Run the actual first half of tick; stop before the large visual/audio
   // scene graph. Stubs record input/tween integration, not pixels or hardware.
   const tick=runtime.slice(runtime.indexOf("function tick(now){"),runtime.indexOf("var roomPowered=housePower.on",runtime.indexOf("function tick(now){")))+"}";
@@ -78,14 +80,15 @@ test("the real tick freezes a running transition until its replacement frame, wi
     window:{WINFULL:false},housePower:{updateLighting(){}},mobileVideoBudget:false,G:{fps:60},studioFocus:null,tw:{t:{rz:0}},
     awake:false,sitting:null,echoOpen:false,photoMode:null,stage:{},camera:{position:{}},stalled:()=>false,gesture:{drag:()=>null},frameMeter:{reset(){}},
     resolution:{clearSamples(){}},releaseMovement:()=>events.push("released"),dropSunShadows(){},atmosphere:{disableEnhanced(){}},
-    recoverRenderer:()=>events.push("requested"),twStep:t=>events.push(["tween",t]),home:{step:()=>events.push("stepped")}};
+    recovery:{presented(){}},rendererFaults:faults,rendererContext:presented=>({native:first.native,hdr:false,apple:false,samples:4,width:800,height:600,zone:"gallery",exposure:.9,lost:first.lost,presented,reason:"device-lost"}),frameStage:null,recoverRenderer:()=>events.push("requested"),twStep:t=>events.push(["tween",t]),home:{step:()=>events.push("stepped")}};
   const runner=new Function("first",...Object.keys(env),'let output=first,last=0,photoRequested=0,restoredHintPending=false;function poseReady(){return visiblePose.live&&!output.lost&&!output.backlog.failed;}'+pause+suspend+tick+'return {tick,install(x){output=x;visiblePose.install(x)}}')(first,...Object.values(env));
   first.backlog.submitted(0);runner.tick(10);assert.ok(events.includes("stepped"));events.length=0;
   first.lost=true;runner.tick(50);runner.tick(1000);
-  assert.deepEqual(events,["released","requested","requested"]);events.length=0;
+  assert.deepEqual(events,["released","requested","requested"]);const captured=faults.read(env.rendererContext(false)).lastRendererFailure;assert.equal(captured.generation,1);assert.equal(captured.failureReason,"device-lost");assert.equal(captured.stage,"backend");assert.equal(captured.presentedBeforeLoss,true);assert.equal(captured.observedAtMs,50);events.length=0;
   runner.install(next);runner.tick(3500);assert.deepEqual(events,[]);
   next.backlog.submitted(3600);env.document.hidden=true;runner.tick(3650);assert.deepEqual(events,[]);
   env.document.hidden=false;runner.tick(4000);
   assert.deepEqual(events,["released",["tween",50],"stepped"]);
   events.length=0;runner.tick(4032);assert.deepEqual(events,[["tween",82],"stepped"]);
+  faults.capture=()=>{throw Error("synthetic diagnostics fault")};next.lost=true;events.length=0;runner.tick(4100);assert.deepEqual(events,["released","requested"]);
 });

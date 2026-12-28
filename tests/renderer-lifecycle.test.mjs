@@ -1,3 +1,4 @@
+import {createRendererDiagnostics} from "../src/rooms/renderer-diagnostics.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
@@ -40,14 +41,14 @@ test("the published runtime diagnostics is safe and truthful before lighting ini
   assert.ok(start>exposure&&end>start&&end<assignment);
   const actual=source.slice(start+"graphicsDiagnostics:".length,end);
   const compile=new Function("metrics","recovery",
-    "const {renderer,attachmentBytes,frameMeter,output,transparentCoverage,interactionWarmup,rendererMemoryEstimate}=metrics;return ("+actual+")();");
+    "const {renderer,attachmentBytes,frameMeter,output,transparentCoverage,interactionWarmup,rendererMemoryEstimate,rendererFaults,rendererContext}=metrics;return ("+actual+")();");
   const metrics={renderer:{info:{memory:{}}},attachmentBytes:0,frameMeter:{stats:{fps:0}},
     output:{native:false,lost:false,drawMetrics:{read:()=>({drawSerial:0})},gpuTiming:{gpuFrameMs:null},backlog:{pending:0}},
-    transparentCoverage:{stats:{}},interactionWarmup:undefined,rendererMemoryEstimate:()=>({})};
+    transparentCoverage:{stats:{}},interactionWarmup:undefined,rendererMemoryEstimate:()=>({}),rendererFaults:createRendererDiagnostics(),rendererContext:()=>({native:false,hdr:false,apple:false,samples:0,width:1,height:1,zone:null,exposure:.9,lost:false,presented:false,validationErrors:0})};
   const early=compile(metrics,null);
   assert.equal(early.recoveryReady,false);
   assert.equal(early.planarReflection,null);
-  assert.equal(early.drawSerial,0);
+  assert.equal(early.drawSerial,0);assert.equal(early.rendererContext.state,"waiting");assert.equal(early.rendererContext.displayRange,"sdr");assert.equal(early.lastRendererFailure,null);
   assert.equal(Object.hasOwn(early,"attempts"),false);
   assert.equal(Object.hasOwn(early,"recovering"),false);
   const f=fixture(),ready=compile(metrics,f.recovery);

@@ -33,12 +33,36 @@ export function boundedScreenBitmap<T extends Closeable>(pending:Promise<T>,time
 // source switches. This prevents accumulating hung decoder jobs.
 export class ScreenBitmapGate {
  private busy=false;
+ private idleWaiters=new Set<()=>void>();
  get pending(){return this.busy;}
+ // Wait for the physical decode, not just the canceled/timed-out caller.
+ // Remove each bounded waiter on expiry or departure; a hung driver promise
+ // cannot accumulate retained room-reentry callbacks.
+ waitIdle(timeout=SCREEN_BITMAP_DEADLINE,signal?:AbortSignal):Promise<boolean>{
+  if(signal?.aborted)return Promise.resolve(false);
+  if(!this.busy)return Promise.resolve(true);
+  return new Promise(resolve=>{
+   let done=false,timer:ReturnType<typeof setTimeout>|undefined;
+   const finish=(ready:boolean)=>{
+    if(done)return;done=true;clearTimeout(timer);this.idleWaiters.delete(idle);
+    signal?.removeEventListener("abort",abort);resolve(ready&&!signal?.aborted);
+   };
+   const idle=()=>finish(true),abort=()=>finish(false);
+   this.idleWaiters.add(idle);
+   signal?.addEventListener("abort",abort,{once:true});
+   timer=setTimeout(()=>finish(false),Math.max(1,timeout));
+   if(signal?.aborted)abort();
+  });
+ }
+ private releasePhysical(){
+  this.busy=false;const waiters=[...this.idleWaiters];this.idleWaiters.clear();
+  for(const done of waiters)done();
+ }
  async export<T extends Closeable>(start:()=>Promise<T>,timeout=SCREEN_BITMAP_DEADLINE,signal?:AbortSignal){
   if(this.busy||signal?.aborted)throw Error("Bitmap export unavailable");
   this.busy=true;
   const physical=Promise.resolve().then(()=>{if(signal?.aborted)throw Error("Bitmap export canceled");return start();});
-  void physical.then(()=>{this.busy=false;},()=>{this.busy=false;});
+  void physical.then(()=>this.releasePhysical(),()=>this.releasePhysical());
   return boundedScreenBitmap(physical,timeout,signal);
  }
 }

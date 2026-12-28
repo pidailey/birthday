@@ -111,7 +111,7 @@ export function loadGraphics(mobile: boolean) {
 
 export type GraphicsPreferences=ReturnType<typeof loadGraphics>;
 export type MobileGraphicsRequest={key?:string;value?:string;settings?:GraphicsPreferences;live?:{
-  lost:boolean;presented:boolean;native:boolean;width:number;height:number;ratio:number;samples:number;effects:string;
+  lost:boolean;presented:boolean;native:boolean;hdr:boolean;width:number;height:number;ratio:number;samples:number;effects:string;
 }};
 export const MOBILE_GRAPHICS_REQUEST_EVENT="graphics:mobile-preferences";
 

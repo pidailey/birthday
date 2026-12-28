@@ -5,7 +5,7 @@ import type { RecoveryReason } from "./renderer-recovery.ts";
 // listeners during initialization and a lost Renderer can silently no-op draws.
 export function trackRoomRendererLoss(renderer: Pick<WebGPURenderer, "onDeviceLost" | "onError">) {
   let reason: RecoveryReason | null = null;
-  let retired = false;
+  let retired = false, validationErrors=0;
   let publish: ((reason: RecoveryReason) => void) | undefined;
   const onLost = renderer.onDeviceLost.bind(renderer);
   const onError = renderer.onError.bind(renderer);
@@ -27,10 +27,14 @@ export function trackRoomRendererLoss(renderer: Pick<WebGPURenderer, "onDeviceLo
     const type = (info as unknown as { type?: string }).type;
     if (type === "GPUOutOfMemoryError" || type === "GPUInternalError") {
       mark(type === "GPUOutOfMemoryError" ? "memory-pressure" : "device-lost");
-    } else onError(info);
+    } else {
+      if(type==="GPUValidationError")validationErrors=Math.min(Number.MAX_SAFE_INTEGER,validationErrors+1);
+      onError(info);
+    }
   };
   return {
     get reason() { return reason; },
+    get validationErrors(){return validationErrors;},
     attach(listener: (reason: RecoveryReason) => void) {
       if (retired) return;
       publish = listener;

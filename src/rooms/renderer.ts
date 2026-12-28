@@ -1,5 +1,5 @@
 import {createDrawMetrics} from "./draw-metrics.ts";
-import { CustomToneMapping, HalfFloatType, LinearSRGBColorSpace, WebGPUCoordinateSystem } from "three";
+import { CustomToneMapping, HalfFloatType, UnsignedByteType, LinearSRGBColorSpace, WebGPUCoordinateSystem } from "three";
 import type { Camera, Object3D, Mesh, MeshStandardMaterial, Scene, Texture } from "three";
 import { RenderPipeline, WebGPURenderer, type Node } from "three/webgpu";
 import { Fn, dot, mat3, pass, vec3, vec4, vec2, uv, float, smoothstep, screenSize, perspectiveDepthToViewZ, mix, mrt, normalView, output, emissive, renderOutput, rtt, agxToneMapping, uniform, renderGroup } from "three/tsl";
@@ -13,7 +13,8 @@ import {DISPLAY_PHOTOMETRY as PHOTO,shadowReferenceMultiplier,roomBloomProfile} 
 import { displayToneProfile, loadGraphics } from "../graphics-settings";
 import { roomSampleCount } from "./framebuffer-samples.ts";
 import { setTextureAnisotropy } from "./texture-filtering.ts";
-import { hdrEligibility, isExtendedHdrCanvas } from "../hdr-capabilities.ts";
+import { hdrEligibility } from "../hdr-capabilities.ts";
+import { negotiateNativePresentation, NativeHDRPresentationError, retireAbandonedNativeDevice } from "./native-presentation.ts";
 import { createGpuTiming } from "./gpu-timing";
 import {applyUrbanGrade} from "./urban-color-node.ts";
 import {trackRoomRendererLoss} from "./renderer-loss.ts";
@@ -88,6 +89,7 @@ async function disposeBackend(renderer: WebGPURenderer) {
 
 async function createRoomRenderer(canvas: HTMLCanvasElement, display: Display) {
   const apple = isAppleTouchDevice(navigator);
+  if(apple)canvas.dataset.protectedSdr="true";
   const forceWebGL = Boolean(display.forceWebGL) || !navigator.gpu;
   const canHDR=Boolean(!forceWebGL && display.mode && hdrEligibility({
     highDynamicRange:matchMedia("(dynamic-range: high)").matches,
@@ -105,20 +107,33 @@ async function createRoomRenderer(canvas: HTMLCanvasElement, display: Display) {
     antialias: samples>0,
     samples,
     powerPreference: "high-performance",
-    ...(canHDR ? { outputType: HalfFloatType } : {}),
+    // Protected Apple output is eight-bit standard SDR. Internal PBR
+    // framebuffer/intermediates retain Three's existing half-float precision.
+    ...(apple ? { outputType: UnsignedByteType } : canHDR ? { outputType: HalfFloatType } : {}),
   });
   const loss = trackRoomRendererLoss(renderer);
+  const initialBackend=renderer.backend;
+  let abandonedRetired=false;
+  const retireAbandoned=()=>{
+    if(!abandonedRetired&&initialBackend!==renderer.backend){
+      abandonedRetired=true;
+      retireAbandonedNativeDevice(initialBackend,renderer.backend);
+    }
+  };
   try {
     await renderer.init();
+    retireAbandoned();
+    if(canHDR&&renderer.coordinateSystem!==WebGPUCoordinateSystem)throw new NativeHDRPresentationError("HDR attempt internally selected WebGL");
     if(loss.reason)throw Error("Renderer lost during initialization: "+loss.reason);
-    return configureRoomRenderer(renderer,canvas,display,apple,canHDR,loss);
+    return await configureRoomRenderer(renderer,canvas,display,apple,canHDR,loss);
   } catch (error) {
     loss.retire();
+    retireAbandoned();
     await disposeBackend(renderer);
     throw error;
   }
 }
-function configureRoomRenderer(renderer:WebGPURenderer,canvas:HTMLCanvasElement,display:Display,apple:boolean,canHDR:boolean,loss:ReturnType<typeof trackRoomRendererLoss>) {
+async function configureRoomRenderer(renderer:WebGPURenderer,canvas:HTMLCanvasElement,display:Display,apple:boolean,canHDR:boolean,loss:ReturnType<typeof trackRoomRendererLoss>) {
   const native = renderer.coordinateSystem === WebGPUCoordinateSystem;
   if(apple&&!native&&renderer.samples>0)throw Error("Reopening protected Apple WebGL without multisampling");
   let hdr = false, p3 = false;
@@ -127,18 +142,15 @@ function configureRoomRenderer(renderer:WebGPURenderer,canvas:HTMLCanvasElement,
   let queue: GPUQueue | undefined, gl: WebGL2RenderingContext | undefined;
   let maxTextureDimension = 4096;
   if (native) {
-    const context = renderer.getContext() as GPUCanvasContext;
-    const current = context.getConfiguration?.();
-    queue = current?.device.queue;
-    maxTextureDimension = current?.device.limits.maxTextureDimension2D ?? maxTextureDimension;
-    if (current && display.p3) {
-      try {
-        context.configure({ ...current, colorSpace: "display-p3" });
-        p3 = context.getConfiguration()?.colorSpace === "display-p3";
-      } catch { /* use the renderer's default gamut */ }
-    }
-    const configured = context.getConfiguration?.();
-    hdr = canHDR && isExtendedHdrCanvas(configured);
+    const device=(renderer.backend as unknown as {device?:GPUDevice}).device;
+    if(!device)throw Error("Missing native WebGPU device");
+    const presentation=await negotiateNativePresentation(device,()=>renderer.getContext() as GPUCanvasContext,{apple,hdr:canHDR,p3:!!display.p3});
+    queue=device.queue;
+    maxTextureDimension=device.limits.maxTextureDimension2D??maxTextureDimension;
+    hdr=presentation.hdr;p3=presentation.p3;
+    canvas.dataset.canvasFormat=presentation.format;
+    canvas.dataset.canvasColorSpace=presentation.colorSpace;
+    canvas.dataset.canvasVerification=presentation.verified?"verified":"requested";
   } else {
     gl = renderer.getContext() as WebGL2RenderingContext;
     if(loss.checkGL(gl))throw Error("WebGL context lost during initialization");
@@ -146,6 +158,7 @@ function configureRoomRenderer(renderer:WebGPURenderer,canvas:HTMLCanvasElement,
       gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || maxTextureDimension);
   }
   canvas.dataset.dynamicRange = hdr ? "hdr" : "sdr";
+  if(!native){canvas.dataset.canvasFormat="webgl2";canvas.dataset.canvasColorSpace="srgb";canvas.dataset.canvasVerification="requested";}
   renderer.outputColorSpace = LinearSRGBColorSpace;
   const urbanGrade=!apple&&!isMobileScreen(navigator)&&!display.disableUrbanGrade?uniform(0).setGroup(renderGroup):undefined;
   const setUrbanGrade=(amount:number)=>{
@@ -171,6 +184,7 @@ function configureRoomRenderer(renderer:WebGPURenderer,canvas:HTMLCanvasElement,
   });
   const drawMetrics=createDrawMetrics(renderer.info);
   const status = { renderer, hdr, native, apple, maxTextureDimension, gpuTiming,drawMetrics,setUrbanGrade,urbanGrade:()=>urbanGrade?.value??0,
+    get validationErrors(){return loss.validationErrors;},
     backlog: createRenderBacklog(queue, apple ? 4 : isMobileScreen(navigator) ? 5 : 8),
     lost: false, reason: "device-lost" as import("./renderer-recovery").RecoveryReason };
   let retired = false;
@@ -229,8 +243,18 @@ export async function openRoomRenderer(canvas: HTMLCanvasElement, display: Displ
     return { canvas, output: await createRoomRenderer(canvas, display) };
   } catch (error) {
     if (display.forceWebGL || !navigator.gpu) throw error;
-    console.warn("WebGPU startup failed, trying WebGL 2", error);
-    const fallback = canvas.cloneNode(false) as HTMLCanvasElement;
+    let failedCanvas=canvas,lastError=error;
+    if(error instanceof NativeHDRPresentationError){
+      // createRoomRenderer has already retired this attempted device. Fresh
+      // native SDR negotiation is independent of the failed HDR canvas.
+      const sdrCanvas=canvas.cloneNode(false) as HTMLCanvasElement;
+      try{
+        const output=await createRoomRenderer(sdrCanvas,{...display,mode:0});
+        return {canvas:sdrCanvas,output};
+      }catch(sdrError){failedCanvas=sdrCanvas;lastError=sdrError;}
+    }
+    console.warn("WebGPU startup failed, trying WebGL 2", lastError);
+    const fallback = failedCanvas.cloneNode(false) as HTMLCanvasElement;
     const output = await createRoomRenderer(fallback, { ...display, forceWebGL:true });
     return { canvas:fallback, output };
   }

@@ -1,4 +1,5 @@
 import { CubeTexture, SRGBColorSpace } from "three";
+import {publishReflectionFaces} from "../reflection-texture.ts";
 import { isMobileScreen } from "../../video-render";
 import { ReflectionRetry } from "./reflection-retry.ts";
 import {ReflectionResidency,MobileCompactReflectionJobs} from "./reflection-residency.ts";
@@ -33,12 +34,6 @@ function splitRow(image:HTMLImageElement,size:number,row=0){
     return canvas;
   });
 }
-function setFaces(map:CubeTexture,faces:HTMLCanvasElement[],size:number){
-  map.images=faces;
-  map.userData.reflectionResolution=size;
-  map.needsUpdate=true;
-  map.needsPMREMUpdate=true;
-}
 function evictHD(room:ReflectionRoom){
   const map=maps?.[room];
   if(!map)return;
@@ -47,11 +42,11 @@ function evictHD(room:ReflectionRoom){
   // authored materials; a detail-only handle can be dropped completely.
   try{map.dispose();}catch(error){console.warn("Discarding reflection after renderer loss",room,error);}
   if(isDetailedProbe(room)){
-    setFaces(map,neutralFaces,1);
+    publishReflectionFaces(map,neutralFaces,1,true);
     delete maps![room];
   }else{
     const fallback=compactFaces.get(room);
-    setFaces(map,fallback??neutralFaces,fallback?128:1);
+    publishReflectionFaces(map,fallback??neutralFaces,fallback?128:1,true);
   }
   retries.delete(room);
 }
@@ -107,7 +102,7 @@ function requestCompact(room:CompactReflectionRoom) {
       if(size!==128||image.naturalHeight!==size)throw Error("Invalid compact room reflection");
       const faces=splitRow(image,size);
       compactFaces.set(room,faces);
-      if(map.userData.reflectionResolution<=size){setFaces(map,faces,size);window.dispatchEvent(new Event("reflection:detail-ready"));}
+      if(map.userData.reflectionResolution<=size){publishReflectionFaces(map,faces,size);window.dispatchEvent(new Event("reflection:detail-ready"));}
       retry.finish(true,performance.now());
     }finally{
       // Every face is already copied. The source strip is not used by the
@@ -184,7 +179,7 @@ export function requestHighReflection(environment: ReflectionRoom) {
     const map = isDetailedProbe(environment) ? new CubeTexture() : bakedReflection(environment,false);
     map.colorSpace = SRGBColorSpace;
     map.userData.probe = environment;
-    setFaces(map,faces,size);
+    publishReflectionFaces(map,faces,size);
     maps![environment] = map;
     retry.finish(true,performance.now());
     window.dispatchEvent(new Event("reflection:detail-ready"));

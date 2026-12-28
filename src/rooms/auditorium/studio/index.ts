@@ -169,7 +169,7 @@ export function buildStudio(contents: THREE.Group, { interact, os }: StudioApi) 
         if (output) { os.feed(null); output = null; }
         // No visible programme or preview in this branch. The cinema's feed
         // is detached first; keep canvas identity for later reactivation.
-        if(backing.hide()){picture=null;seenVideoTime=-1;}
+        if(backing.hide(()=>os.feed(null,true))){picture=null;seenVideoTime=-1;}
         scene.update(camera, "");
         return;
       }

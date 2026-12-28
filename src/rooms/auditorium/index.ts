@@ -1,6 +1,7 @@
 import { screenDrape } from "./drape";
 import { shouldPreloadGallery,GalleryLoadGate } from "./gallery-preload.ts";
 import * as THREE from "three";
+import {copyRoomProjection} from "../camera-projection.ts";
 
 import { housePower } from "../mansion/power";
 import { populateAuditorium } from "./contents";
@@ -162,7 +163,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, serviceInteract
       gallery?.(visiting || (zone==="auditorium" && service.open()>0 && p.y<3 && p.z<a.z1+8 && Math.abs(p.x-access)<6));
       if(zone!=="auditorium"&&!visiting){wing.update(studioCamera,zone,camera);return;}
       drape();
-      studioCamera.projectionMatrix.copy(camera.projectionMatrix);
+      copyRoomProjection(studioCamera,camera);
       studioCamera.position.copy(camera.position);
       studioCamera.position.y -= TIER_Y;
       studioCamera.quaternion.copy(camera.quaternion);
