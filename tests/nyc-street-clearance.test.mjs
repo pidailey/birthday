@@ -89,7 +89,7 @@ test("the mounted fleet and streamed footprints leave the Charles Street walk an
    fleet.sync(entries,cityStart,true,true,box=>space.free(box.x,box.z,box.halfWidth));
  }
  assert.ok(fleet.stats().vehicles>1);
- const world={walkable:(x,z)=>seamSurfaceAt(data,x,z)!==null&&!space.blocked(x,z,.32)&&fleet.walkable({x,z}),
+ const world={height:(x,z)=>seamSurfaceAt(data,x,z),walkable:(x,z)=>seamSurfaceAt(data,x,z)!==null&&!space.blocked(x,z,.32)&&fleet.walkable({x,z}),
    vehicleSweep:(a,b)=>fleet.sweep(a,b)};
  const walk=(x,z,u,v)=>{
    let p={x,z};

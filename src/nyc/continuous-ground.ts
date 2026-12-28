@@ -24,6 +24,9 @@ export function streetStep(world:Surface,x:number,z:number,from:GroundPoint,marg
       Math.min(x,from.x)<GATE_APPROACH.x1+margin||Math.max(x,from.x)>GATE_APPROACH.x2-margin)return false;
   }
   const a=estateToCity(from.x,from.z),b=estateToCity(x,z);
+  // Reject disconnected bridge decks while allowing a normal curb.
+  const h0=world.height(a.x,a.z),h1=world.height(b.x,b.z);
+  if(h0===null||h1===null||!Number.isFinite(h0)||!Number.isFinite(h1)||Math.abs(h1-h0)>.24)return false;
   return world.walkable(b.x,b.z)&&world.vehicleSweep(a,b);
 }
 

@@ -24,6 +24,8 @@ test('fresh original five vehicle geometries have bounded metric profiles, opaqu
   for(const slot of slots){const a=g[slot];assert.ok(a,slot);const p=a.attributes.position,n=a.attributes.normal;
    assert.equal(p.count%3,0);assert.equal(p.count,n.count);assert.ok(p.array.every(Number.isFinite)&&n.array.every(Number.isFinite));
    for(let i=0;i<p.count;i++){assert.ok(Math.abs(p.getX(i))<=d.width/2+.055&&Math.abs(p.getZ(i))<=d.length/2+.055&&p.getY(i)>=-1e-5&&p.getY(i)<=d.height+.025,`${kind}/${slot} at ${i}: ${p.getX(i)},${p.getY(i)},${p.getZ(i)}`);assert.ok(Math.abs(Math.hypot(n.getX(i),n.getY(i),n.getZ(i))-1)<1e-4)}
+   const c=a.attributes.color;assert.deepEqual(Object.keys(a.attributes).sort(),['color','normal','position']);assert.equal(c.count,p.count);assert.ok(c.array.every(Number.isFinite));
+   for(let i=0;i<p.count;i+=3){const u=new THREE.Vector3().fromBufferAttribute(p,i+1).sub(new THREE.Vector3().fromBufferAttribute(p,i)),v=new THREE.Vector3().fromBufferAttribute(p,i+2).sub(new THREE.Vector3().fromBufferAttribute(p,i));assert.ok(u.cross(v).length()>1e-8,kind+'/'+slot+' triangle '+i);}
    triangles+=p.count/3;
   }
   const tires=g.rubber.attributes.position;
