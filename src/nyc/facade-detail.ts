@@ -3,7 +3,7 @@ import {originalRoofWallTop} from "./facade-architecture/original-roof-owner.ts"
 import {historicalCrownFor} from "./historical-crown.ts";
 import {hasMerchantPart,merchantPart,tagMerchantFallback} from "./merchant-identity.ts";
 import * as THREE from "three";
-import type {Building,Tile} from "./model.ts";
+import type {Tile} from "./model.ts";
 import {appearance,buildingBounds,distanceToSegment} from "./model.ts";
 import type {CityMaterials} from "./materials.ts";
 import type {LocalClearance} from "./clearance.ts";
@@ -12,7 +12,7 @@ import {architecturePlan} from "./facade-architecture/plan.ts";
 type Trim={x:number;y:number;z:number;w:number;h:number;d:number;angle:number;color:THREE.Color};
 // Original, restrained architectural relief around surveyed footprint
 // outlines. Not a surveyed inventory of windows, entrances or cornices.
-export function buildFacadeDetail(tile:Tile,m:CityMaterials,mobile:boolean,focus:{x:number;z:number},space?:LocalClearance,merchantActive=false,regenerated?:ReadonlySet<Building>,carnegieActive=false){
+export function buildFacadeDetail(tile:Tile,m:CityMaterials,mobile:boolean,focus:{x:number;z:number},space?:LocalClearance,merchantActive=false,carnegieActive=false){
   const g=new THREE.Group();g.name="Near-street original facade relief";
   const normal={stone:[] as Trim[],metal:[] as Trim[]},merchant=hasMerchantPart(tile)?{stone:[] as Trim[],metal:[] as Trim[]}:undefined,carnegie=hasCarnegiePart(tile)?{stone:[] as Trim[],metal:[] as Trim[]}:undefined,budget=mobile?700:1700,radius=mobile?60:125;
   let suppressedCornices=0;
@@ -20,7 +20,7 @@ export function buildFacadeDetail(tile:Tile,m:CityMaterials,mobile:boolean,focus
   const sorted=tile.b.map(b=>({b,dist:Math.hypot((buildingBounds(b[5]).x1+buildingBounds(b[5]).x2)/2-focus.x,(buildingBounds(b[5]).z1+buildingBounds(b[5]).z2)/2-focus.z)})).sort((a,b)=>a.dist-b.dist);
   for(const {b,dist} of sorted){
     if(dist>radius+50||spent()>budget)break;
-    if(regenerated?.has(b)||historicalCrownFor(tile,b)?.wholeSource)continue;
+    if(historicalCrownFor(tile,b)?.wholeSource)continue;
     const {stone,metal}=merchant&&merchantPart(tile,b)?merchant:carnegie&&carnegiePart(tile,b)?carnegie:normal;
     const [height,base,year,id,approx,poly]=b,y0=base/10,roofTop=originalRoofWallTop(b),y1=roofTop??(y0+height/10);if(approx||height<34)continue;
     const look=appearance(b),glass=look.material==="glass";

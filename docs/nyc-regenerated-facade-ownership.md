@@ -1,4 +1,6 @@
-# Full-height original façade residency
+# Historical full-height original façade residency
+
+> The generic distance-triggered full-height owner described below is retired from CityWorld due to visible façade/sign/light changes on approach. The canonical street-level design is the existing lit storefront/recessed façade. Shared geometry used by genuine landmark residuals and historical test/provenance evidence remain distinct. The following describes the previous implementation, not current runtime behavior.
 
 The complete original design generator uses each existing mapped building part's footprint, every usable exterior and courtyard edge, ground and height. The profile selector uses a separately authenticated optional administrative recipe only for the exact decoded part identity; a missing recipe is a geometry-based original design, not a claim of actual surveyed windows, materials, occupants or interior. Nothing here changes mapped roads, terrain, sidewalk, collision, footprint, source elevations, or its independent distant HLOD ownership.
 

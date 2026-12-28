@@ -48,7 +48,7 @@ test("exact full original fallback isolation and resident polygon collision with
  assert.equal(tags.length,3);assert.equal(carnegieFallbackVisible(e.mesh,false),3);assert.ok(tags.every(o=>!o.visible));assert.deepEqual(e.mesh.children.filter(x=>!x.userData.carnegieFallback).map(x=>x.uuid),others);
  assert.equal(carnegieFallbackVisible(e.mesh,true),3);assert.ok(tags.every(o=>o.visible));
  const f={x:277,z:260},n=buildNearFacade(tile,mats,false,f),l=buildFacadeDetail(tile,mats,false,f);
- const na=buildNearFacade(tile,mats,false,f,undefined,undefined,false,undefined,true),la=buildFacadeDetail(tile,mats,false,f,undefined,false,undefined,true);
+ const na=buildNearFacade(tile,mats,false,f,undefined,undefined,false,true),la=buildFacadeDetail(tile,mats,false,f,undefined,false,true);
  const hash=g=>JSON.stringify(g.children.filter(x=>!x.userData.carnegieFallback).map(x=>[x.name,Array.from(x.geometry.attributes.position?.array??[]),x.isInstancedMesh?Array.from(x.instanceMatrix.array):null]));
  assert.equal(hash(n),hash(na));assert.equal(hash(l),hash(la));assert.ok(tagged(la).length+tagged(na).length>0);assert.ok([...tagged(la),...tagged(na)].every(o=>!o.visible));
  const street=new StreetSpace();street.add(tile);const resident=buildResidentCollision(tile),p=plan.obstruction;

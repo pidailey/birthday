@@ -50,7 +50,23 @@ test('actual validated Manhattan sidecar emits separate complete opaque opening 
   const aggregate=Object.fromEntries(openingKinds.map(k=>[k,0]));
   for(const [x,z] of foci){
    const focus={x:x-o.x,z:z-o.z},f=buildNearFacade(projected,materials,mobile,focus,detail),again=buildNearFacade(projected,materials,mobile,focus,detail);
-   assert.ok(f.userData.triangles<=nearFacadeBudget(mobile).triangles&&f.children.length<=11);assert.ok(f.userData.sidecarQualifiedEdges>0);
+   assert.ok(f.userData.triangles<=nearFacadeBudget(mobile).triangles&&f.children.length<=11);
+   if(mobile&&x===foci[0][0]&&z===foci[0][1]){
+    // At this actual corner, the nearest qualified frontage is now a stable
+    // illustrated shop, not a new administrative-use appearance. The compact
+    // geometry may not change even after the sidecar becomes available.
+    assert.equal(f.userData.sidecarQualifiedEdges,0);
+    const cold=buildNearFacade(projected,materials,mobile,focus);
+    try{
+     assert.equal(cold.userData.shops,f.userData.shops);assert.ok(f.userData.shops>0);
+     assert.equal(cold.userData.triangles,f.userData.triangles);
+     assert.deepEqual(cold.children.map(m=>m.name),f.children.map(m=>m.name));
+     assert.deepEqual(paneStats(cold),paneStats(f));
+     for(let i=0;i<f.children.length;i++)for(const k of ['position','uv','roomLayout']){
+      assert.deepEqual(cold.children[i].geometry.attributes[k]?.array,f.children[i].geometry.attributes[k]?.array);
+     }
+    }finally{cold.traverse(m=>m.geometry?.dispose())}
+   }else assert.ok(f.userData.sidecarQualifiedEdges>0);
    const n=paneStats(f);assert.deepEqual(n,paneStats(again));for(const k of openingKinds)aggregate[k]+=n[k];
    assert.deepEqual(f.children.map(m=>m.geometry.attributes.position.array),again.children.map(m=>m.geometry.attributes.position.array));
    for(const g of [f,again])for(const m of g.children)m.geometry.dispose();

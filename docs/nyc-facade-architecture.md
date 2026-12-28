@@ -1,6 +1,6 @@
 # Manhattan near-façade architecture review
 
-> Historical and legacy near-relief path. Four- and twelve-band limits below describe the retained fallback and earlier evidence, not a cap on [complete full-height façade ownership](nyc-regenerated-facade-ownership.md). Original profiles and individually admitted source models take precedence.
+> The near-relief and lit storefront path is the canonical street-level visual path; four- and twelve-band limits describe its bounded detail. The previously separate [complete full-height façade ownership](nyc-regenerated-facade-ownership.md) is historical. Original profiles and individually admitted source models retain their source precedence.
 
 ## Qualified vertical continuation (full desktop near detail)
 

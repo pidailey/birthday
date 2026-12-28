@@ -34,7 +34,7 @@ function traceMaterial(source:Material,maps:TraceMaps){
    // A live decoder/externally supplied device texture never reaches this map.
    if(t)m[key]=t;
  }
- m.transparent=s.transparent;m.side=s.side??DoubleSide;m.vertexColors=!!s.vertexColors;
+ m.transparent=s.transparent;m.side=s.side??DoubleSide;m.vertexColors=!!s.vertexColors||s.userData.overviewTraceTint===true;
  // The raster uses view-dependent alpha in lieu of refraction. Only the
  // project’s explicitly tagged dielectric panes, crystal and water get
  // transmissive ray paths. Privacy panes remain opaque from every angle.

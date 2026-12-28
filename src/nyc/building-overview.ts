@@ -3,6 +3,8 @@ import index from "./building-overview-index.json" with {type:"json"};
 import {readLimited} from "./pack-cache.ts";
 import {TILE,type Manifest} from "./model.ts";
 import {makeFootprintTile,readFootprintPack} from "./building-overview-geometry.ts";
+import {dressFootprint} from "./overview-skin-geometry.ts";
+import type {OverviewSkins} from "./overview-skin-material.ts";
 import type {View} from "./detail-priority.ts";
 type Ref={file:string;bytes:number;raw:number;sha256:string};
 type Pos={x:number;z:number};
@@ -42,7 +44,9 @@ export class BuildingOverview{
   private task?:Promise<void>;
   private parts=0;private failed=0;private state:"idle"|"loading"|"ready"|"partial"|"fallback"="idle";
   private readonly hooks:Hooks;
-  constructor(parent:THREE.Object3D,far:THREE.MeshStandardMaterial,hooks:Hooks){
+  private readonly skins?:OverviewSkins;
+  constructor(parent:THREE.Object3D,far:THREE.MeshStandardMaterial,hooks:Hooks,skins?:OverviewSkins){
+    this.skins=skins;
     this.hooks=hooks;this.group.name="Progressive Manhattan whole-city footprint HLOD";parent.add(this.group);
     this.material=far.clone();this.material.flatShading=true;this.material.vertexColors=true;
     this.material.name="Distant Manhattan footprint material";
@@ -94,6 +98,7 @@ export class BuildingOverview{
             if(this.meshes.has(t.id))continue;
             if(tilesThisFrame&&(tilesThisFrame>=4||now()>=end)){await tick();if(!this.active)await this.waitActive();if(this.disposed)return;end=now()+3;tilesThisFrame=0}
             const mesh=makeFootprintTile(t,this.material);
+            if(this.skins){dressFootprint(mesh.geometry,t);(mesh as THREE.Mesh).material=[this.skins.wall,this.material];mesh.onBeforeRender=this.skins.refresh}
             mesh.visible=!this.hooks.resident(t.id);this.group.add(mesh);this.meshes.set(t.id,mesh);this.parts+=t.parts;
             this.hooks.cover(t.id);tilesThisFrame++;
           }
@@ -110,4 +115,22 @@ export class BuildingOverview{
     for(const mesh of this.meshes.values()){mesh.geometry.dispose();mesh.dispose()}
     this.meshes.clear();this.group.clear();this.material.dispose();
   }
+}
+
+/** One bounded per-instance descriptor only while fallback extents are needed.
+ * No fake geometry request or runtime decode of resident map packs. */
+export function setupSkylineSkin(mesh:THREE.InstancedMesh,m:Manifest,skins:OverviewSkins){
+  const desc=new Uint16Array(mesh.count*4);let at=0;
+  for(const [id,rows] of Object.entries(m.skyline)){
+    const code=(index.skylineSkins as Record<string,string>)[id],bytes=code?atob(code):"";
+    if(bytes.length!==rows.length)return false;
+    for(const [i,row] of rows.entries()){
+      const v=bytes.charCodeAt(i),layer=v%8,old=v>=8,glass=layer>=4,cw=glass?1.9:old?2.23:2.56,fh=glass?3.5:old?3.25:3.35;
+      desc[at++]=Math.max(1,Math.round(row[2]/10/cw));desc[at++]=Math.max(1,Math.round(row[3]/10/cw));
+      desc[at++]=Math.max(1,Math.round(row[4]/10/fh));desc[at++]=layer;
+    }
+  }
+  if(at!==desc.length)return false;
+  mesh.geometry.setAttribute("overviewProxy",new THREE.InstancedBufferAttribute(desc,4));
+  mesh.material=skins.proxy;mesh.onBeforeRender=skins.refresh;return true;
 }

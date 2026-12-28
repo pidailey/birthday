@@ -1,7 +1,6 @@
 import {buildGraceDetailMeshes} from "./landmarks/grace-tower-relief.ts";
 import {carnegiePart,hasCarnegiePart,tagCarnegieFallback} from "./landmarks/carnegie-identity.ts";
 import type {CarnegieResidualPlan} from "./landmarks/carnegie-residual.ts";
-import {registerFacadeOwnerRanges,type FacadeOwnerRange} from "./facade-owner-mask.ts";
 import {hasMerchantPart,merchantPart,tagMerchantFallback} from "./merchant-identity.ts";
 import {corniceLevels,emitCornice} from "./facade-architecture/cornice.ts";
 import {groundSampler} from "./street-dressing.ts";
@@ -21,8 +20,6 @@ type Point=[number,number,number];
 const WHITE=new THREE.Color(0xffffff);
 class Batch {
   positions:number[]=[];uv:number[]=[];colors:number[]=[];
-  ownerRanges:FacadeOwnerRange[]=[];
-  own(owner:Building,start:number){const count=this.positions.length/3-start;if(count>0)this.ownerRanges.push({owner,start,count})}
   tri(a:Point,b:Point,c:Point,ta:[number,number],tb:[number,number],tc:[number,number],tint=WHITE){
     this.positions.push(...a,...b,...c);this.uv.push(...ta,...tb,...tc);
     for(let i=0;i<3;i++)this.colors.push(tint.r,tint.g,tint.b);
@@ -86,7 +83,7 @@ function edgeWall(batch:Batch,poly:Poly,bottom:number,top:number,tint:THREE.Colo
   }
 }
 function attach(group:THREE.Group,b:Batch,m:THREE.Material,name:string,merchant=false,carnegie=false){
-  const mesh=b.mesh(m,name);if(mesh){if(merchant)tagMerchantFallback(mesh);if(carnegie)tagCarnegieFallback(mesh);registerFacadeOwnerRanges(mesh,b.ownerRanges);group.add(mesh)};
+  const mesh=b.mesh(m,name);if(mesh){if(merchant)tagMerchantFallback(mesh);if(carnegie)tagCarnegieFallback(mesh);group.add(mesh)};
 }
 function lineRibbon(batch:Batch,r:Ring,width:number,y:(x:number,z:number)=>number,dashes=false){
   for(let i=2;i<r.length;i+=2){
@@ -153,7 +150,7 @@ export function buildTileGeometry(tile:Tile,m:CityMaterials,mobile:boolean,sourc
     const historical=historicalCrownFor(sourceTile,b),patch=roofPatchFor(sourceTile,b);
     const originalRoof=residentOriginalRoof(b,historical?"historical":patch?"survey":(merchantPart(tile,b)||carnegiePart(tile,b))?"actual-model":"unmatched");
     const wallTop=historical?.wallTop??originalRoof?.wallTop??y1;
-    const plinth=Math.min(y0+3.3,wallTop),wallStart=walls[tone].positions.length/3,corniceStart=cornice.positions.length/3;
+    const plinth=Math.min(y0+3.3,wallTop);
     edgeWall(walls[tone],poly,y0-.8,plinth,c.clone().multiplyScalar(.84),b);
     // The former flat roof band overlapped the original wall for 24 cm.
     // Split the same envelope into disjoint surfaces; preserve roof heights
@@ -165,7 +162,6 @@ export function buildTileGeometry(tile:Tile,m:CityMaterials,mobile:boolean,sourc
       const shaped=!approx&&(normal.cornice.positions.length+(merchant?.cornice.positions.length??0)+(carnegie?.cornice.positions.length??0))/9+rings*(mobile?6:12)<(mobile?10500:24500);
       emitCornice(cornice,poly,wallTop,corniceLevels(crown,look.material==="glass",mobile,shaped),c.clone().multiplyScalar(.80));
     }
-    walls[tone].own(b,wallStart);cornice.own(b,corniceStart);
     const tint=new THREE.Color(approx ? .68 : look.tint,approx ? .68 : look.tint,approx ? .68 : look.tint);
     if(historical){
       const cTint=c;

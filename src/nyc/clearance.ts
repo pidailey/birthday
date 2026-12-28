@@ -191,6 +191,23 @@ export class StreetSpace{
     return !cells(Math.min(...x),Math.min(...z),Math.max(...x),Math.max(...z),key=>!!this.structures.get(key)?.some(b=>
       touches(b,{...box,x:box.x-b.origin.x,z:box.z-b.origin.z})));
   }
+  private frontageObstruction(id:string,owner:Building,e:Edge,depth:number):{reason:string;disc:Disc}|undefined{
+    const o=tileOrigin(id);
+    // Keep the end faces inside the lot. A party wall touching the
+    // endpoint does not by itself block a street-facing wall.
+    const x=o.x+e.ax+e.tx*e.length*.5+e.nx*(depth+.04)*.5;
+    const z=o.z+e.az+e.tz*e.length*.5+e.nz*(depth+.04)*.5;
+    const w=Math.max(.01,(depth-.04)/2),l=Math.max(.01,e.length*.5-.14);
+    const rx=Math.abs(e.tx)*l+Math.abs(e.nx)*w,rz=Math.abs(e.tz)*l+Math.abs(e.nz)*w;
+    const hit=cells(x-rx,z-rz,x+rx,z+rz,k=>!!this.structures.get(k)?.some(b=>
+      b.source!==owner&&touches(b,{x:x-b.origin.x,z:z-b.origin.z,dx:e.tx,dz:e.tz,halfWidth:w,halfLength:l})));
+    if(hit)return {reason:"facade",disc:{x,z,r:w,kind:"door"}};
+    for(let t=-l;t<=l;t+=1)if(this.protected(x+e.tx*t,z+e.tz*t,w+.5))return {reason:"approach",disc:{x,z,r:w,kind:"door"}};
+  }
+  /** Static checked façade clearance without altering streetscape reservations. */
+  frontageClear(id:string,owner:Building,e:Edge,depth:number){
+    return !this.frontageObstruction(id,owner,e,depth);
+  }
   local(id:string,vehicleClear:Query=()=>true):LocalClearance{
     const o=tileOrigin(id),grid=new Map<string,Disc[]>(),reject:Record<string,number>={},samples:Disc[]=[];
     this.sites.set(id,{grid,reject,samples});
@@ -210,16 +227,8 @@ export class StreetSpace{
         return true;
       },
       frontage:(owner,e,depth)=>{
-        // Keep the end faces inside the lot. A party wall touching the
-        // endpoint does not by itself block a street-facing wall.
-        const x=o.x+e.ax+e.tx*e.length*.5+e.nx*(depth+.04)*.5;
-        const z=o.z+e.az+e.tz*e.length*.5+e.nz*(depth+.04)*.5;
-        const w=Math.max(.01,(depth-.04)/2),l=Math.max(.01,e.length*.5-.14);
-        const rx=Math.abs(e.tx)*l+Math.abs(e.nx)*w,rz=Math.abs(e.tz)*l+Math.abs(e.nz)*w;
-        const hit=cells(x-rx,z-rz,x+rx,z+rz,k=>!!this.structures.get(k)?.some(b=>
-          b.source!==owner&&touches(b,{x:x-b.origin.x,z:z-b.origin.z,dx:e.tx,dz:e.tz,halfWidth:w,halfLength:l})));
-        if(hit)return decline("facade",{x,z,r:w,kind:"door"});
-        for(let t=-l;t<=l;t+=1)if(this.protected(x+e.tx*t,z+e.tz*t,w+.5))return decline("approach",{x,z,r:w,kind:"door"});
+        const blocked=this.frontageObstruction(id,owner,e,depth);
+        if(blocked)return decline(blocked.reason,blocked.disc);
         return true;
       }
     };

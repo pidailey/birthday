@@ -25,28 +25,25 @@ shape is retained directly below the splice. Near facade only reads an
 installed-owner datum, never guesses a shorter cap before a complete resident
 roof has been selected. It retains original lower row pitch and clips any
 upper geometry at the splice. Separate roof wall/coping families are not
-masked with the lower wall during facade ownership changes. Full new generated
-facade components must pass originalRoofWallTop(b) through their existing
-wall-top hook after tile geometry has successfully been built. The real source
+masked with the lower wall during facade ownership changes. The canonical resident façade and storefront carrier read originalRoofWallTop(b) after tile geometry has successfully been built. The real source
 and model ownership gates remain unchanged.
 
 ## Far footprint data
 
 Run node --experimental-strip-types scripts/build-nyc-building-overview.mjs
-to rebuild NYH2 from the exact existing local source members and the same
+to rebuild NYH3 from the exact existing local source members and the same
 geometry-only roof planner. The --check flag verifies every content-hashed pack
 and index. Only 1,524 non-flat silhouette replacements use a compact extra
 indexed cap with two exact Y levels and shared Float32 X/Z coordinates. Near
 and far primary roof triangles match at GPU Float32 precision; parapet far
 envelope remains the original full-height outline. All source rings, original
 collision, atomic tile coverage, culling, fallback, retirement and the
-separately registered Empire and Grace source silhouettes are preserved. The 15 packs total 2,070,115
-bytes compressed, below the prior 2 MiB aggregate budget. Existing pack
-byte/raw and index allocation limits remain enforced. Old NYH1 copies are not part of the current shipping inventory; preserve original source packs and repository history.
+separately registered Empire and Grace source silhouettes are preserved. The 15 NYH3 packs total 2,253,949 bytes compressed (183,834 bytes over NYH2); the same request count and individual pack limits remain. Exact building ID/year and source-ring direction metadata make the distant wall atlas use the resident material family and bay phase. Existing pack
+byte/raw and index allocation limits remain enforced. The superseded NYH2 copies are no longer in the shipping inventory; original source map packs and repository history remain.
 
 Exact entire-map regression checks retain all 45,168 parts, 279 owner tiles,
 389,538 boundary points and courtyards; 21,734 added indexed shape vertices
 represent 31,758 generated cap faces. Total far geometry is 1,109,197 triangles
-and 19,488,430 typed-array bytes, still below existing caps. This is verified
+and 22,696,742 typed-array bytes including the packed façade frame attribute (below 22 MiB); topology and vertex count are unchanged. Walls reuse the small resident atlas layers, roofs retain the existing source silhouette, and each visible tile uses at most two materials/draws. The transient startup skyline also carries a window atlas; on optional material prep failure the safe original coverage is retained. This is verified
 source/geometry and loader lifecycle evidence, **not browser/device FPS or
 current survey accuracy**.

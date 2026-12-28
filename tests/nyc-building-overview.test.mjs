@@ -75,12 +75,15 @@ test('all 45,168 building parts, including low roofs, courtyards and owner-cross
   assert.ok(byteTotal<22*1024*1024);assert.ok(triangles<1300000);assert.equal(shapedCount,1524);assert.equal(shapeTriangles,31758);console.log({parts,points,shapedCount,shapeVertices,shapeTriangles,byteTotal,triangles})
 });
 test('baked HLOD, layout bindings and all 15 bounded packs reproduce byte-for-byte without network',()=>{
-  assert.equal(catalog.version,2);assert.equal(digest(manifestBytes),catalog.sourceManifestSha256);
+  assert.equal(catalog.version,3);assert.equal(digest(manifestBytes),catalog.sourceManifestSha256);
   assert.equal(digest(JSON.stringify(m)),catalog.canonicalSha256);
   const files=compileOverview();for(const [f,b] of files)assert.deepEqual(readFileSync(url(f)),b);
   assert.equal(files.size,16);
   const refs=Object.values(catalog.packs);assert.ok(refs.every(r=>r.bytes<450000&&r.raw<=1500000));
-  assert.ok(refs.reduce((a,r)=>a+r.bytes,0)<2*1024*1024);
+  // NYH3 adds exact BIN/year and ring orientation to preserve resident windows;
+  // +183,834 B versus NYH2 with no extra requests, no silhouette/mesh growth.
+  assert.equal(refs.reduce((a,r)=>a+r.bytes,0),2253949);
+  assert.ok(refs.reduce((a,r)=>a+r.bytes,0)<2.25*1024*1024);
 });
 test('stage correct footprints once, keep live owners hidden across swaps, and release all geometry',async()=>{
   const root=new THREE.Group(),far=new THREE.MeshStandardMaterial(),owned=new Set(['7,4']),seen=new Set(),requests=[],release=[];

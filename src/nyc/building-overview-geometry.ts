@@ -1,26 +1,26 @@
 import * as THREE from "three";
 import {TILE,type Manifest} from "./model.ts";
 import {empireFarSource,graceFarSource} from "./historical-crown.ts";
-export type FootprintTile={id:string;ix:number;iz:number;parts:number;points:number;roofIndices:number;shapeVertices?:number;shapeIndices?:number;body:DataView};
+export type FootprintTile={id:string;ix:number;iz:number;parts:number;points:number;roofIndices:number;shapeVertices?:number;shapeIndices?:number;body:DataView;identity?:DataView};
 const maxPoints=16384,maxParts=2048;
 function check(ok:unknown):asserts ok{if(!ok)throw Error("Invalid distant building data.")}
 export function readFootprintPack(raw:ArrayBuffer,m:Manifest,name:string):FootprintTile[]{
   const view=new DataView(raw);
-  check(view.byteLength>=6&&view.getUint32(0)===0x4e594832);
+  check(view.byteLength>=6&&view.getUint32(0)===0x4e594833);
   const count=view.getUint16(4,true),tiles:FootprintTile[]=[],seen=new Set<string>();let offset=6;
   const expected=Object.values(m.tiles).filter(r=>r[0]===name&&r[3]>0).length;
   check(count===expected&&count>0&&count<=256);
   for(let t=0;t<count;t++){
-    check(offset+24<=raw.byteLength);
+    check(offset+28<=raw.byteLength);
     const ix=view.getInt16(offset,true),iz=view.getInt16(offset+2,true),id=ix+","+iz,
       parts=view.getUint16(offset+4,true),points=view.getUint16(offset+6,true),
-      roofIndices=view.getUint32(offset+8,true),length=view.getUint32(offset+12,true),shapeVertices=view.getUint32(offset+16,true),shapeIndices=view.getUint32(offset+20,true),ref=m.tiles[id];
-    offset+=24;
+      roofIndices=view.getUint32(offset+8,true),length=view.getUint32(offset+12,true),shapeVertices=view.getUint32(offset+16,true),shapeIndices=view.getUint32(offset+20,true),identityLength=view.getUint32(offset+24,true),ref=m.tiles[id];
+    offset+=28;
     check(!seen.has(id)&&ref?.[0]===name&&ref[3]===parts&&parts>0&&parts<=maxParts&&
       points>=parts*3&&points<=maxPoints&&roofIndices%3===0&&roofIndices<=points*6&&
       shapeVertices<=maxPoints&&shapeIndices%3===0&&shapeIndices<=shapeVertices*12&&points*2+shapeVertices+2048<=65535&&
-      length>=parts*8&&length<=raw.byteLength-offset);
-    seen.add(id);tiles.push({id,ix,iz,parts,points,roofIndices,shapeVertices,shapeIndices,body:new DataView(raw,offset,length)});offset+=length;
+      length>=parts*8&&identityLength>=7*parts&&identityLength<=6*parts+points/3&&length+identityLength<=raw.byteLength-offset);
+    seen.add(id);tiles.push({id,ix,iz,parts,points,roofIndices,shapeVertices,shapeIndices,body:new DataView(raw,offset,length),identity:new DataView(raw,offset+length,identityLength)});offset+=length+identityLength;
   }
   check(offset===raw.byteLength);return tiles;
 }

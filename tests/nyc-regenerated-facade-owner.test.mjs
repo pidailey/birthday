@@ -2,168 +2,124 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {gunzipSync} from "node:zlib";
-import {createHash} from "node:crypto";
 import * as THREE from "three";
 import {buildTileGeometry,disposeGroup} from "../src/nyc/mesh.ts";
-import {facadeOwnerRanges,maskableFacadeOwner,setFacadeOwners,facadeOwners} from "../src/nyc/facade-owner-mask.ts";
-import {RegeneratedFacadeOwner} from "../src/nyc/regenerated-facade-owner.ts";
-import {RegeneratedFacadeStage} from "../src/nyc/regenerated-facade-stage.ts";
-import {cityBuildingProfileFromTile} from "../src/nyc/facade-architecture/city-building-profile.ts";
-import {planOriginalFacade} from "../src/nyc/facade-architecture/regenerated-building.ts";
-import {buildNearFacade} from "../src/nyc/near-facade.ts";
-import {buildFacadeDetail} from "../src/nyc/facade-detail.ts";
-import {prepareHistoricalCrown,historicalCrownFor} from "../src/nyc/historical-crown.ts";
-import {buildingBounds,tileOrigin,tileIsLand} from "../src/nyc/model.ts";
+import {buildNearFacade,nearFacadeBudget} from "../src/nyc/near-facade.ts";
 import {buildResidentCollision,residentCollisionHit} from "../src/nyc/resident-collision.ts";
-import {projectEstateSeam,isRawEstateSeamPart,isRepairedEstateSeamPart} from "../src/nyc/estate-seam.ts";
+import {tileOrigin,buildingBounds} from "../src/nyc/model.ts";
+import {prepareHistoricalCrown,historicalCrownFor} from "../src/nyc/historical-crown.ts";
 import {MerchantLandmark} from "../src/nyc/merchant-model.ts";
-import {merchantPart,merchantFallbackVisible} from "../src/nyc/merchant-identity.ts";
+import {MERCHANT_POSE,prepareMerchantIdentity} from "../src/nyc/merchant-identity.ts";
+import {prepareCarnegieResidualPlan} from "../src/nyc/landmarks/carnegie-residual.ts";
+import {cityBuildingProfile} from "../src/nyc/facade-architecture/city-building-profile.ts";
+import {planOriginalFacade} from "../src/nyc/facade-architecture/regenerated-building.ts";
+import {RegeneratedFacadeStage,retireRegeneratedGroup} from "../src/nyc/regenerated-facade-stage.ts";
 
-const read=p=>readFileSync(new URL("../public/nyc-data/"+p,import.meta.url));
-const manifest=JSON.parse(read("manifest.json"));
-function actual(id){const [pack,off,len]=manifest.tiles[id],member=read(pack).subarray(off,off+len);return {tile:JSON.parse(gunzipSync(member)),bytes:Uint8Array.from(member).buffer}}
-function materials(){const maps=new Map();return new Proxy({}, {get:(_,k)=>{if(!maps.has(k))maps.set(k,new THREE.MeshStandardMaterial({vertexColors:true,name:k}));return maps.get(k)}})}
-const sha=a=>createHash("sha256").update(Buffer.from(a.buffer,a.byteOffset,a.byteLength)).digest("hex");
-const carriers=g=>g.children.filter(x=>x.isMesh&&facadeOwnerRanges(x).length);
-const midpoint=(e,b)=>{const o=tileOrigin(e.projected.id),r=buildingBounds(b[5]);return {x:o.x+(r.x1+r.x2)/2,z:o.z+(r.z1+r.z2)/2}};
-function resident(tile,parts,m=materials(),full=false){
- const projected=full?tile:{...tile,b:parts,land:[],coast:[],roads:[],walk:[],path:[],parks:[],centers:[],bridges:[],trees:[]};
- const mesh=buildTileGeometry(projected,m,false,tile),parent=new THREE.Group();parent.add(mesh);
- return {tile,projected,mesh,parent,m};
+const bytes=b=>Uint8Array.from(b).buffer;
+const asset=path=>readFileSync(new URL("../public/"+path,import.meta.url));
+const manifest=JSON.parse(asset("nyc-data/manifest.json"));
+function actual(id){
+  const [pack,off,len]=manifest.tiles[id],member=asset("nyc-data/"+pack).subarray(off,off+len);
+  return {tile:JSON.parse(gunzipSync(member)),bytes:bytes(member)};
 }
-function pump(owner,e,max=2500){let n=0;while(!owner.hasPrepared(e)&&owner.status().regeneratedPending&&n++<max)owner.pump();assert.ok(owner.hasPrepared(e),"complete staged owner expected");return n}
-function oldBuffers(g){return g.children.filter(x=>x.isMesh).map(x=>[x.name,sha(x.geometry.attributes.position.array),sha(x.geometry.attributes.uv?.array??new Float32Array())])}
-function assertVisibleIndex(mesh,excluded){
- const a=mesh.geometry.index,all=mesh.geometry.attributes.position.count,ranges=facadeOwnerRanges(mesh).filter(r=>excluded.has(r.owner));let expected=all-ranges.reduce((n,r)=>n+r.count,0);
- assert.equal(a?.count??all,expected);
- if(a){
-   assert.equal(mesh.geometry.drawRange.count,expected);
-   const clone=mesh.geometry.clone();assert.equal(clone.index.count,expected);assert.equal(clone.drawRange.count,expected);clone.dispose();
-   const out=a.array.subarray(0,a.count);assert.ok(out.every(v=>!ranges.some(r=>v>=r.start&&v<r.start+r.count)));
-   assert.equal(mesh.visible,expected>0);
- }
+function materials(){
+  const map=new Map();
+  return new Proxy({}, {get:(_,k)=>{if(!map.has(k))map.set(k,new THREE.MeshStandardMaterial({vertexColors:true,name:k}));return map.get(k)}});
 }
-test("exact full-tile mapped fallback buffers unchanged; true compact owner indices/clone and restoration preserve neighbors and roads",()=>{
- const {tile}=actual("9,5"),m=materials(),e=resident(tile,tile.b,m,true),target=tile.b[89],other=tile.b[111];
- assert.ok(maskableFacadeOwner(e.mesh,target)&&maskableFacadeOwner(e.mesh,other));const before=oldBuffers(e.mesh);
- assert.ok(carriers(e.mesh).every(o=>!o.geometry.index));
- const oldCollision=buildResidentCollision(tile),q=midpoint(e,target);assert.ok(residentCollisionHit(oldCollision,q.x,q.z));
- const raw=JSON.stringify(tile);setFacadeOwners(e.mesh,new Set([target]));
- for(const o of carriers(e.mesh))assertVisibleIndex(o,new Set([target]));
- assert.deepEqual(oldBuffers(e.mesh),before);assert.equal(JSON.stringify(tile),raw);
- assert.ok(residentCollisionHit(oldCollision,q.x,q.z));assert.ok(e.mesh.getObjectByName("Recorded streets").visible);
- setFacadeOwners(e.mesh,new Set([target,other]));for(const o of carriers(e.mesh))assertVisibleIndex(o,new Set([target,other]));
- setFacadeOwners(e.mesh,new Set());for(const o of carriers(e.mesh))assertVisibleIndex(o,new Set());assert.deepEqual(oldBuffers(e.mesh),before);
- // Exact owner object, not a cloned tuple or another BIN.
- assert.throws(()=>setFacadeOwners(e.mesh,new Set([structuredClone(target)])));assert.equal(facadeOwners(e.mesh).size,0);
- disposeGroup(e.mesh);
-});
-test("whole source-backed Merchant replaces a generated loading/failure fallback atomically; only exact prospective owner leaves legacy near/light",async()=>{
- const {tile}=actual("9,5"),m=materials(),target=tile.b[108],neighbor=tile.b[89],e=resident(tile,tile.b,m,true);
- const actualGroup=new THREE.Group();actualGroup.add(new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial()));
- const landmark=new MerchantLandmark(async()=>actualGroup,()=>true);
- const own=new RegeneratedFacadeOwner(m,{excludeWhole:(entry,b)=>b!==target||landmark.active(entry)&&merchantPart(entry.projected,b)});
- const p0=midpoint(e,target);
- own.reconcile([e],p0,false);pump(own,e);assert.ok(own.commitPrepared(e));assert.ok(own.active(e).has(target));assert.ok(maskableFacadeOwner(e.mesh,target));
- landmark.sync(e,p0,()=>true,()=>assert.fail(),()=>{});await new Promise(r=>setImmediate(r));
- landmark.sync(e,p0,()=>true,()=>{own.withdraw(e,target);merchantFallbackVisible(e.mesh,false)},()=>{});
- assert.ok(landmark.active(e));assert.ok(!own.active(e).has(target));assert.ok(e.mesh.children.filter(x=>x.userData.merchantFallback).every(x=>!x.visible));assert.ok(actualGroup.parent===e.mesh);
- // Another unrelated owner mask/restore must not resurrect the hidden whole asset tags.
- setFacadeOwners(e.mesh,new Set([neighbor]));setFacadeOwners(e.mesh,new Set());assert.ok(e.mesh.children.filter(x=>x.userData.merchantFallback).every(x=>!x.visible));
- own.reconcile([e],p0,false);assert.equal(own.status().regeneratedPending,null);own.dispose();landmark.evict(e,()=>{});disposeGroup(e.mesh);
- const p={...tile,b:[neighbor]},focus={x:neighbor[5][0][0]/10,z:neighbor[5][0][1]/10+4};
- const orig=buildNearFacade(p,m,false,focus),next=buildNearFacade(p,m,false,focus,undefined,undefined,false,new Set([neighbor]));
- const light=buildFacadeDetail(p,m,false,focus),masked=buildFacadeDetail(p,m,false,focus,undefined,false,new Set([neighbor]));
- assert.ok(orig.children.length&&light.children.length);assert.equal(next.children.length,0);assert.equal(masked.children.length,0);
- for(const g of [orig,next,light,masked])disposeGroup(g);
-});
-test("late/failed preparation stays fully old; exact complete owner then atomic swap preserves foundation and releases on eviction",()=>{
- const {tile}=actual("9,5"),b=tile.b[111],e=resident(tile,[b]);
- const owner=new RegeneratedFacadeOwner(e.m),p=midpoint(e,b);owner.reconcile([e],p,false);
- owner.pump();assert.ok(!owner.active(e).size);assert.ok(carriers(e.mesh).every(x=>x.geometry.index===null));
- const pages=pump(owner,e);assert.ok(pages>=1);assert.ok(!owner.active(e).size&&owner.prospective(e).has(b));
- // No scene attachment or coarse mutation even after all generated buffers exist.
- assert.ok(carriers(e.mesh).every(x=>x.geometry.index===null));
- assert.ok(owner.commitPrepared(e));assert.ok(owner.active(e).has(b));const generated=e.mesh.children.find(o=>o.userData.regeneratedFacade?.bin===b[3]);assert.ok(generated);
- assert.ok(generated.getObjectByName("Mapped below-grade facade foundation"));assert.ok(generated.children.some(o=>o.isInstancedMesh));
- const glass=generated.children.filter(o=>o.isInstancedMesh&&o.geometry.hasAttribute("roomLayout"));
- assert.ok(glass.length>0);
- for(const pane of glass){const a=pane.geometry.getAttribute("roomLayout");assert.ok(a.isInstancedBufferAttribute);assert.equal(a.count,pane.count);assert.equal(pane.geometry.getAttribute("color").count,pane.geometry.getAttribute("position").count);assert.ok(Array.from(a.array).every(Number.isFinite))}
- for(const o of carriers(e.mesh)){assertVisibleIndex(o,new Set([b]));assert.equal(o.geometry.index.count,0);assert.equal(o.visible,false)}
- const plan=planOriginalFacade(b,cityBuildingProfileFromTile(b));assert.equal(owner.status().regeneratedCells,plan.cost.instances);assert.equal(owner.status().regeneratedTriangles,plan.cost.triangles);
- let releases=0,num=0;generated.traverse(o=>{if(o.isMesh){num++;o.geometry.addEventListener("dispose",()=>releases++)}});
- owner.evict(e);assert.equal(releases,num);assert.equal(owner.status().regeneratedOwners,0);for(const o of carriers(e.mesh))assertVisibleIndex(o,new Set());
- // Stale ready group cannot publish into a retired/unattached tile.
- owner.reconcile([e],p,false);pump(owner,e);e.mesh.removeFromParent();assert.equal(owner.commitPrepared(e),false);assert.equal(owner.active(e).size,0);
- e.parent.add(e.mesh);owner.reconcile([e],p,false);owner.evict(e);assert.equal(owner.status().regeneratedPending,null);owner.dispose();disposeGroup(e.mesh);
- // A failed role setup is never retried on every tick and does not mask anything.
- const fm=materials(),f=resident(tile,[b],fm),bad=new Proxy(fm,{get:(target,k)=>String(k).startsWith("close")?(()=>{throw Error("fixture absent material")})():target[k]});
- const failed=new RegeneratedFacadeOwner(bad);failed.reconcile([f],midpoint(f,b),false);
- for(let i=0;i<100&&failed.status().regeneratedPending;i++)failed.pump();
- assert.equal(failed.status().regeneratedPending,null);failed.reconcile([f],midpoint(f,b),false);assert.equal(failed.status().regeneratedPending,null);
- assert.ok(carriers(f.mesh).every(o=>o.geometry.index===null));failed.dispose();disposeGroup(f.mesh);
-});
-test("partial actual Flatiron and Jefferson source upper bodies remain unchanged; regenerate only to actual absolute wallTop",async()=>{
- for(const [id,bin] of [["10,2",1016278],["8,4",1082668]]){
-  const {tile,bytes}=actual(id);await prepareHistoricalCrown(tile,bytes,manifest);
-  const b=tile.b.find(x=>x[3]===bin),crown=historicalCrownFor(tile,b);assert.ok(crown);
-  const e=resident(tile,[b]),o=new RegeneratedFacadeOwner(e.m,{wallTop:()=>b[1]/10+1}),sourceMeshes=e.mesh.children.filter(x=>x.name.startsWith("Historical source landmark"));
-  assert.ok(sourceMeshes.length>=2);const hashes=sourceMeshes.map(x=>sha(x.geometry.attributes.position.array));
-  o.reconcile([e],midpoint(e,b),false);pump(o,e);assert.ok(o.commitPrepared(e));
-  const g=e.mesh.children.find(x=>x.userData.regeneratedFacade?.bin===bin);assert.equal(g.userData.regeneratedFacade.wallTop,crown.wallTop);
-  for(const mesh of g.children.filter(x=>x.isInstancedMesh)){assert.ok(mesh.boundingBox.max.y<=crown.wallTop+.001);assert.ok(mesh.boundingBox.min.y>=b[1]/10-.001)}
-  assert.deepEqual(sourceMeshes.map(x=>sha(x.geometry.attributes.position.array)),hashes);assert.ok(sourceMeshes.every(x=>x.visible&&!x.geometry.index));
-  o.dispose();disposeGroup(e.mesh);
- }
-});
-test("largest actual Manhattan source owner stages all 41,202 bays and 3,122,726 tris despite soft cap, evicts lower-priority full owner",()=>{
- const {tile}=actual("8,0"),building=tile.b[48],small=tile.b[55],e=resident(tile,[small,building]);
- assert.equal(building[3],1088961);const plan=planOriginalFacade(building,cityBuildingProfileFromTile(building));assert.equal(plan.cost.instances,41202);assert.equal(plan.cost.triangles,3122726);
- const o=new RegeneratedFacadeOwner(e.m),origin=tileOrigin(tile.id),a={x:origin.x+156.8,z:origin.z+81.9},nearGiant={x:origin.x+162.5598245698908,z:origin.z+156.67647147446564};
- const residentCollision=buildResidentCollision(tile);
- for(const p of [a,nearGiant]){assert.ok(tileIsLand(tile,p.x-origin.x,p.z-origin.z));assert.ok(!residentCollisionHit(residentCollision,p.x,p.z))}
- o.reconcile([e],a,false);pump(o,e);assert.ok(o.commitPrepared(e));assert.ok(o.active(e).has(small));
- // Move closer to giant while neighboring small remains within retention:
- // nearest owner > soft desktop aggregate triangle capacity, so admit alone.
- o.reconcile([e],nearGiant,false);assert.ok(!o.active(e).has(small));assert.ok(o.status().regeneratedPending);
- assert.equal(o.status().regeneratedPending.total,41202);o.pump();assert.ok(!o.active(e).has(building));assert.ok(!facadeOwners(e.mesh).has(building));
- const frames=pump(o,e,4500);assert.ok(frames>1);assert.ok(!o.active(e).has(building));assert.ok(o.commitPrepared(e));
- const status=o.status();console.log("actual giant full stage frames / stats",frames,status);
- assert.equal(status.regeneratedOwners,1);assert.equal(status.regeneratedCells,41202);assert.equal(status.regeneratedTriangles,3122726);assert.ok(status.regeneratedDraws>0&&status.regeneratedBytes>0);
- assert.ok(o.active(e).has(building));o.dispose();disposeGroup(e.mesh);
+
+test("canonical near façades use the existing bounded street geometry, even at a giant formerly eligible for 3.1 million triangles",()=>{
+  const {tile}=actual("8,0"),b=tile.b[48],only={...tile,b:[b]},focus={x:162.5598245698908,z:156.67647147446564};
+  assert.equal(b[3],1088961);
+  const before=JSON.stringify(b),space=buildResidentCollision(tile),origin=tileOrigin(tile.id);
+  assert.equal(residentCollisionHit(space,focus.x+origin.x,focus.z+origin.z),false,"known accessible street position");
+  for(const mobile of [true,false]){
+    const out=buildNearFacade(only,materials(),mobile,focus);
+    assert.ok(out.userData.triangles>0 && out.userData.triangles<=nearFacadeBudget(mobile).triangles);
+    assert.ok(out.children.every(mesh=>!mesh.isInstancedMesh && !mesh.userData.regeneratedFacade));
+    assert.equal(JSON.stringify(b),before);
+    disposeGroup(out);
+  }
 });
 
-test("exact repaired House gate projection is eligible with geometry-only profile; known malformed raw ring never regenerates",()=>{
- const {tile}=actual("7,4"),projected=projectEstateSeam(tile),fixed=projected.b.find(b=>isRepairedEstateSeamPart(tile,b)),raw=tile.b.find(b=>isRawEstateSeamPart(tile,b));
- assert.ok(fixed&&raw&&fixed!==raw);
- const e=resident(tile,[fixed]),o=new RegeneratedFacadeOwner(e.m);
- assert.equal(cityBuildingProfileFromTile(fixed).evidence,"geometry-only");o.reconcile([e],midpoint(e,fixed),false);pump(o,e);assert.ok(o.commitPrepared(e));assert.ok(o.active(e).has(fixed));
- const plan=planOriginalFacade(fixed,cityBuildingProfileFromTile(fixed));assert.equal(o.status().regeneratedCells,plan.cost.instances);assert.equal(o.status().regeneratedTriangles,plan.cost.triangles);o.dispose();disposeGroup(e.mesh);
- const bad=resident(tile,[raw]),never=new RegeneratedFacadeOwner(bad.m);never.reconcile([bad],midpoint(bad,raw),false);assert.equal(never.status().regeneratedPending,null);never.dispose();disposeGroup(bad.mesh);
+test("an admitted individual landmark still atomically takes only its tagged parcel and restores the mapped fallback",async()=>{
+  const {tile,bytes:member}=actual("9,5");
+  await prepareMerchantIdentity(tile,member);
+  const m=materials(),base=buildTileGeometry(tile,m,false,tile),parent=new THREE.Group();parent.add(base);
+  const entry={tile,projected:tile,mesh:base},p={x:MERCHANT_POSE.worldX,z:MERCHANT_POSE.worldZ};
+  const source=new THREE.Group();source.add(new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial()));
+  const owner=new MerchantLandmark(async()=>source);
+  const fallback=base.children.filter(mesh=>mesh.userData.merchantFallback),street=base.getObjectByName("Recorded streets");
+  assert.ok(fallback.length>0 && street.visible);
+  const unaffected=base.children.filter(mesh=>mesh.isMesh&&!mesh.userData.merchantFallback);
+  const buffers=unaffected.map(mesh=>[mesh.visible,mesh.geometry.index,mesh.geometry.attributes.position]);
+  const space=buildResidentCollision(tile),bounds=buildingBounds(tile.b[108][5]),origin=tileOrigin(tile.id);
+  const inside=()=>residentCollisionHit(space,origin.x+(bounds.x1+bounds.x2)/2,origin.z+(bounds.z1+bounds.z2)/2);
+  let commits=0,rollbacks=0;
+  const update=(safe)=>owner.sync(entry,p,()=>safe,()=>commits++,()=>rollbacks++);
+  assert.ok(inside());update(true);await new Promise(resolve=>setImmediate(resolve));update(false);
+  assert.ok(fallback.every(mesh=>mesh.visible));assert.equal(source.parent,null);
+  update(true);assert.ok(owner.active(entry));assert.equal(commits,1);assert.equal(source.parent,base);
+  assert.ok(fallback.every(mesh=>!mesh.visible));assert.ok(inside());
+  owner.evict(entry,()=>rollbacks++);assert.equal(rollbacks,1);assert.ok(fallback.every(mesh=>mesh.visible));
+  unaffected.forEach((mesh,i)=>{assert.equal(mesh.visible,buffers[i][0]);assert.equal(mesh.geometry.index,buffers[i][1]);assert.equal(mesh.geometry.attributes.position,buffers[i][2])});
+  assert.ok(street.visible&&inside());disposeGroup(base);
 });
 
-test("retirement listener fault still releases every other generated owner resource and increments revision after restoring original",()=>{
- const {tile}=actual("9,5"),b=tile.b[111],e=resident(tile,[b]),o=new RegeneratedFacadeOwner(e.m);
- o.reconcile([e],midpoint(e,b),false);pump(o,e);assert.ok(o.commitPrepared(e));
- const g=e.mesh.children.find(x=>x.userData.regeneratedFacade?.bin===b[3]);let n=0,attempts=0,first;
- g.traverse(x=>{if(x.isMesh){n++;x.geometry.addEventListener("dispose",()=>attempts++);first??=x}});
- first.geometry.addEventListener("dispose",()=>{throw new Error("fixture driver dispose fault")});
- const rev=o.revision(e);o.evict(e);assert.equal(attempts,n);assert.ok(n>1);assert.ok(o.revision(e)>rev);
- assert.equal(o.active(e).size,0);assert.equal(facadeOwners(e.mesh).size,0);assert.equal(g.parent,null);assert.equal(o.status().regeneratedRetirementFaults,1);
- assert.ok(o.diagnosticError() instanceof AggregateError);assert.match(String(o.diagnosticError().errors[0]),/fixture driver dispose fault/);
- for(const mesh of carriers(e.mesh))assertVisibleIndex(mesh,new Set());o.dispose();disposeGroup(e.mesh);
+test("historical upper-source Flatiron and Jefferson geometry remains present above canonical street façades",async()=>{
+  for(const [id,bin] of [["10,2",1016278],["8,4",1082668]]){
+    const {tile,bytes:member}=actual(id);await prepareHistoricalCrown(tile,member,manifest);
+    const b=tile.b.find(part=>part[3]===bin),crown=historicalCrownFor(tile,b);assert.ok(crown&&!crown.wholeSource);
+    const only={...tile,b:[b]},m=materials(),base=buildTileGeometry(only,m,false,tile);
+    const source=base.children.filter(mesh=>mesh.name.startsWith("Historical source landmark"));
+    assert.ok(source.length>=2);const arrays=source.map(mesh=>mesh.geometry.attributes.position.array.slice());
+    const f={x:b[5][0][0]/10,z:b[5][0][1]/10};
+    for(const mobile of [true,false]){
+      const detail=buildNearFacade(only,m,mobile,f);base.add(detail);
+      source.forEach((mesh,i)=>{assert.ok(mesh.visible);assert.deepEqual(mesh.geometry.attributes.position.array,arrays[i])});
+      detail.removeFromParent();disposeGroup(detail);
+    }
+    disposeGroup(base);
+  }
 });
 
-test("pending nearest rank uses current true boundary distance; cancel both ways before giant publication without jitter churn",()=>{
- const {tile}=actual("8,0"),large=tile.b[48],small=tile.b[55],e=resident(tile,[small,large]),o=new RegeneratedFacadeOwner(e.m);
- const origin=tileOrigin(tile.id),smallPoint={x:origin.x+156.8,z:origin.z+81.9},largePoint={x:origin.x+162.5598245698908,z:origin.z+156.67647147446564};
- const smallPlan=planOriginalFacade(small,cityBuildingProfileFromTile(small));
- o.reconcile([e],smallPoint,false);assert.equal(o.status().regeneratedPending.total,smallPlan.cost.instances);
- o.pump();const before=o.status().regeneratedPending?.cells;assert.ok(before>0);
- o.reconcile([e],{x:smallPoint.x+.01,z:smallPoint.z+.01},false);assert.equal(o.status().regeneratedPending.cells,before);
- o.reconcile([e],largePoint,false);assert.equal(o.status().regeneratedPending.total,41202);assert.equal(o.status().regeneratedPending.cells,0);
- o.pump();assert.ok(o.status().regeneratedPending.cells>0);
- o.reconcile([e],smallPoint,false);assert.equal(o.status().regeneratedPending.total,smallPlan.cost.instances);
- assert.equal(o.status().regeneratedPending.cells,0);assert.equal(o.active(e).size,0);assert.ok(carriers(e.mesh).every(x=>x.geometry.index===null));
- o.dispose();disposeGroup(e.mesh);
+async function townhouseStage(m=materials()){
+  const {tile,bytes:member}=actual("15,-7");
+  const residual=await prepareCarnegieResidualPlan(tile,manifest,member,
+    bytes(asset("nyc-landmarks/carnegie-admission-69918534c491d7ad.json")),
+    bytes(asset("nyc-landmarks/carnegie-residual-8bdc8dd4f3babd0b.json")));
+  assert.ok(residual);
+  const building=residual.townhouse.building,profile=cityBuildingProfile(building),plan=planOriginalFacade(building,profile);
+  assert.ok(plan && plan.edges.length===16);
+  return {stage:new RegeneratedFacadeStage(building,profile,plan,m),plan};
+}
+function finish(stage){
+  for(let i=0;!stage.ready&&i<1000;i++)stage.step(1024,32,Infinity);
+  assert.ok(stage.ready);return stage.take();
+}
+test("Carnegie's admitted adjoining townhouse retains detached, fully paged geometry and valid per-instance glazing",async()=>{
+  const {stage,plan}=await townhouseStage();
+  stage.step(1,1,Infinity);assert.ok(!stage.ready);assert.throws(()=>stage.take(),/not complete/);
+  const {group,cost}=finish(stage);
+  assert.equal(group.parent,null);assert.equal(cost.cells,plan.cost.instances);assert.equal(cost.triangles,plan.cost.triangles);
+  assert.ok(group.getObjectByName("Mapped below-grade facade foundation"));
+  const glazing=group.children.filter(mesh=>mesh.isInstancedMesh&&mesh.geometry.hasAttribute("roomLayout"));
+  assert.ok(glazing.length);
+  for(const mesh of glazing){
+    const a=mesh.geometry.getAttribute("roomLayout");
+    assert.ok(a.isInstancedBufferAttribute);assert.equal(a.count,mesh.count);
+    assert.equal(mesh.geometry.attributes.color.count,mesh.geometry.attributes.position.count);
+    assert.ok(a.array.every(Number.isFinite));
+  }
+  let releases=0,total=0;group.traverse(o=>{if(o.isMesh){total++;o.geometry.addEventListener("dispose",()=>releases++)}});
+  retireRegeneratedGroup(group);assert.equal(releases,total);assert.equal(group.children.length,0);
+});
+test("landmark-stage cleanup still retires other pages after a geometry dispose listener fails",async()=>{
+  const {stage}=await townhouseStage(),{group}=finish(stage);
+  const parent=new THREE.Group();parent.add(group);
+  let count=0,attempts=0,first;
+  group.traverse(o=>{if(o.isMesh){count++;first??=o;o.geometry.addEventListener("dispose",()=>attempts++)}});
+  assert.ok(count>1);
+  first.geometry.addEventListener("dispose",()=>{throw Error("fixture driver dispose fault")});
+  assert.throws(()=>retireRegeneratedGroup(group),e=>e instanceof AggregateError && String(e.errors[0]).includes("fixture driver dispose fault"));
+  assert.equal(group.parent,null);assert.equal(group.children.length,0);assert.equal(attempts,count);
 });
