@@ -20,6 +20,7 @@ export function finishDetailMaps(kind:DetailFinish,mobile=isMobileScreen(navigat
       },srgb);
       t.wrapS=t.wrapT=THREE.RepeatWrapping;
       t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;
+      t.userData.traceSafeProcedural=true;
       t.anisotropy=mobile?2:4;t.name=kind+(srgb?" sRGB reflectance":" linear packed height/roughness/metalness");
       return t;
     }

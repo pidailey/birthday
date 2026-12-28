@@ -25,6 +25,7 @@ export function finishes() {
     const color=texture(maps.pixels,true), relief=texture(maps.linear,false);
     assertTextureColorSpaces(color,relief);
     for(const map of [color,relief]){
+      map.userData.traceSafeProcedural=true;
       map.wrapS=map.wrapT=THREE.RepeatWrapping;
       map.repeat.set(8/slabs,8/slabs);
     }
@@ -92,6 +93,7 @@ export function finishes() {
         const image=c.createImageData(w,h);image.data.set(data);c.putImageData(image,0,0);
       },srgb);
       map.wrapS=map.wrapT=THREE.RepeatWrapping;
+      map.userData.traceSafeProcedural=true;
       return map;
     };
     const result={color:texture(maps.pixels,true),linear:texture(maps.linear,false)};
@@ -109,6 +111,7 @@ export function finishes() {
   const lime=grain(78,(x,y)=>136+Math.sin(.55*x+Math.sin(y*.36))*4);
   lime.wrapS=lime.wrapT=THREE.RepeatWrapping;
   lime.repeat.set(9,6);
+  for(const map of [lime,satinGrain])map.userData.traceSafeProcedural=true;
   palette.trim.bumpMap=lime;palette.trim.bumpScale=.006;
   palette.walnut.bumpMap = palette.walnut.roughnessMap;
   palette.walnut.bumpScale = .007;

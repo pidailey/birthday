@@ -44,6 +44,7 @@ import { createTVOS } from "../tvos";
 import { appleRenderScale, createDrawWatchdog, protectOverlay, createFrameMeter, createRoomDrawGate, hasPhoneVideo, isMobileScreen } from "../video-render";
 import { ClippingGroup } from "three/webgpu";
 import { applyTextureFiltering, openRoomRenderer, roomEffects } from "./renderer";
+import { createPlanarReflections } from "./planar-reflections";
 import {GRAPHICS_STATUS_MARKUP,refreshGraphicsStatus,isGraphicsNoop} from "../graphics-live-status.ts";
 import { GRAPHICS_KEY, presetForDevice, REFLECTION_OPTIONS, loadGraphics, wantsRoomPostFX, wantsSunShadows, wantsExteriorSunShadows } from "../graphics-settings";
 
@@ -887,7 +888,10 @@ roomReflections.update(camera.position.y,camera.position.x,camera.position.z,zon
   var submitStart=performance.now();
   output.gpuTiming.draw(now,!!G.meter,()=>{
     output.drawMetrics.draw(()=>{
-      const draw=()=>effects.draw(postEffectsEnabled(),G.q==="ultra");
+      const draw=()=>{
+        planarReflections?.update(now,G.reflections==="high"&&!compatibilityEffects&&!output.apple);
+        return effects.draw(postEffectsEnabled(),G.q==="ultra",G.q==="med"&&G.reflections!=="high");
+      };
       if(photoMode?.active)photoMode.render(renderer,glEl,()=>{home.city.stream(camera);return draw();});
       else draw();
     },()=>glEl.dataset.postEffects);
@@ -949,7 +953,7 @@ cityStats:()=>({...home.city.world.status(),quality:home.city.quality,reduced:ho
 graphicsDiagnostics:()=>({...rendererMemoryEstimate(renderer.info.memory,attachmentBytes),...frameMeter.stats,
   ...output.drawMetrics.read(!output.lost),
   backend:output.native?"webgpu":"webgl2",gpuFrameMs:output.gpuTiming.gpuFrameMs,gpuPending:output.backlog.pending,
-  transparency:transparentCoverage.stats,interactionWarmup:interactionWarmup?.stats()??null,recoveryReady:recovery!==null,...(recovery?.stats??{})}),state:L,toggle:tog,speaker:spk,scenes:Sc,onComputer:null,refresh:refresh};
+  planarReflection:typeof planarReflections==="undefined"?null:planarReflections?.status()??null,transparency:transparentCoverage.stats,interactionWarmup:interactionWarmup?.stats()??null,recoveryReady:recovery!==null,...(recovery?.stats??{})}),state:L,toggle:tog,speaker:spk,scenes:Sc,onComputer:null,refresh:refresh};
 function ico(p,f){return'<svg viewBox="0 0 24 24" width="20" height="20" fill="'+(f?"currentColor":"none")+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+"</svg>"}
 var deviceRooms=mountDeviceRooms({desk:dk,tv:tg,hub:bd});
 for(var deviceRoot of deviceRooms.roots)deviceRoot.traverse(function(o){if(o.userData.f)o.userData.roomDevice=true});
@@ -985,10 +989,11 @@ void whenBakedReflectionsReady();
 var setBedroomProbeStrength=await installLightProbes(scene,home.groups,runtimeSignal);
 runtimeSignal.throwIfAborted();
 var updateFixtures=keepFixtureLights(scene,home.groups,[dk,tg,bd]);
-var roomReflections,effects;
+var roomReflections,effects,planarReflections;
 function attachEffects(){
   roomReflections=createRoomReflections(home.estate,home.cinema,home.liftShaft);
   effects=roomEffects(renderer,scene,camera,mobileVideoBudget);
+  planarReflections=createPlanarReflections(renderer,scene,camera,mobileVideoBudget);
   roomReflections.setMode(G.reflections);
 }
 function releaseEffects(){
@@ -996,7 +1001,8 @@ function releaseEffects(){
   try{roomReflections?.setMode("off")}catch{}
   try{roomReflections?.dispose()}catch{}
   try{effects?.dispose()}catch{}
-  roomReflections=effects=undefined;
+  try{planarReflections?.dispose()}catch{}
+  roomReflections=effects=planarReflections=undefined;
 }
 recovery=createRendererRecovery({
   now:()=>performance.now(),signal:runtimeSignal,visible:()=>!document.hidden,
@@ -1069,6 +1075,7 @@ if(output.native&&!output.hdr&&!output.apple&&!mobileVideoBudget&&typeof request
 }
 applyAniso();applyDetail();applySunShadows(true);fpsEl.style.display=G.meter?"block":"none";
 photoMode=createPhotoMode({
+  tracing:()=>output.native&&!output.apple&&!output.lost?{renderer:output.renderer,scene,mobile:mobileVideoBudget}:null,
   signal:runtimeSignal,camera:()=>camera,floor:()=>home.physicalFloor,
   zone:()=>houseZone(camera.position.x,camera.position.z),
   canEnter:()=>!!((awake||sitting)&&!tw&&!echoOpen&&!cupBusy&&!window.WINFULL&&!studioFocus&&

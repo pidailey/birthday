@@ -1,7 +1,8 @@
 import {DoubleSide,DataTexture,LinearFilter,LinearMipmapLinearFilter,RepeatWrapping,type Material,type Texture} from "three";
-import {MeshStandardNodeMaterial} from "three/webgpu";
+import {MeshPhysicalNodeMaterial,MeshStandardNodeMaterial} from "three/webgpu";
 import {PAVEMENT_WEAR_METRES,PAVEMENT_WEAR_SIZE,pavementWearPixels,wetBasinPixels,WET_FIELD_SIZE} from "./pavement-field.ts";
 import {Fn,If,attribute,cameraPosition,cameraViewMatrix,float,materialEmissive,materialColor,materialNormal,materialRoughness,mix,normalView,normalViewGeometry,normalWorldGeometry,positionViewDirection,positionWorld,smoothstep,texture,time,uniform,uv,vec2,vec3,vec4} from "three/tsl";
+import {installPlanarSurface} from "../rooms/planar-surface.ts";
 import {CORE_BOUNDS} from "../rooms/mansion/core-bounds.ts";
 import {WET_PAVEMENT as P,unit} from "./wet-pavement-model.ts";
 
@@ -51,6 +52,12 @@ export function paving(){
   const damage=texture(aging,ground.mul(1/PAVEMENT_WEAR_METRES));
   // Macro variation modulates the repeated fine field to suppress an obvious
   // tiled pattern. Broad basins are in the existing spare alpha channel.
+  // The authored wear field already controls visible fissures. Its metric
+  // gradient gives dry edges a shallow physical normal, without moving the
+  // collision/road surface or putting a new decal over the photographed rock.
+  const pitch=PAVEMENT_WEAR_METRES/PAVEMENT_WEAR_SIZE;
+  const wearUV=ground.mul(1/PAVEMENT_WEAR_METRES),du=1/PAVEMENT_WEAR_SIZE;
+  const damageX=texture(aging,wearUV.add(vec2(du,0))),damageZ=texture(aging,wearUV.add(vec2(0,du)));
   const cracks=damage.r.mul(macro.g.mul(.6).add(.4));
   const patch=damage.g.mul(macro.r.mul(.5).add(.5));
   const stain=damage.b.mul(fine.g.mul(.55).add(.45));
@@ -105,27 +112,39 @@ export function paving(){
     // than amplify specular energy. Dry maps preserve the previous values.
     const filmRoughness=mix(dryRoughness,dryRoughness.min(road?.30:.40),damp);
     m.roughnessNode=mix(filmRoughness,rain.mul(.046).add(.046),puddle);
-    const flattened=mix(materialNormal,normalViewGeometry,damp.mul(.44).add(puddle.mul(.56)).clamp(0,1));
+    const dx=damageX.r.sub(damage.r).mul(road?.0045:.002).sub(damageX.g.sub(damage.g).mul(road?.002:.0006)).div(pitch);
+    const dz=damageZ.r.sub(damage.r).mul(road?.0045:.002).sub(damageZ.g.sub(damage.g).mul(road?.002:.0006)).div(pitch);
+    const dryDetailedNormal=materialNormal.add(cameraViewMatrix.mul(vec4(dx,0,dz,0)).xyz).normalize();
+    const flattened=mix(dryDetailedNormal,normalViewGeometry,damp.mul(.44).add(puddle.mul(.56)).clamp(0,1));
     m.normalNode=flattened.add(rippleVector.mul(puddle)).normalize();
+    installPlanarSurface(m,"puddle",puddle,()=>wet.value>P.poolStart);
     return m;
   };
 }
 
 // Mid-distance walls share four bays/floors per atlas. Per-cell optical
 // variation uses a tiny aligned mask, not new draw calls or transparency.
-export function buildingSkin(map:Texture,glass:boolean,mask?:Texture){
-  const m=new MeshStandardNodeMaterial({map,side:DoubleSide,vertexColors:true,roughness:glass?.51:.83,metalness:0});
+export function buildingSkin(map:Texture,glass:boolean,mask?:Texture):MeshStandardNodeMaterial{
+  const m=new MeshPhysicalNodeMaterial({map,side:DoubleSide,vertexColors:true,roughness:glass?.44:.83,metalness:0});
   const cell=uv().mul(4).floor(),tint=attribute("color","vec3");
   const seed=cell.x.mul(.75488).add(cell.y.mul(.56984)).add(tint.r.mul(13)).fract();
   const light=seed.mul(seed.add(19.3)).fract(),streak=uv().x.mul(7.61).add(tint.b.mul(12)).sin().mul(.035).add(.96);
-  const pane=mask?texture(mask,uv()).r:float(glass?.85:0);
+  // R records interior dressing; G keeps smooth exterior glass reflective
+  // over blinds and curtains. Painted mullions and masonry have zero G.
+  const pane=mask?texture(mask,uv()).g:float(glass?.85:0);
+  const through=mask?texture(mask,uv()).r:pane;
   if(mask)m.addEventListener("dispose",()=>mask.dispose());
   const facing=normalView.dot(positionViewDirection).abs().clamp(0,1);
-  const glancing=facing.oneMinus().pow(2);
-  const glassHue=mix(materialColor.rgb,materialColor.rgb.mul(float(.86).add(light.mul(.24))),pane);
-  m.colorNode=glassHue.mul(streak).mul(mix(float(1),float(1).add(glancing.mul(.13)),pane));
-  m.roughnessNode=mix(materialRoughness,light.mul(.10).add(.18),pane);
-  m.metalnessNode=pane.mul(.10);
+  const glancing=facing.oneMinus().pow(5);
+  // A coated curtain-wall doublet is represented with an effective Fresnel
+  // IOR. The PBR environment lobe, not a brighter diffuse hex colour, reflects
+  // the real sky. Masonry remains a rough dielectric, never metallic.
+  const interior=materialColor.rgb.mul(float(glass?.67:.82).add(light.mul(.14))).mul(through.mul(.15).add(.85));
+  m.colorNode=mix(materialColor.rgb,interior.mul(glancing.mul(-.32).add(1)),pane).mul(streak);
+  m.metalnessNode=float(0);
+  m.iorNode=mix(float(1.46),light.mul(.09).add(glass?1.91:1.53),pane);
+  m.roughnessNode=mix(materialRoughness.clamp(.45,.99),light.mul(.068).add(glass?.048:.068),pane);
   m.emissiveNode=materialEmissive.mul(smoothstep(.35,.6,light));
+  if(glass)installPlanarSurface(m,"glass",pane);
   return m;
 }

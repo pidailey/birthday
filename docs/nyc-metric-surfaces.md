@@ -1,0 +1,9 @@
+# Manhattan surface detail
+
+- **Building edges.** The upper wall ends at its profiled cornice; the two no longer overlap. Bands turn inward before meeting the unchanged roof. No new measured roof or floor. Near mapped frontages add sloped stone sills with underside drip cuts and bent metal door pulls.
+- **Glass.** Dielectric glazing uses surface roughness and Fresnel response; a coated curtain wall is more reflective than an ordinary opening. The outside remains glossy in front of curtains. Opaque projected rooms are illustrative, not transparent or photographed interiors.
+- **Brick.** Four near brick finishes use the original local albedo, GL normal and roughness maps. A seven-step near parallax pass follows a packed, normal-derived depth tile at 7–9 mm maximum; this is photographic surface relief, not extra wall geometry or surveyed mortar depth. It fades by 23 m. A failed asset keeps the existing PBR surface. Rebuild the single 256 KiB linear atlas with `python scripts/build-nyc-brick-relief.py` (NumPy/Pillow). [CC0 source receipts](../public/nyc-data/textures/credits.json), [street sources](../public/nyc-data/textures/street/sources.json).
+- **Road and pavement.** The same metric crack/patch field drives dry normals and fills under wet film. Supported near curbs use rounded, jointed blocks; near expansion joints have a shallow geometric sealant bed. Rigid cast lids use one instanced draw per detail tile, with a sloped seat and raised tread; uneven ground keeps the conforming mark. No change to collision or road elevations.
+- **Grass.** Folded instanced grass is illustrative and restricted to sampled, mapped park triangles. It excludes roads, paths, sidewalks, structures and the protected estate. Nearby grass streams with the existing detail tier, not across the whole island at once.
+
+Run `node --test tests/nyc-{metric-castings,fabric-geometry}.test.mjs` plus the existing roof, street and façade suites.

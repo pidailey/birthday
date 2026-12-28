@@ -1,3 +1,4 @@
+import {formedTube} from "../../formed-hardware.ts";
 import { sharedSwitch } from "../../../party-state";
 import * as THREE from "three";
 import { cylG } from "../../auditorium/prop";
@@ -20,8 +21,10 @@ export function buildBathroom(root: THREE.Group, { batch, box, block, materials:
   batch.add(cylG(.057,.057,.168,20),porcelain,[x,.969,z-.51]);
   batch.add(cylG(.018,.023,.074,12),m.brass,[x,1.076,z-.51]);
   batch.rod([x,1.115,z-.51],[x-.063,1.115,z-.51],.008,m.brass);
-  batch.rod([x+.30,.89,z],[x+.30,1.19,z],.024,m.brass);
-  batch.rod([x+.30,1.19,z],[x+.075,1.19,z],.023,m.brass);
+  const spout=formedTube([[.30,.89,0],[.30,1.19,0],[.075,1.19,0],[.075,1.17,0]],.022,.055,20);
+  batch.add(spout,m.brass,[x,0,z]);spout.dispose();
+  batch.add(cylG(.035,.041,.012,32),m.hardware,[x+.30,.893,z]);
+  batch.add(cylG(.018,.017,.004,24),m.iron,[x+.075,1.169,z]);
   block(x,z,.84,1.9,0,1.05);
   const water=new THREE.Mesh(new THREE.CylinderGeometry(.012,.009,.265,12),m.glass);
   water.position.set(x+.075,1.05,z);
@@ -33,17 +36,31 @@ export function buildBathroom(root: THREE.Group, { batch, box, block, materials:
   box(1.4,.14,1.65,[showerX,.075,showerZ],m.stone,.047);
   box(1.42,2.33,.045,[showerX,1.24,showerZ-.825],m.glass);
   box(.045,2.33,1.65,[showerX-.7,1.24,showerZ],m.glass);
-  batch.rod([showerX,.17,showerZ-.77],[showerX,2.296,showerZ-.77],.022,m.steel,16);
-  batch.rod([showerX,2.296,showerZ-.77],[showerX,2.296,showerZ],.022,m.steel,16);
+  const arm=formedTube([[0,.17,-.77],[0,2.296,-.77],[0,2.296,0],[0,2.279,0]],.022,.073,16);
+  batch.add(arm,m.steel,[showerX,0,showerZ]);arm.dispose();
   batch.add(cylG(.185,.19,.042,36),m.hardware,[showerX,2.27,showerZ]);
   batch.add(cylG(.165,.165,.006,36),m.iron,[showerX,2.247,showerZ]);
+  for(const [count,r] of [[8,.057],[14,.103],[20,.143]])for(let i=0;i<count;i++){
+    const a=2*Math.PI*i/count;batch.add(cylG(.005,.004,.003,8),m.rubber,[showerX+Math.cos(a)*r,2.243,showerZ+Math.sin(a)*r]);
+  }
   box(.33,.074,.086,[showerX,1.19,showerZ-.72],m.steel,.03);
   box(.53,.008,.092,[showerX,.149,showerZ-.57],m.iron);
   for(let i=-9;i<=9;i++) box(.016,.008,.085,[showerX+i*.027,.153,showerZ-.57],m.steel);
   block(showerX-.7,showerZ,.045,1.65,0,2.4);
   block(showerX,showerZ-.825,1.42,.045,0,2.4);
-  batch.add(cylG(.23,.16,.36,24),m.stone,[30.8,.2,-8.94]);
-  box(.44,.21,.56,[30.8,.43,-8.94],m.stone,.091);
-  box(.42,.56,.24,[30.8,.56,-9.17],m.stone,.068);
+  // Closed vitreous-china pedestal with an actual bowl interior and
+  // a separate oval seat. Keep the original fixture and walk bounds.
+  const vessel=(profile:number[][],z:number,finish:THREE.Material)=>{
+    const g=new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),48);
+    batch.add(g,finish,[30.8,0,z],[0,0,0],[1,1,1.22]);g.dispose();
+  };
+  vessel([[0,.012],[.131,.012],[.143,.033],[.123,.102],[.116,.187],[.137,.281],[.187,.345],
+    [.213,.389],[.218,.431],[.211,.448],[.185,.450],[.17,.434],[.157,.397],[.128,.34],
+    [.078,.282],[.044,.259],[0,.257]],-8.94,porcelain);
+  vessel([[.167,.451],[.204,.45],[.217,.457],[.217,.466],[.208,.477],[.177,.479],
+    [.165,.473],[.162,.463],[.167,.451]],-8.94,porcelain);
+  box(.42,.53,.24,[30.8,.545,-9.17],porcelain,.052);
+  box(.425,.031,.245,[30.8,.826,-9.17],porcelain,.013);
+  batch.add(cylG(.021,.023,.003,24),m.hardware,[30.8,.843,-9.17]);
   block(30.8,-8.94,.46,.56,0,.85);
 }

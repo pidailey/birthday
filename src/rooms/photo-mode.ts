@@ -1,4 +1,6 @@
-import type {PerspectiveCamera} from "three";
+import type {PerspectiveCamera,Scene} from "three";
+import type {WebGPURenderer} from "three/webgpu";
+import type {TraceMode} from "./photo-trace-policy.ts";
 import {PhotoPose,PHOTO_FOCALS,photoFocalForFov,photoVerticalFov} from "./photo-pose.ts";
 import type {GroundPoint} from "./navigation-model.ts";
 import {createPhotoView} from "./photo-view.ts";
@@ -12,6 +14,7 @@ import "../photo-mode.css";
 type Hooks={
  signal:AbortSignal;camera:()=>PerspectiveCamera;floor:()=>number;zone:()=>string|null;
  canEnter:()=>boolean;canTravel:(zone:string|null,floor:number,from:GroundPoint,to:GroundPoint)=>boolean;
+ tracing?:()=>{renderer:WebGPURenderer;scene:Scene;mobile:boolean}|null;
  request:()=>void;onEnter:()=>void;onExit:()=>void;
 };
 type Direction="forward"|"back"|"left"|"right"|"up"|"down";
@@ -24,13 +27,14 @@ export function createPhotoMode(hooks:Hooks){
  let requested=false,busy=false,albumOpen=false,version=0;
  let album:ReturnType<typeof createPhotoAlbum>|undefined,photos:LocalPhoto[]=[],lastPhoto:LocalPhoto|undefined,unsaved:LocalPhoto|undefined;
  let selected:string|undefined,previewUrl:string|undefined,previousFocus:HTMLElement|null=null;
- let statusText="";
+ let statusText="",traceMode:TraceMode|"frame"="frame",traceQuality:"standard"|"maximum"="standard",traceAbort:AbortController|undefined;
  const keys=new Set<string>(),held=new Map<number,Direction>();
  let look:{id:number;x:number;y:number}|undefined;
  const view=createPhotoView();
  const $=<T extends HTMLElement>(selector:string)=>root!.querySelector<T>(selector)!;
  const current=()=>!hooks.signal.aborted;
  function setStatus(text:string){
+  if(text===statusText)return;
   statusText=text;
   if(root)$("#photo-status").textContent=text;
  }
@@ -101,7 +105,7 @@ export function createPhotoMode(hooks:Hooks){
   requested=true;setStatus("Capturing the rendered room…");
   $<HTMLButtonElement>("#photo-shutter").disabled=true;
  }
- async function saveCapture(pending:ReturnType<typeof capturePhoto>,token:number){
+ async function saveCapture(pending:ReturnType<typeof capturePhoto>,token:number,traced=false){
   try{
    const {blob,width,height}=await pending;
    if(!current())return;
@@ -125,8 +129,12 @@ export function createPhotoMode(hooks:Hooks){
     $("#photo-count").textContent=`Album (${photos.length})`;
     if(albumOpen)renderAlbum();
    }
-  }catch{
-   if(current()&&token===version)setStatus("Screenshot export unavailable. Try SDR display or lower render quality.");
+  }catch(error){
+   if(current()&&token===version){
+    const message=error instanceof Error?error.message:"";
+    const safe=["Tracing requires WebGPU.","No visible geometry to trace.","Trace did not converge.","This scene exceeds the device’s tracing budget. Use Capture PNG.","Trace timed out. Use Ray trace or Capture PNG."];
+    setStatus(traced?(safe.includes(message)?message:"Traced capture unavailable. Select Rendered to capture the game view."):"Screenshot export unavailable. Try SDR display or lower render quality.");
+   }
   }finally{
    busy=false;
    if(root&&pose)$<HTMLButtonElement>("#photo-shutter").disabled=false;
@@ -139,7 +147,7 @@ export function createPhotoMode(hooks:Hooks){
   root.innerHTML=`
    <div id="photo-look" aria-hidden="true"></div>
    <div class="photo-top"><div><strong>Photo mode</strong><small>Drag to look · WASD/QE or buttons</small></div><button type="button" id="photo-exit" aria-label="Exit photo mode">Exit</button></div>
-   <div class="photo-settings"><label>Lens <select id="photo-focal" aria-label="Photo focal length"></select></label>
+   <div class="photo-settings"><label>Renderer <select id="photo-renderer" aria-label="Capture renderer"><option value="frame">Rendered</option><option value="ray">Ray trace</option><option value="path">Path trace</option><option value="maximum">Path trace · Maximum</option></select></label><label>Lens <select id="photo-focal" aria-label="Photo focal length"></select></label>
    <label>Exposure <input id="photo-exposure" type="range" min="-2" max="2" step=".25" value="0"><output id="photo-ev">0.0 EV</output></label></div>
    <div class="photo-movement" aria-label="Photo camera movement">
     <button type="button" data-photo-move="forward" aria-label="Move camera forward">↑</button><button type="button" data-photo-move="up" aria-label="Raise camera">Rise</button>
@@ -155,6 +163,12 @@ export function createPhotoMode(hooks:Hooks){
   document.body.append(root);
   $("#photo-exit").onclick=()=>close();
   $("#photo-shutter").onclick=requestCapture;
+  $<HTMLSelectElement>("#photo-renderer").onchange=e=>{
+   const value=(e.target as HTMLSelectElement).value;
+   traceQuality=value==="maximum"?"maximum":"standard";
+   traceMode=hooks.tracing?.()?(value==="ray"?"ray":value==="path"||value==="maximum"?"path":"frame"):"frame";
+   setStatus(traceMode==="frame"?"Rendered game view.":"Traces the visible scene locally. Exit to cancel.");
+  };
   $("#photo-bookmark").onclick=()=>{
    if(!pose)return;
    const native=nativeView(),p=pose.value;
@@ -216,6 +230,10 @@ export function createPhotoMode(hooks:Hooks){
   try{pose=new PhotoPose(camera.position,camera.rotation.y,camera.rotation.x,photoFocalForFov(camera.fov,camera.aspect),anchorFloor);}
   catch{return false;}
   version++;requested=false;albumOpen=false;clearMotion();createUI();
+  traceMode="frame";traceQuality="standard";const picker=$<HTMLSelectElement>("#photo-renderer");picker.value=traceMode;
+  for(const option of picker.options)if(option.value!=="frame"){
+   option.disabled=!hooks.tracing?.();option.textContent=(option.value==="ray"?"Ray trace":option.value==="maximum"?"Path trace · Maximum":"Path trace")+(option.disabled?" · WebGPU required":"");
+  }
   const lens=$<HTMLSelectElement>("#photo-focal");lens.replaceChildren();
   lens.add(new Option("Current view",String(pose.value.focal)));
   for(const value of PHOTO_FOCALS)lens.add(new Option(`${value} mm`,String(value)));
@@ -233,7 +251,7 @@ export function createPhotoMode(hooks:Hooks){
  }
  function close(){
   if(!pose)return;
-  pose=undefined;version++;requested=false;albumOpen=false;clearMotion();releasePreview();
+  traceAbort?.abort();traceAbort=undefined;pose=undefined;version++;requested=false;albumOpen=false;clearMotion();releasePreview();
   if(root)root.hidden=true;
   document.documentElement.classList.remove("mansion-photo-active");
   hooks.onExit();
@@ -279,6 +297,18 @@ export function createPhotoMode(hooks:Hooks){
     if(requested&&!busy){
      requested=false;busy=true;
      const token=version;
+     if(traceMode!=="frame"){
+      const ctx=hooks.tracing?.(),mode=traceMode,quality=traceQuality;
+      if(!ctx){busy=false;setStatus("Tracing requires WebGPU.");$<HTMLButtonElement>("#photo-shutter").disabled=false;return result;}
+      // Clone the composition camera while the local pose and EV are active.
+      const camera=hooks.camera().clone(),exposure=renderer.toneMappingExposure,job=new AbortController();
+      traceAbort=job;
+      const pending=import("./photo-trace.ts").then(({captureTracedPhoto})=>captureTracedPhoto({...ctx,camera,exposure,mode,quality,
+       signal:job.signal,progress:text=>{if(current()&&token===version)setStatus(text);}}))
+       .then(photo=>{job.signal.throwIfAborted();return photo;})
+       .finally(()=>{if(traceAbort===job)traceAbort=undefined;});
+      void saveCapture(pending,token,true);return result;
+     }
      // Snapshot the actual submitted frame into one detached SDR sRGB
      // surface before the presentation buffer can be recycled. Encoding
      // then runs asynchronously without depending on later game frames.

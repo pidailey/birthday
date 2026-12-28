@@ -1,6 +1,7 @@
 import {DataTexture,LinearFilter,LinearMipmapLinearFilter,RepeatWrapping} from "three";
 import type {MeshStandardNodeMaterial} from "three/webgpu";
 import {Fn,If,float,materialColor,materialNormal,materialRoughness,mix,normalViewGeometry,normalWorldGeometry,positionWorld,renderGroup,smoothstep,texture,uniform} from "three/tsl";
+import {installPlanarSurface} from "../planar-surface.ts";
 import {PUDDLE as P,puddleField} from "./puddle-model.ts";
 
 const pooledRain=uniform(0).setGroup(renderGroup);
@@ -26,5 +27,6 @@ export function applyPuddleShading(material:MeshStandardNodeMaterial){
  material.roughnessNode=mix(materialRoughness,materialRoughness.min(P.roughness),pool);
  material.colorNode=materialColor.rgb.mul(pool.mul(P.shade).oneMinus());
  material.normalNode=mix(materialNormal,normalViewGeometry,pool.mul(P.normalFlatten)).normalize();
+ installPlanarSurface(material,"puddle",pool,()=>pooledRain.value>P.start);
  material.userData.puddleShading=true;
 }

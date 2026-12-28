@@ -1,3 +1,4 @@
+import {packLeafSurface} from "../foliage/blade-optics.ts";
 // Original procedural street-tree appearance. No photographed species or
 // measured crown/height is implied by the historical census point and DBH.
 export const TREE_TEXTURE_SIZE=256;
@@ -9,13 +10,14 @@ type RGB=[number,number,number];
 /** A branching leaf spray, with individual translucent-looking leaves drawn
  * as alpha-test coverage rather than blended transparency. RGB outside the
  * mask remains leafy, reducing dark mip fringes. No network/image dependency. */
-export function treeLeafPixels(){
+export function treeLeafMaps(){
  const size=TREE_TEXTURE_SIZE,data=new Uint8Array(size*size*4),rand=treeRandom(0x59b71);
+ const height=new Float32Array(size*size),scatter=new Uint8Array(size*size);
  for(let i=0;i<data.length;i+=4){data[i]=73;data[i+1]=108;data[i+2]=47;}
- function ink(x:number,y:number,c:RGB,a:number){
+ function ink(x:number,y:number,c:RGB,a:number,relief=0,transmitted=0){
   const i=(y*size+x)*4;
   if(a<data[i+3])return;
-  data[i]=clamp(Math.round(c[0]),0,255);data[i+1]=clamp(Math.round(c[1]),0,255);data[i+2]=clamp(Math.round(c[2]),0,255);data[i+3]=a;
+  data[i]=clamp(Math.round(c[0]),0,255);data[i+1]=clamp(Math.round(c[1]),0,255);data[i+2]=clamp(Math.round(c[2]),0,255);data[i+3]=a;height[i/4]=relief;scatter[i/4]=Math.round(255*transmitted);
  }
  function line(ax:number,ay:number,bx:number,by:number,width:number,color:RGB){
   const dx=bx-ax,dy=by-ay,len=dx*dx+dy*dy||1;
@@ -37,7 +39,8 @@ export function treeLeafPixels(){
     if(edge<=-.5)continue;
     const vein=1-clamp(Math.abs(v)*16),side=1-clamp(Math.abs(Math.sin((u+Math.abs(v)*.72)*23))*9);
     const illumination=.77+.18*(1-v)/2+.09*noise(x,y)+.05*Math.cos(6*u+3*v)+.055*side;
-    ink(x,y,[color[0]*illumination+20*vein,color[1]*illumination+18*vein,color[2]*illumination+10*vein],Math.round(clamp(edge+.5)*255));
+    ink(x,y,[color[0]*illumination+20*vein,color[1]*illumination+18*vein,color[2]*illumination+10*vein],Math.round(clamp(edge+.5)*255),
+     .84*vein+.38*side+.54*clamp(1-v*v)+.06*noise(x,y),clamp(.56+.28*Math.abs(v)-.38*vein-.16*side));
    }
  }
  function spray(ax:number,ay:number,bx:number,by:number,count:number,leafMin:number,leafMax:number,width:number,phase:number){
@@ -62,8 +65,9 @@ export function treeLeafPixels(){
  spray(152,101,89,28,14,7,12,.82,.02);
  spray(169,85,238,91,12,7,12,.75,.22);
  spray(193,61,220,126,9,6,10,.6,.19);
- return data;
+ return packLeafSurface(size,data,height,scatter);
 }
+export function treeLeafPixels(){return treeLeafMaps().color;}
 /** Periodic relief aligned with the low-frequency bark grooves and fine
  * fibres. The normal surface is derived from the same height, not an
  * independent decorative noise map. */

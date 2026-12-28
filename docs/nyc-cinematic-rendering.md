@@ -25,10 +25,11 @@ the appropriate effects rather than raining or fogging every scene.
   reflectance normals, spatially bounded rainfall ripples and progressive
   drying, with protected building/interior and steep surfaces excluded. Compatible desktop Auto/Detail uses the existing bounded 880-streak precipitation budget even when distant detail is reduced; mobile/Performance keep their lower caps.
   See [wet paving](nyc-wet-pavement.md).
-- **Atmosphere:** compatible desktop uses analytic height-dependent extinction
-  alongside the existing linear distance fog. This is not ray-traced
-  volumetric scattering; it retains near visibility and avoids a fullscreen
-  fog overlay. Protected/mobile/recovery paths retain linear atmospheric fog.
+- **Atmosphere:** compatible desktop integrates 12 view-ray intervals over
+  at most 96 m of participating air, using native solar shadow depth or the
+  bounded massing fallback. Distant linear fog remains; sealed rooms retain
+  their authored lighting. Protected/mobile/recovery paths use linear fog.
+  The cached solar filter uses bounded contact-hardening penumbra samples.
 - **Grading:** bounded scene-linear weather-sensitive color response in the
   existing tone-mapping path before the SDR/HDR output transform. It is
   neutral in default daylight and inside the Mansion, and more cinematic in

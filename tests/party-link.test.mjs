@@ -4,6 +4,7 @@ import {gameEntryLink} from "../src/party-link-model.ts";
 test("only origin and canonical entry path survive",()=>{
  assert.equal(gameEntryLink("https://person:password@example.test/birthday/index.html?pin=0123&username=friend&session=secret#auth=private"),"https://example.test/birthday/index.html");
  assert.equal(gameEntryLink("https://example.test/birthday/?invite=private#secret"),"https://example.test/birthday/");
+ assert.equal(gameEntryLink("https://pidailey.github.io/the-gng-house/?invite=private#secret"),"https://pidailey.github.io/the-gng-house/");
  assert.equal(gameEntryLink("http://localhost:5173/"),"http://localhost:5173/");
  assert.equal(gameEntryLink("https://example.test//another.test/game?token=secret"),"https://example.test//another.test/game");
  assert.equal(gameEntryLink("https://example.test/folder%20name/index.html"),"https://example.test/folder%20name/index.html");

@@ -9,7 +9,7 @@ type SurfaceKind="road"|"walk";
 type FeatureKind="joint"|"patch"|"cover"|"paint";
 export type SurfaceDetailStats={triangles:number;joint:number;patch:number;cover:number;paint:number;patchTriangles:number;paintTriangles:number};
 type Pen={room(triangles:number):boolean;tri(a:Point,b:Point,c:Point,hex:number):void;top(a:Point,b:Point,c:Point,d:Point,hex:number):void};
-type SurfaceContext={mobile:boolean;segments:readonly SurfaceSegment[];focus:XZ;height:(x:number,z:number)=>number;ground?:(kind:SurfaceKind,x:number,z:number)=>number;eligible:(kind:SurfaceKind,x:number,z:number)=>boolean;footprint?:(kind:SurfaceKind,poly:readonly XZ[])=>boolean;pen:Pen};
+type SurfaceContext={cover?:(p:XZ,radius:number,seed:number)=>boolean;mobile:boolean;segments:readonly SurfaceSegment[];focus:XZ;height:(x:number,z:number)=>number;ground?:(kind:SurfaceKind,x:number,z:number)=>number;eligible:(kind:SurfaceKind,x:number,z:number)=>boolean;footprint?:(kind:SurfaceKind,poly:readonly XZ[])=>boolean;pen:Pen};
 type Candidate={p:XZ;s:SurfaceSegment;side:number;at:number;kind:FeatureKind;dist:number;seed:number};
 export function surfaceDetailBudget(mobile:boolean){return {radius:mobile?28:44,triangles:mobile?940:2050,joints:mobile?36:76,patches:mobile?8:18,covers:mobile?4:8,paint:mobile?8:16}}
 const jitter=(s:number)=>((Math.imul(s^0x9e3779b9,1597334677)>>>0)%4096)/4096;
@@ -62,8 +62,8 @@ export function surfacePolygonFits(poly:readonly XZ[],eligible:(x:number,z:numbe
 export function emitStreetSurfaceDetails(c:SurfaceContext):SurfaceDetailStats{
   const caps=surfaceDetailBudget(c.mobile),stats:SurfaceDetailStats={triangles:0,joint:0,patch:0,cover:0,paint:0,patchTriangles:0,paintTriangles:0};
   const room=(n:number)=>stats.triangles+n<=caps.triangles&&c.pen.room(n);
-  function stamp(kind:SurfaceKind,poly:XZ[],color:number,offset:number){
-    if(!room(poly.length-2))return false;
+  function stamp(kind:SurfaceKind,poly:XZ[],color:number,offset:number,slabJoint=false){
+    if(!room(slabJoint?6:poly.length-2))return false;
     const fit=(q:readonly XZ[])=>c.footprint?c.footprint(kind,q):surfacePolygonFits(q,(x,z)=>c.eligible(kind,x,z));
     const base=kind==="walk"?.22:.15;
     const q=c.ground?supportedStamp(poly,(x,z)=>c.ground!(kind,x,z),offset-base,fit):
@@ -71,11 +71,23 @@ export function emitStreetSurfaceDetails(c:SurfaceContext):SurfaceDetailStats{
     if(!q||q.some(v=>!Number.isFinite(v[1])))return false;
     // Ensure up-facing triangles regardless of whether caller used the left
     // or right side of the actual centerline. Mesh stays exactly terrain-relative.
-    for(let i=1;i<q.length-1;i++){
-      const a=q[0],b=q[i],d=q[i+1],cross=(b[0]-a[0])*(d[2]-a[2])-(b[2]-a[2])*(d[0]-a[0]);
-      if(Math.abs(cross)<1e-10)continue;
-      if(cross>0)c.pen.tri(a,d,b,color);else c.pen.tri(a,b,d,color);stats.triangles++;
-    }return true;
+    const triangle=(a:Point,b:Point,d:Point,tone:number)=>{
+      const cross=(b[0]-a[0])*(d[2]-a[2])-(b[2]-a[2])*(d[0]-a[0]);
+      if(Math.abs(cross)<1e-10)return;
+      if(cross>0)c.pen.tri(a,d,b,tone);else c.pen.tri(a,b,d,tone);stats.triangles++;
+    };
+    if(slabJoint&&q.length===4){
+      // Concrete arrises descend to a narrow sealant bed. The base road
+      // mesh stays continuous underneath; no overlap with the old flat mark.
+      const at=(a:Point,b:Point,k:number,elev:number):Point=>{
+        const x=a[0]+(b[0]-a[0])*k,z=a[2]+(b[2]-a[2])*k;return [x,c.ground!("walk",x,z)+offset-base+elev,z];
+      };
+      const fractions=[0,.29,.71,1],levels=[.0038,0,0,.0038];
+      const near=fractions.map((k,i)=>at(q[0],q[1],k,levels[i])),far=fractions.map((k,i)=>at(q[3],q[2],k,levels[i]));
+      if([...near,...far].some(p=>!Number.isFinite(p[1])))return false;
+      for(let i=0;i<3;i++){const tone=i===1?color:0xa2a093;triangle(near[i],near[i+1],far[i+1],tone);triangle(near[i],far[i+1],far[i],tone)}
+    }else for(let i=1;i<q.length-1;i++)triangle(q[0],q[i],q[i+1],color);
+    return true;
   }
   const candidates:Candidate[]=[];
   const add=(s:SurfaceSegment,side:number,at:number,off:number,kind:FeatureKind)=>{
@@ -107,10 +119,11 @@ export function emitStreetSurfaceDetails(c:SurfaceContext):SurfaceDetailStats{
     if(a.kind==="joint"){
       // Align slab divisions to the real centerline, not a world-axis grid.
       // Narrow chamfer shadow and irregular joints only on contained walkway.
-      const seam=.008+jitter(seed)*.008;
+      const shaped=!!c.ground&&a.dist<(c.mobile?9:18)&&stats.joint<(c.mobile?10:22)&&room(6);
+      const seam=shaped?.024+jitter(seed)*.007:.008+jitter(seed)*.008;
       for(const reach of [2.25,1.66,1.08,.77,.46]){
         const r=rect(s,p,-seam/2,seam/2,side>0?-.61:-reach,side>0?reach:.61);
-        if(stamp("walk",r,seed%3===0?0x696760:0x817e72,.226)){ok=true;break}
+        if(stamp("walk",r,seed%3===0?0x696760:0x817e72,shaped?.2243:.226,shaped)){ok=true;break}
       }
     }else if(a.kind==="patch"){
       const width=.42+jitter(seed+1)*.44,len=.58+jitter(seed+2)*.88;
@@ -144,7 +157,8 @@ export function emitStreetSurfaceDetails(c:SurfaceContext):SurfaceDetailStats{
       const radius=.31+jitter(seed+5)*.065,steps=c.mobile?12:16;
       const circle=(r:number)=>Array.from({length:steps},(_,i)=>({x:p.x+r*Math.cos(i*2*Math.PI/steps),z:p.z+r*Math.sin(i*2*Math.PI/steps)}));
       const rim=circle(radius+.028),lid=circle(radius-.045);
-      if(stamp("road",rim,0x292c2c,.158)){
+      if(c.cover?.(p,radius+.028,seed)){ok=true}
+      else if(stamp("road",rim,0x292c2c,.158)){
         stamp("road",lid,seed%2?0x575953:0x4d514e,.162);
         // Recessed slots and fine interrupted chevrons in cast iron.
         for(let side of [-1,1]){

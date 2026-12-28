@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import type { CityMaterials } from "./materials.ts";
 import {applyConcreteApproachUV} from "./material-scale.ts";
-import { CITY_SITE, MANSION_LOT } from "./site.ts";
+import { CITY_SITE } from "./site.ts";
+import {createPropertySlabs} from "./property-slabs.ts";
 import {createGateApproachMesh} from "./gate-approach-mesh.ts";
 import { Batch } from "../rooms/auditorium/prop";
 
@@ -14,10 +15,11 @@ export function createPropertyGround(m:CityMaterials){
   const g=propertyFrame();
   // A shallow fictional foundation under the parcel perimeter bridges the
   // decimetre-quantized clipping seam without changing the actual street line.
-  const foundation=new THREE.Mesh(new THREE.BoxGeometry(46,.2,54),m.driveway);
-  foundation.position.set(0,-.16,2.5);foundation.name="Custom parcel continuous foundation";g.add(foundation);
-  const land=new THREE.Mesh(new THREE.BoxGeometry(MANSION_LOT.x2-MANSION_LOT.x1+.22,1.5,MANSION_LOT.z2-MANSION_LOT.z1+.22),m.driveway);
-  land.position.set(0,-.75,2);land.name="Custom urban parcel paving";g.add(land);
+  // Do not emit concrete at y=0 beneath the coplanar mansion marble.
+  // Also leave its lift shaft clear and give the separate ramp sole
+  // ownership of the apron surface.
+  const {foundations,paving}=createPropertySlabs(m.driveway);
+  g.add(...foundations,...paving);
   const approach=createGateApproachMesh(m.walkway);g.add(approach);
   for(const x of [-2.68,2.68]){
     const pier=new THREE.Mesh(new THREE.BoxGeometry(.5,1.8,.5),m.curb);
@@ -26,7 +28,7 @@ export function createPropertyGround(m:CityMaterials){
   }
   // Preserve the parcel and the walkable plane. Keep stone cuts at metre
   // scale even on the long approach and give drainage covers real depth.
-  for(const slab of [land,approach,foundation]){
+  for(const slab of [...paving,approach,...foundations]){
     const {position,uv}=slab.geometry.attributes;
     // Same concrete material as city sidewalks. Align only the existing
     // fictional approach, keeping parcel/driveway procedural UVs at 3m.

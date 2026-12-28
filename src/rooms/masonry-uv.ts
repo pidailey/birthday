@@ -15,7 +15,13 @@ export function scaleMasonryUV(geometry:BufferGeometry,transform:Matrix4,tile:nu
   // Called after the cloned geometry is transformed by its Batch frame.
   // Box faces retain separate UV vertices, including rounded boxes, so
   // one face axis gives a continuous projection even along the bevels.
-  if(geometry.type==="BoxGeometry"&&geometry.groups.length===6&&index){
+  if(geometry.userData.metricStonePanel){
+    const normal=geometry.getAttribute("normal");
+    for(let i=0;i<p.count;i++){
+      const [u,v]=masonryUV(p.getX(i),p.getY(i),p.getZ(i),normal.getX(i),normal.getY(i),normal.getZ(i),tile);
+      uv.setXY(i,u,v);
+    }
+  }else if(geometry.type==="BoxGeometry"&&geometry.groups.length===6&&index){
     const normalMatrix=new Matrix3().getNormalMatrix(transform),normal=new Vector3(),seen=new Uint8Array(p.count);
     for(let face=0;face<6;face++){
       const group=geometry.groups[face];

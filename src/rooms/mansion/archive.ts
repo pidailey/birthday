@@ -1,3 +1,4 @@
+import {installDeferredScatter} from "./thin-scatter.ts";
 import { legacyCeiling } from "./power";
 import { createMotion } from "../motion";
 import { createLazyRoom, type RoomLoadStatus } from "../lazy-room";
@@ -241,6 +242,7 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
       // A failed mesh build must not publish duplicate hit targets.
       const registrations: Parameters<Interact>[] = [];
       const room=buildLegacyRoom(materials,(...args)=>{registrations.push(args)},curtains,sit);
+      installDeferredScatter(room.root);
       for(const args of registrations)interactInside(...args);
       releaseStaticGeometryCaches();
       return room;

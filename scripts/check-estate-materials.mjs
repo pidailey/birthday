@@ -8,6 +8,8 @@ const profile=await mkdtemp(join(tmpdir(),"birthday-estate-material-check-"));
 let finish,fail,browser,timeout;
 const completed=new Promise((resolve,reject)=>{finish=resolve;fail=reject;});
 const server=await createServer({
+ cacheDir:join(profile,"vite"),
+ optimizeDeps:{noDiscovery:true,include:["three","three/webgpu","three/tsl"]},
  server:{host:"127.0.0.1",port:0,hmr:false},
  plugins:[{name:"birthday-estate-material-check",configureServer(vite){
   vite.middlewares.use("/__estate_material_check/result",(request,response)=>{
@@ -39,7 +41,7 @@ try{
  browser=spawn(process.env.BIRTHDAY_CHROME||"chromium",args,{stdio:["ignore","ignore","pipe"]});
  let tail="";browser.stderr.setEncoding("utf8");browser.stderr.on("data",line=>{tail=(tail+line).slice(-4000);});
  browser.once("error",fail);browser.once("exit",code=>fail(new Error("Chromium exited "+code+": "+tail)));
- timeout=setTimeout(()=>fail(new Error("Estate material reference check timed out")),120000);
+ timeout=setTimeout(()=>fail(new Error("Estate material reference check timed out")),Math.max(120000,Number(process.env.BIRTHDAY_BROWSER_TIMEOUT_MS)||0));
  const result=await completed;
  if(process.env.BIRTHDAY_MATERIAL_CHART&&result.image)await writeFile(process.env.BIRTHDAY_MATERIAL_CHART,Buffer.from(result.image.split(",")[1],"base64"));
  delete result.image;console.log("Actual estate material reference check:",JSON.stringify(result));

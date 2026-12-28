@@ -1,3 +1,6 @@
+import {doorPull} from "./facade-architecture/door-pull.ts";
+import {stoneSill} from "./facade-architecture/stone-sill.ts";
+import {prepareAlloy} from "./alloy-finish.ts";
 import {finishMaterial} from "./street-materials.ts";
 import * as THREE from "three";
 import type {CityMaterials} from "./materials.ts";
@@ -162,7 +165,7 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
           pane(batches.closeGlass,e,gx,gy+doorH+.055,wi,transom,inner+.038,"transom",glassTint.clone().multiplyScalar(.83),room);
           box(framing,e,gx,gy+doorH,wi,.055,inner+.084,inner+.027);
           box(metal,e,gx,gy,wi,.115,inner+.087,inner+.025);
-          box(trim,e,gx+wi*(wi>1.05?.54:.80),gy+doorH*.45,.035,.19,inner+.13,inner+.071);
+          doorPull(metal,e,gx+wi*(wi>1.05?.54:.80),gy+doorH*.45,inner+.032,warm,mobile);
         }else{
           // Give shop bays a common interior behind the external framing.
           const span=store||lobby?Math.min(3,plan.columns-Math.floor(col/3)*3):1;
@@ -183,7 +186,7 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
           if(baseHeight>.08){face(trim,e,u+.004,bottom+.012,cellW-.008,baseHeight,outer+.008,baseTint);box(trim,e,u,bottom+baseHeight,cellW,.042,outer+.055,outer-.004,warm.clone().multiplyScalar(.86))}
         }
         if(!plan.isGlass&&!store&&!door){
-          box(trim,e,wx-.045,wy-.07,windowW+.09,.085,outer+.13,outer-.04,warm);
+          stoneSill(trim,e,wx-.045,wy-.07,windowW+.09,.085,outer+.13,outer-.04,warm);
           if(year>0&&year<1940&&floor===1&&arch?.ornament!=="lintel")box(trim,e,wx-.04,wy+windowH+.025,windowW+.08,.10,outer+.09,outer-.025,warm);
         }
         if(store&&col===0){
@@ -318,7 +321,7 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
   for(const k of keys){
     if(!batches[k].pos.length)continue;
     const mesh=batches[k].mesh(m[k],"Recessed original facade "+k);
-    if(mesh){out.add(mesh);if(k==="closeStone"||k==="closeFactory"||k==="closeBuff"||k==="closeWood"||k==="closePlaster"||k==="closeShutter")finishMaterial(m[k],k);if(isNearPbrKey(k)){pbrWallFamilies.push(k);void prepareNearPbr(m[k],k)}}
+    if(mesh){out.add(mesh);if(k==="closeMetal")prepareAlloy(m[k]);if(k==="closeStone"||k==="closeFactory"||k==="closeBuff"||k==="closeWood"||k==="closePlaster"||k==="closeShutter")finishMaterial(m[k],k);if(isNearPbrKey(k)){pbrWallFamilies.push(k);void prepareNearPbr(m[k],k)}}
   }
   out.userData={cells,edges,streetEntrances,shops:shops.size,sidecarRecipeEdges,sidecarQualifiedEdges:sidecarRecipeEdges,streetLevelTypes:[...streetLevelTypes],triangles:triangleCount(),coreTriangles,reliefBoxes,architectureFamilies:[...architectureFamilies],architectureStyles:[...architectureStyles],pbrWallFamilies,geometry:"original facade relief on measured footprint"};
   return out;

@@ -1,3 +1,4 @@
+import {scatterProfile} from "./scatter-profile.ts";
 import {isCityExterior} from "../../nyc/lighting-scope.ts";
 import { readGalleryBake } from "../auditorium/gallery-light";
 import { AmbientLight, Data3DTexture, LinearFilter, type Group, type Scene } from "three";
@@ -57,7 +58,12 @@ class ProbeLightNode extends AmbientLightNode {
       const probe = texture3D(field, uv).level(float(0)).toVar();
       const direction = probe.rgb.mul(2).sub(1);
       // The nondirectional term preserves bounced light in recesses and between fixtures.
-      const facing = normalWorld.dot(direction).mul(.43).add(.62).clamp(.19, 1.05);
+      const firstOrder=normalWorld.dot(direction).mul(.43);
+      const scatter=scatterProfile(builder.material?.userData.thinScatter);
+      // Reuse this directional sample and the existing circuit power. A
+      // convex mix of front/back irradiance redistributes rather than adds light.
+      const facing=scatter?vec3(...scatter.opposite).mul(-2).add(1).mul(firstOrder).add(.62).clamp(.19,1.05)
+        : firstOrder.add(.62).clamp(.19,1.05);
       const irradiance = facing.mul(probe.a.mul(probe.a).mul(RANGE));
       const light = colorNode.mul(irradiance.mul(supply));
       context.irradiance.addAssign(layer === "screen" ? light.mul(spatialScreenTint).mul(BAKED_SCREEN_GAIN) : light);

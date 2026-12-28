@@ -9,6 +9,7 @@ roadmap items.
 
 | Area | Native source / entry point | Key verification |
 |---|---|---|
+| Maximum-quality rendering | [Graphics](graphics-realism.md), [photo mode](photo-mode.md) | Focused estate, city, foliage, tracing and planar tests; matched browser fixtures; native PC acceptance. |
 | Renderer startup and recovery | `src/rooms/runtime.ts`, `renderer-recovery.ts`, `canvas-mount.ts`, `annex-visibility.ts`, `interaction-warmup.ts` | `tests/renderer-lifecycle.test.mjs`, `canvas-mount.test.mjs`, `annex-visibility.test.mjs`; `scripts/check-world-regression.py` |
 | Baked light and reflections | `scripts/bake-lighting.mjs`, `compile-light-probes.ts`, `bake-reflections.ts`, `src/rooms/mansion/light-probes.ts`, `reflection-probes.ts` | `node scripts/bake-receipt.mjs --verify`; `node scripts/check-campus-probes.mjs` (also `--mobile`); `docs/resumable-bake.md` |
 | Cinema, gallery and virtual AV | `src/rooms/auditorium`, `src/audio.ts`, `src/net.ts` | `scripts/check-gallery-material-view.mjs`, `check-plant-pbr.mjs`, `check-studio-light.mjs`; `docs/gallery-pbr.md` |

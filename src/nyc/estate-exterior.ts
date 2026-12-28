@@ -26,7 +26,7 @@ export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE
   const directionalFallback=new CitySunOcclusion(mobile);
   const look=new THREE.Vector3();
   const startupDetail=new CityStartupDetail(),pressure=new FramePressure();
-  let quality:CityQuality="Auto",low=false,disposed=false,nextGlass=0,retryAt=0,wasVisible=false;
+  let quality:CityQuality="Auto",manualQuality=false,low=false,disposed=false,nextGlass=0,retryAt=0,wasVisible=false;
   let pending:Promise<void>|undefined;
   function begin(){
     if(!world.manifest&&!pending&&!disposed&&performance.now()>=retryAt){
@@ -51,7 +51,7 @@ export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE
   }
   cloud.onclick=()=>{weather.set(weatherPresets[(preset()+1)%weatherPresets.length][1]);labels()};
   budget.onclick=()=>{
-    quality=quality==="Auto"?"Detail":quality==="Detail"?"Performance":"Auto";
+    manualQuality=true;quality=quality==="Auto"?"Detail":quality==="Detail"?"Performance":"Auto";
     low=quality==="Performance";pressure.reset(performance.now());policy();labels();
   };
   sharedSwitch("tap:weather-rain",()=>weather.profile.condition==="rain",on=>{
@@ -89,9 +89,14 @@ export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE
       begin();frame.visible=visible;controls.hidden=!interactive;
       if(!interactive)controls.open=false;
       if(wasVisible!==visible){wasVisible=visible;pressure.reset(now,1000)}
+      // Ultra requests detailed geometry and avoids automatic quality
+      // demotion on desktop; a user-chosen city mode always takes precedence.
+      const preferred:CityQuality=!mobile&&graphics.q==="ultra"?"Detail":"Auto";
+      const qualityChanged=!manualQuality&&quality!==preferred;
+      if(qualityChanged){quality=preferred;pressure.reset(now);labels()}
       const reduced=quality==="Performance"||quality==="Auto"&&(graphics.q==="low"||(visible?pressure.sample(now,dt*1000,low,active):low));
       const released=startupDetail.tryRelease(serial,()=>backendReady);
-      if(released||low!==reduced){low=reduced;policy()}
+      if(released||qualityChanged||low!==reduced){low=reduced;policy()}
       if(visible){
         this.stream(camera);world.animate(now/1000,weather.rain,weather.day.strength);
         if(now>=nextGlass){

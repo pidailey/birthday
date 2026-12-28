@@ -1,3 +1,7 @@
+import {buildPlanterFoliage,L1_PLANTERS} from "../../../foliage/planter.ts";
+import {sewnCushion} from "../sewn-cushion.ts";
+import {oakMaps} from "../plank-surface.ts";
+import {isMobileScreen} from "../../../video-render";
 import * as THREE from "three";
 import rugUrl from "../../../assets/original-room-rug.png";
 import { boundedScreenBitmap } from "../screen-bitmap";
@@ -13,32 +17,18 @@ import { BALCONY_PASSAGE, inLegacyRoom, LEGACY_HEIGHT as HEIGHT, ORIGINAL_DOOR, 
 
 const grey = (color: number, roughness = .78) => new THREE.MeshStandardMaterial({ color, roughness });
 
-function planks() {
-  const random = rng(24);
-  const texture = paint(512, 512, (c, w) => {
-    for (let row = 0; row < 8; row++) {
-      const y = row * 64, joint = random() * w;
-      for (const [left, right] of [[0, joint], [joint, w]]) {
-        const light = 42 + random() * 11;
-        c.fillStyle = `hsl(20 38% ${light}%)`;
-        c.fillRect(left, y, right - left, 64);
-        for (let i = 0; i < 25; i++) {
-          const yy = y + random() * 64;
-          c.strokeStyle = `hsl(18 45% ${light - 10 + random() * 8}% / .35)`;
-          c.beginPath();
-          c.moveTo(left, yy);
-          c.quadraticCurveTo((left + right) / 2, yy + (random() - .5) * 8, right, yy);
-          c.stroke();
-        }
-        c.fillStyle = "#312019";
-        c.fillRect(left, y, right - left, 1.5);
-        c.fillRect(left, y, 1.5, 64);
-      }
-    }
-  });
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(3, 3);
-  return texture;
+function plankFloor(){
+  const compact=isMobileScreen(navigator),size=compact?256:512,{rgb,data}=oakMaps(size);
+  const texture=(pixels:Uint8ClampedArray,srgb:boolean)=>{
+    const t=paint(size,size,(ctx,w,h)=>{
+      const image=ctx.createImageData(w,h);image.data.set(pixels);ctx.putImageData(image,0,0);
+    },srgb);
+    t.userData.traceSafeProcedural=true;
+    t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);t.anisotropy=compact?2:4;return t;
+  };
+  const packed=texture(data,false);
+  return new THREE.MeshPhysicalMaterial({map:texture(rgb,true),roughness:.70,roughnessMap:packed,bumpMap:packed,
+    bumpScale:.0016,metalness:0,clearcoat:.28,clearcoatRoughness:.28});
 }
 
 function wallpaper() {
@@ -55,6 +45,7 @@ function wallpaper() {
       c.fill();
     }
   });
+  texture.userData.traceSafeProcedural=true;
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.repeat.set(2, 1);
   return texture;
@@ -101,9 +92,7 @@ export function buildLegacyRoom(m: Finish, interact: Interact, curtains: Record<
   const wall = grey(0xffffff);
   wall.map = wallpaper();
   const ceiling = grey(0x60505e, .92);
-  const floor = new THREE.MeshPhysicalMaterial({ map: planks(), roughness: .33, clearcoat: .52, clearcoatRoughness: .26 });
-  floor.bumpMap = floor.map;
-  floor.bumpScale = .009;
+  const floor=plankFloor();
   lightPink.bumpMap = m.linen.bumpMap;
   lightPink.bumpScale = .018;
   frame.add(new THREE.PlaneGeometry(8, 8), floor, [0, .004, 0], [-Math.PI / 2, 0, 0]);
@@ -171,7 +160,7 @@ export function buildLegacyRoom(m: Finish, interact: Interact, curtains: Record<
   box(1.49, .26, 1.98, 3.2, .415, 2.94, trim, .06);
   box(1.56, .10, 1.76, 3.2, .55, 2.81, lightPink, .045);
   box(1.58, .98, .09, 3.2, .78, 3.95, walnut, .042);
-  box(.74, .20, .44, 3.2, .66, 3.64, trim, .089);
+  const pillow=sewnCushion(.74,.20,.44);frame.add(pillow,trim,[3.2,.66,3.64]);pillow.dispose();
   for (let i=-3;i<=3;i++) box(.205,.022,1.26,3.2+i*.216,.603,2.67,lightPink,.01);
   box(1.54,.062,.16,3.2,.619,3.32,trim,.03);
   box(.49,.185,.035,2.06,.425,3.382,walnut,.014);
@@ -196,16 +185,10 @@ export function buildLegacyRoom(m: Finish, interact: Interact, curtains: Record<
   }
   solid(3.77, .64, .43, 1.58, 1.88);
 
-  const plantColors = [grey(0x325941), grey(0x527354), grey(0x607a56)];
-  const leaf = new THREE.SphereGeometry(1, 10, 7);
-  for (const [px, pz] of [[-3.45, -3.4], [3.45, -3.4]]) {
-    frame.add(cylG(.21, .155, .32, 16), trim, [px, .16, pz]);
-    for (let i = 0; i < 11; i++) {
-      const angle = i * 2.4;
-      frame.add(leaf, plantColors[i % 3], [px + .2 * Math.cos(angle), .42 + random() * .16, pz + .2 * Math.sin(angle)],
-        [0, -angle, -.63], [.095, .31, .033]);
-    }
-    solid(px, pz, .44, .44, .55);
+  root.add(buildPlanterFoliage(cx,cz,random));
+  for (const [px,pz] of L1_PLANTERS) {
+    frame.add(cylG(.21,.155,.32,16),trim,[px,.16,pz]);
+    solid(px,pz,.44,.44,.55);
   }
 
   const wire = grey(0x3f3540), bulb = new THREE.MeshBasicMaterial({ color: 0xffe7ba, toneMapped: false });

@@ -27,6 +27,9 @@ export function reflectCitySurfaces(m:CityMaterials,env:THREE.Texture|null,inten
     material.envMapIntensity=intensity*factor;
   };
   for(const material of [m.brick,m.brick2,m.stone,m.stone2])apply(material,.58);
+  // Actual city probe on near dry brick, with a subdued diffuse ceramic
+  // response and unchanged zero metalness. Normal and roughness maps stay active.
+  for(const material of [m.closeBrick,m.closeBrick2,m.closeFactory,m.closeBuff])if(material)apply(material,.38);
   for(const material of [m.glass,m.glass2,m.closeGlass,m.closeLit,m.water])apply(material,.75);
   for(const material of [m.road,m.walkway,m.driveway])apply(material,.23+1.12*wet);
 }

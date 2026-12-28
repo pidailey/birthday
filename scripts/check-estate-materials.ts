@@ -1,5 +1,7 @@
 // Reproducible calibrated estate reference chart. Browser-only scene uses
 // the actual production finish palette, no synthetic screenshots or assets.
+import {paint} from "../src/rooms/auditorium/tex";
+import {estateReliefProbe} from "./estate-relief-probe.ts";
 import * as THREE from "three";
 import {openRoomRenderer} from "../src/rooms/renderer";
 import {finishes} from "../src/rooms/mansion/kit";
@@ -15,6 +17,13 @@ export async function checkEstateMaterials(){
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NoToneMapping;renderer.toneMappingExposure=1;
   renderer.setSize(W,H,false);
   const scene=new THREE.Scene(),palette=finishes(),mobile=isMobileScreen(navigator);
+  // The tracer samples only procedural finishes, not generic canvases such as device screens.
+  for(const name of ["marble","stone","plaster","limestone","walnut","linen","walnutEnd","touchSteel","brassRecess"] as const){
+    const mat=palette[name];for(const map of [mat.map,mat.roughnessMap])
+      if(!map?.userData.traceSafeProcedural)throw Error("Unclassified fixed finish: "+name);
+  }
+  const unknown=paint(2,2,()=>{});if(unknown.userData.traceSafeProcedural)throw Error("Generic canvas classified as public");
+  unknown.dispose();
   scene.background=new THREE.Color(0x20232a);
   scene.add(new THREE.HemisphereLight(0xdbeaff,0x675a49,2.2));
   const key=new THREE.DirectionalLight(0xffeddb,3.5);key.position.set(-2,4,7);scene.add(key);
@@ -57,5 +66,6 @@ export async function checkEstateMaterials(){
     variation+=Math.abs(pixels[p]-pixels[p+8]);
   }
   if(peak<15||variation<1)throw Error("Material reference chart blank");
-  return {mobile,sizes,swatches,materials:names,peak,variation,image:canvas.toDataURL("image/png")};
+  const image=canvas.toDataURL("image/png"),relief=await estateReliefProbe(renderer);
+  return {mobile,sizes,swatches,materials:names,peak,variation,image,relief};
 }

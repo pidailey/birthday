@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {screenColorSample,emptyScreenSample,screenSourceU,screenBandWeights} from "../src/rooms/mansion/screen-color-sample.ts";
+import {screenSampleBlend,screenColorSample,emptyScreenSample,screenSourceU,screenBandWeights} from "../src/rooms/mansion/screen-color-sample.ts";
 test("screen raster produces independent linear-light color zones and global average",()=>{
  const pixels=new Uint8ClampedArray(12*4*4);
  for(let y=0;y<4;y++)for(let x=0;x<12;x++){
@@ -26,4 +26,13 @@ test("the mirrored curved screen maps left and right correctly and blends distan
  assert.equal(screenBandWeights(.5,5).diffuse,0);
  assert.equal(screenBandWeights(.5,32).diffuse,1);
  assert.ok(screenBandWeights(.5,24).diffuse>.4&&screenBandWeights(.5,24).diffuse<.6);
+});
+
+test("a stale animation timestamp during shader compilation never corrupts live screen color",()=>{
+ for(const [now,previous] of [[4,120004],[10,10],[NaN,5],[Infinity,0]])assert.equal(screenSampleBlend(now,previous),0);
+ const frame=screenSampleBlend(1016,1000),cap=screenSampleBlend(2300,1000);
+ assert.ok(frame>0&&frame<cap&&cap<1);assert.equal(cap,screenSampleBlend(1100,1000));
+ let lateral=0;
+ for(const [now,previous] of [[0,100000],[100016,100000],[100032,100016]])lateral+=(1-lateral)*screenSampleBlend(now,previous);
+ assert.ok(lateral>0&&lateral<1&&Number.isFinite(lateral));
 });

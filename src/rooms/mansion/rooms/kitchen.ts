@@ -1,3 +1,4 @@
+import {formedTube} from "../../formed-hardware.ts";
 import * as THREE from "three";
 import { cylG,rboxG,type V3 } from "../../auditorium/prop";
 import type { Kit } from "../kit";
@@ -38,9 +39,14 @@ export function buildKitchen({ batch, box, block, materials: m }: Kit) {
   box(.037,.63,1.17,[8.125,.44,-7.73],m.steel,.016);
   box(.017,.425,1.052,[8.149,.39,-7.73],m.iron,.007);
   box(.009,.326,.956,[8.16,.39,-7.73],m.visionGlass);
-  for (const dz of [-.42,.42]) batch.rod([8.15,.57,-7.73+dz],[8.217,.57,-7.73+dz],.012,m.hardware);
-  batch.rod([8.217,.57,-8.2],[8.217,.57,-7.26],.018,m.touchSteel,12);
-  for (const dz of [-.45,-.3,.3,.45]) batch.add(cylG(.037,.037,.038,20),m.hardware,[8.16,.681,-7.73+dz],[0,0,Math.PI/2]);
+  const ovenPull=formedTube([[0,0,-.42],[.067,0,-.42],[.067,0,.42],[0,0,.42]],.016,.035,16);
+  batch.add(ovenPull,m.touchSteel,[8.15,.57,-7.73]);ovenPull.dispose();
+  // Turned knobs have a stepped shoulder and a physical index, not just a flat disc.
+  const knob=new THREE.LatheGeometry([[.029,-.019],[.035,-.018],[.037,-.014],[.037,.012],[.034,.018],[.027,.019],[0,.019]].map(([r,y])=>new THREE.Vector2(r,y)),28);
+  for(const dz of [-.45,-.3,.3,.45]){
+    batch.add(knob,m.hardware,[8.16,.681,-7.73+dz],[0,0,-Math.PI/2]);
+    box(.002,.014,.003,[8.18,.704,-7.73+dz],m.iron,.0007);
+  }knob.dispose();
   box(.012,.083,.29,[8.153,.68,-7.73],m.iron);
   box(.45,.025,.58,[7.52,.951,-6.95],m.walnut,.01);
   for(const end of [-1,1])box(.425,.015,.004,[7.52,.951,-6.95+end*.289],m.walnutEnd,.001);
@@ -52,8 +58,8 @@ export function buildKitchen({ batch, box, block, materials: m }: Kit) {
   box(.78, 1.94, .97, [5, .97, -9.28], m.iron, .05);
   for (const side of [-1,1]) {
     box(.042,1.262,.46,[5.397,1.271,-9.28+side*.236],m.polishedSteel,.018);
-    batch.rod([5.449,1,-9.28+side*.063],[5.449,1.61,-9.28+side*.063],.015,m.touchSteel,12);
-    for(const y of [1,1.61]) batch.rod([5.414,y,-9.28+side*.063],[5.449,y,-9.28+side*.063],.012,m.hardware);
+    const pull=formedTube([[0,0,0],[.035,0,0],[.035,.61,0],[0,.61,0]],.014,.027,16);
+    batch.add(pull,m.touchSteel,[5.414,1,-9.28+side*.063]);pull.dispose();
   }
   box(.042,.548,.932,[5.397,.331,-9.28],m.polishedSteel,.018);
   block(5, -9.28, .78, .97, 0, 2);

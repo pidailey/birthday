@@ -15,11 +15,10 @@ export function presetForDevice(q: keyof typeof GRAPHICS_PRESETS, mobile: boolea
   return mobile && q === "ultra" ? { ...preset, res: "auto" } : preset;
 }
 
-// Advanced rendering follows the graphics preset, independently of the
-// reflection toggle. Mobile retains the prior Ultra-only post-processing
-// path; Apple touch devices continue using the protected renderer.
+// Medium desktop gets optical bloom without AO. High and Ultra add contact
+// and ambient shadows. Mobile and Apple keep their protected paths.
 export function wantsRoomPostFX(q: keyof typeof GRAPHICS_PRESETS, reflections: Reflections, mobile: boolean, apple: boolean) {
-  return !apple && (reflections === "high" || (!mobile && (q === "high" || q === "ultra")));
+  return !apple && (reflections === "high" || (!mobile && q !== "low"));
 }
 
 export function wantsFineTreeDetail(q:keyof typeof GRAPHICS_PRESETS,mobile:boolean) {
@@ -47,10 +46,13 @@ export function displayToneProfile(hdr: boolean) {
 }
 
 export function loadGraphics(mobile: boolean) {
-  const defaults = { scaleVersion: 1, ...GRAPHICS_PRESETS.med, fps: "0", meter: 0, drs: 1 };
+  const fresh = { scaleVersion: 1, ...presetForDevice(mobile?"med":"ultra",mobile), fps: "0", meter: 0, drs: 1 };
+  // Keep existing explicit preferences and the legacy missing-field defaults.
+  // New desktops prefer picture quality; mobile remains allocation-safe.
+  const defaults = { ...fresh, ...GRAPHICS_PRESETS.med };
   try {
     const saved = JSON.parse(localStorage.getItem(GRAPHICS_KEY) ?? "null");
-    if (!saved || typeof saved !== "object") return defaults;
+    if (!saved || typeof saved !== "object") return fresh;
     const { rt, pt, reflections, q, res, an, fps, meter, drs, md } = saved;
     // Upgrade the old phone Ultra preset once. Subsequent manual scale choices win.
     const oldUltra = mobile && !saved.scaleVersion && q === "ultra" && res === "1.5" &&
@@ -68,6 +70,6 @@ export function loadGraphics(mobile: boolean) {
         reflections === "live" ? "baked" : rt ? pt ? "high" : "baked" : (q === "low" ? "off" : defaults.reflections),
     };
   } catch {
-    return defaults;
+    return fresh;
   }
 }

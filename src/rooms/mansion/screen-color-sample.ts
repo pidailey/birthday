@@ -41,3 +41,12 @@ export function screenBandWeights(u:number,distance:number){
   const diffuse=smooth(18,30,distance);
   return {bands:[(1-leftCentre)*(1-centreRight),leftCentre*(1-centreRight),centreRight],diffuse};
 }
+
+// A callback can carry the start timestamp of a frame that spent seconds
+// compiling, earlier than the performance.now() used to request it. Negative
+// dt makes exponential smoothing overshoot (even 0 * Infinity = NaN).
+export function screenSampleBlend(now:number,previous:number){
+ const elapsed=now-previous;
+ if(!Number.isFinite(elapsed)||elapsed<=0)return 0;
+ return -Math.expm1(-18*Math.min(.10,elapsed/1000));
+}

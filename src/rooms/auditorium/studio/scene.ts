@@ -1,3 +1,5 @@
+import {formedTube} from "../../formed-hardware.ts";
+import {faderCap} from "./fader-cap.ts";
 import { rackUploadBudget,RoundRobinRefresh } from "./rack-refresh.ts";
 import { fillet, tubeGeo } from "../gallery-kit";
 import { housePower } from "../../mansion/power";
@@ -123,8 +125,8 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
       for(const dz of [-.265,.265])trim.add(boxG(.016,.28,.012),metal,[x+sign*.003,y,-2.40+dz]);
     }
     trim.add(boxG(.014,.21,.28),black,[x,2.43,-2.40]);
-    for(const z of [-2.49,-2.31])trim.rod([x+sign*.009,2.37,z],[x+sign*.009,2.49,z],.011,nickel);
-    trim.rod([x+sign*.009,2.49,-2.49],[x+sign*.009,2.49,-2.31],.011,nickel);
+    const recessed=formedTube([[0,0,-.09],[0,.12,-.09],[0,.12,.09],[0,0,.09]],.011,.028,12);
+    trim.add(recessed,nickel,[x+sign*.009,2.37,-2.40]);recessed.dispose();
   }
   // Monitor loom terminates at the amplifier bay. Audio taps are passive.
   for (let i = 0; i < 8; i++) {
@@ -311,7 +313,7 @@ export function buildScene(contents: THREE.Group, e: Engine, api: { feed: HTMLCa
 
   // The two physical banks of 31 EQ caps follow both local and synced controls.
   const eq = e.dev("geq"), eqFace = rackPl(eq, false)!;
-  const faders = new THREE.InstancedMesh(boxG(.012,.008,.017), nickel, 62);
+  const faders = new THREE.InstancedMesh(faderCap(),nickel,62);
   const matrix = new THREE.Matrix4();
   function syncFaders() {
     for (let i=0;i<62;i++) {

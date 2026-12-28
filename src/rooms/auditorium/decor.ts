@@ -1,3 +1,4 @@
+import {veneerFin} from "./veneer-fin.ts";
 import { Batch, cylG } from "./prop";
 import { PointLight,Color } from "three";
 import {housePower} from "../mansion/power";
@@ -76,11 +77,12 @@ export function buildDecor(kit: Kit) {
       }
       const bottom = 6.83, top = COVE.bottom - .38;
       const mid = (bottom + top)/2;
-      box(pitch-.24,top-bottom,.035,cx,mid,inside(.063),m.dark);
+      box(pitch-.24,top-bottom,.035,cx,mid,inside(.063),m.acousticFelt);
       for (let j=0; j<23; j++) {
         const x = cx + (j-11)*(pitch-.44)/22;
         const relief = .045 + .072 * (.5+.5*Math.cos(j*.52+i*.72));
-        box(.115,top-bottom-.1,relief,x,mid,inside(.079+relief/2),m.wood);
+        const phase=(j*73+i*43+(side>0?29:0))%97/97;
+        kit.add(veneerFin(.115,top-bottom-.1,relief,phase),m.wood,x,mid,inside(.079+relief/2));
       }
       for (const y of [bottom,top]) {
         box(pitch-.2,.09,.17,cx,y,inside(.13),m.base);

@@ -1,6 +1,7 @@
 import {DoubleSide} from "three";
-import {MeshStandardNodeMaterial} from "three/webgpu";
+import {MeshPhysicalNodeMaterial} from "three/webgpu";
 import {attribute,cameraPosition,float,mix,normalView,normalWorldGeometry,positionViewDirection,positionWorld,smoothstep,texture,uniform,uv,vec2,vec3} from "three/tsl";
+import {installPlanarSurface} from "../rooms/planar-surface.ts";
 import {SIGN} from "./facade-architecture/frontage.ts";
 import {interiorAtlas} from "./facade-architecture/rooms.ts";
 
@@ -20,7 +21,7 @@ export function openingUV(kind:OpeningKind,u:number,v:number):[number,number]{
 }
 
 export function glazing(occupied:boolean){
-  const m=new MeshStandardNodeMaterial({side:DoubleSide,vertexColors:false,roughness:.16,metalness:.08});
+  const m=new MeshPhysicalNodeMaterial({side:DoubleSide,vertexColors:false,ior:1.52,roughness:.10,metalness:0});
   const tint=attribute("color","vec3"),seed=tint.dot(vec3(23.1,36.3,18.7)).fract();
   const coords=uv(),code=coords.x.mul(.5).floor(),u=coords.x.sub(code.mul(2)).clamp(0,1),v=coords.y.clamp(0,1);
   const profile=(i:number)=>float(1).sub(smoothstep(.12,.42,code.sub(i).abs()));
@@ -71,8 +72,13 @@ export function glazing(occupied:boolean){
   const glass=mix(vec3(.11,.18,.26),vec3(.31,.43,.53),seed);
   const vision=inside.mul(window.mul(.68).add(store.mul(.92)).add(lobby.mul(.83)).add(door.mul(.74)).add(transom.mul(.40)));
   const pane=mix(glass,room.mul(reveal),vision).add(tint.mul(.027));
-  m.colorNode=mix(pane,behind,sign);
-  m.roughnessNode=mix(seed.mul(.095).add(.075).add(fabric.mul(.18)).add(transom.mul(.08)),float(.54),sign);
+  // Smooth external pane covers both the shade and room. An illustrative
+  // solar-control coating on selected commercial panels has a higher effective
+  // normal reflectance; storefront signage remains a rough, opaque print.
+  const coat=lobby.mul(.85).add(store.mul(.54)).add(transom.mul(.72)).clamp(0,1);
+  m.iorNode=mix(seed.mul(.055).add(1.51).add(coat.mul(.34)),float(1.46),sign);
+  m.colorNode=mix(pane.mul(inside.mul(.20).add(.68)),behind,sign);
+  m.roughnessNode=mix(seed.mul(.067).add(.050).add(transom.mul(.025)),float(.54),sign);
   if(occupied){
     // The shared weather track controls light. Fixtures retain their colour
     // through dusk while glass at grazing angles still reflects the sky.
@@ -80,5 +86,6 @@ export function glazing(occupied:boolean){
     const light=mix(glow.mul(vision).mul(reveal),behind.mul(1.6),sign);
     m.emissiveNode=light.mul(uniform(0).onObjectUpdate(()=>m.emissiveIntensity));
   }
+  installPlanarSurface(m,"glass",sign.oneMinus());
   return m;
 }

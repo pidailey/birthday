@@ -1,3 +1,4 @@
+import {scatterMaterial,SpecularEnvironment} from "./thin-scatter.ts";
 import {isCityExterior} from "../../nyc/lighting-scope.ts";
 import {CHEF} from "./chef-layout.ts";
 import {SPA} from "./spa-layout.ts";
@@ -23,6 +24,7 @@ import { LEAF_BACKSCATTER,leafDaylightStrength } from "./leaf-light-model.ts";
 import {applyArchitecturalOptics} from "./glass-optics-node";
 import {applyDecorativeOptics} from "./decorative-optics-node";
 import {applyGlassRain} from "./glass-rain";
+import {installPlanarSurface} from "../planar-surface.ts";
 import {applyPuddleShading} from "./puddle-shading";
 import {isMobileScreen} from "../../video-render";
 import {citySunTransmission,citySunReceives,citySkyTint} from "../../nyc/city-sun-light.ts";
@@ -156,14 +158,6 @@ class EstateSkyLightNode extends AmbientLightNode {
 EstateSkyLight.registerNode(EstateSkyLightNode);
 
 // Environment maps contribute specular reflections. Surface illumination comes from fixtures and the outdoor sun.
-class SpecularEnvironment extends EnvironmentNode {
-  setup(builder: NodeBuilder) {
-    const context = builder.context as { iblIrradiance: unknown };
-    const original = context.iblIrradiance;
-    context.iblIrradiance = vec3(0).toVar();
-    try { return super.setup(builder); } finally { context.iblIrradiance = original; }
-  }
-}
 class FixtureStandard extends MeshStandardNodeMaterial {
   setupEnvironment(builder: NodeBuilder) {
     const node = super.setupEnvironment(builder);
@@ -182,8 +176,9 @@ export function installFixtureLighting(...roots: Group[]) {
   function surface(source: Material) {
     const standard = source as MeshStandardMaterial;
     if (!standard.isMeshStandardMaterial || converted.has(source)) return converted.get(source) ?? source;
-    const target = (standard as MeshPhysicalMaterial).isMeshPhysicalMaterial ? new FixturePhysical() : new FixtureStandard();
-    target.copy(source as typeof target);
+    const scattering=scatterMaterial(standard);
+    const target=scattering??((standard as MeshPhysicalMaterial).isMeshPhysicalMaterial ? new FixturePhysical() : new FixtureStandard());
+    if(!scattering)target.copy(source as typeof target);
     if (!target.emissiveNode && standard.emissive.getHex() !== 0) target.emissiveNode = materialEmissive.mul(bakedSupply);
     if(source.userData.weatherSurface==="foliage"){
       // Transmitted light is diffuse and very dim at sunset. Existing
@@ -202,6 +197,8 @@ export function installFixtureLighting(...roots: Group[]) {
       target.opacityNode=opacity;
       if(source.userData.rainGlazing&&!isMobileScreen(navigator))applyGlassRain(target,opacity);
     }
+    if(source.userData.waterSurface)installPlanarSurface(target,"water");
+    else if(source.userData.architecturalGlazing&&(source.userData.glazing==="clear"||source.userData.glazing==="vision"))installPlanarSurface(target,"glass");
     converted.set(source, target);
     return target;
   }

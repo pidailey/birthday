@@ -1,11 +1,12 @@
 import * as THREE from "three";
+import {headShape,shoeShape} from "../../human-geometry.ts";
 import {clamp} from "../model.ts";
 
 // One shared, bevelled elliptical profile for all articulated body parts.
 // +Y points up, +Z points along the walk. Dimensions below are in metres.
 function cloth(mobile:boolean){
- const profile=[[-.5,.01],[-.48,.68],[-.39,.90],[-.17,.93],[.18,1],[.38,.96],[.47,.72],[.50,.02]];
- return new THREE.LatheGeometry(profile.map(([y,d])=>new THREE.Vector2(d*.5,y)),mobile?7:9);
+ const profile=[[-.50,0],[-.49,.46],[-.465,.67],[-.42,.86],[-.35,.925],[-.17,.95],[.02,.98],[.18,1],[.31,.99],[.40,.91],[.46,.72],[.485,.43],[.50,0]];
+ return new THREE.LatheGeometry(profile.map(([y,d])=>new THREE.Vector2(d*.5,y)),mobile?10:16);
 }
 function softDisc(){
  const g=new THREE.CircleGeometry(1,18).rotateX(-Math.PI/2);
@@ -27,9 +28,13 @@ export function wardrobe(seed:number){
   scarf:random()<.47,glasses:random()<.36,longCoat:random()<.38,bag:random()<.29,jacket:random()<.42};
 }
 type Wardrobe=ReturnType<typeof wardrobe>;
-const maxParts=54;
+const maxParts=76;
 export class PedestrianRig{
  private readonly body:THREE.InstancedMesh<THREE.LatheGeometry,THREE.MeshStandardMaterial>;
+ private readonly heads:THREE.InstancedMesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>;
+ private readonly shoes:THREE.InstancedMesh<THREE.BufferGeometry,THREE.MeshStandardMaterial>;
+ private headsUsed=0;
+ private shoesUsed=0;
  private readonly contact:THREE.InstancedMesh<THREE.CircleGeometry,THREE.MeshBasicMaterial>;
  private readonly world=new THREE.Matrix4();
  private readonly temp=new THREE.Matrix4();
@@ -42,18 +47,23 @@ export class PedestrianRig{
  constructor(root:THREE.Object3D,capacity:number,mobile:boolean){
   const body=this.body=new THREE.InstancedMesh(cloth(mobile),new THREE.MeshStandardMaterial({roughness:.84}),capacity*maxParts);
   const contact=this.contact=new THREE.InstancedMesh(softDisc(),new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,toneMapped:false}),capacity);
+  this.heads=new THREE.InstancedMesh(headShape(mobile),new THREE.MeshStandardMaterial({roughness:.73}),capacity);
+  this.shoes=new THREE.InstancedMesh(shoeShape(mobile),new THREE.MeshStandardMaterial({roughness:.66}),capacity*2);
   body.name="Pedestrians • articulated walking poses";contact.name="Pedestrians • pavement contact";
-  body.receiveShadow=body.castShadow=true;
-  body.setColorAt(0,this.color);body.instanceColor!.setUsage(THREE.DynamicDrawUsage);
-  for(const mesh of [body,contact]){
+  this.heads.name="Pedestrians • anatomically profiled heads";this.shoes.name="Pedestrians • rounded instep and toe";
+  for(const m of [body,this.heads,this.shoes]){
+   m.receiveShadow=m.castShadow=true;m.setColorAt(0,this.color);m.instanceColor!.setUsage(THREE.DynamicDrawUsage);
+  }
+  for(const mesh of [body,contact,this.heads,this.shoes]){
    mesh.visible=false;mesh.count=0;mesh.boundingSphere=new THREE.Sphere();mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);root.add(mesh);
   }
  }
- private part(x:number,y:number,z:number,w:number,h:number,d:number,color:number,pitch=0,yaw=0,roll=0){
+ private part(x:number,y:number,z:number,w:number,h:number,d:number,color:number,pitch=0,yaw=0,roll=0,mesh:THREE.InstancedMesh=this.body){
+  const index=mesh===this.heads?this.headsUsed++:mesh===this.shoes?this.shoesUsed++:this.index++;
   const t=this.temp.makeRotationFromEuler(this.euler.set(pitch,yaw,roll,"YXZ")),e=t.elements;
   for(let i=0;i<3;i++){e[i]*=w;e[4+i]*=h;e[8+i]*=d}
   t.setPosition(x,y,z).premultiply(this.world);
-  this.body.setMatrixAt(this.index,t);this.body.setColorAt(this.index++,this.color.setHex(color));
+  mesh.setMatrixAt(index,t);mesh.setColorAt(index,this.color.setHex(color));
  }
  private limb(x:number,y:number,z:number,endY:number,endZ:number,width:number,color:number){
   this.part(x,(y+endY)/2,(z+endZ)/2,width,Math.hypot(y-endY,z-endZ)+.068,width*1.07,color,Math.atan2(z-endZ,y-endY));
@@ -72,7 +82,7 @@ export class PedestrianRig{
   this.part(sway,shoulder-.041,.019,.467*b,.199,.25,c.coat,.05,turn);
   if(c.jacket)this.part(sway,hip+.035,.013,.365*b,.057,.261,c.knit);
   this.part(sway,shoulder+.076,.034,.135,.164,.127,c.skin);
-  this.part(sway,head,.047,.177,.234,.20,c.skin,-.078);
+  this.part(sway,head,.047,.177,.234,.20,c.skin,-.078,0,0,this.heads);
   this.part(sway,head+.046,.016,.19,.185,.207,c.hair,-.28);
   if(c.longHair)this.part(sway,head-.054,-.044,.205,.313,.116,c.hair,.16);
   if(c.beanie){
@@ -86,6 +96,12 @@ export class PedestrianRig{
    this.part(sway,head-.063,.136,.048,.009,.009,0x784d42);
    this.part(sway,hip+.235,.152,.011,.506,.009,0x433932,.077);
    if(c.scarf)this.part(sway-.055,shoulder-.112,.161,.09,.304,.045,c.knit,.048,turn,-.14);
+   for(const side of [-1,1]){
+    // Folded jacket lapels follow the chest, not virtual decals.
+    this.part(sway+side*.059,shoulder-.084,.149,.041,.172,.013,c.coat,.078,turn,side*.36);
+    this.part(sway+side*.132,hip+.161,.132,.082,.012,.017,c.coat,.078,turn,side*.085);
+   }
+   if(!c.scarf)for(let i=0;i<3;i++)this.part(sway+.013,hip+.13+.101*i,.158,.014,.014,.012,0x403b35);
   }
   for(const side of [-1,1]){
    // The support foot moves backwards linearly relative to the hip.
@@ -99,7 +115,7 @@ export class PedestrianRig{
    const leg=side*.097*b;
    this.limb(leg,hip,0,kneeY,kneeZ,.164*b,c.pants);
    this.limb(leg,kneeY,kneeZ,ankle,footZ,.127*b,c.pants);
-   this.part(leg,lift+.057,footZ+.051,.121,.108,.259,c.boots);
+   this.part(leg,lift+.057,footZ+.051,.121,.108,.259,c.boots,0,0,0,this.shoes);
    if(near)this.part(leg,lift+.015,footZ+.049,.126,.029,.263,0x2e2d30);
    const arm=sway+side*.225*b,elbowZ=.02-side*(.22*turn-.146*Math.cos(phase)*walking);
    const wristZ=elbowZ+.084+side*.069*Math.cos(phase)*walking;
@@ -115,27 +131,32 @@ export class PedestrianRig{
    }
    if(near){
     this.part(sway+side*.083,head-.019,.039,.029,.063,.038,c.skin);
-    this.part(sway+side*.036,head+.002,.142,c.glasses?.068:.022,c.glasses?.046:.012,.013,0x332727);
-    this.part(sway+side*.037,head+.027,.136,.041,.009,.012,c.hair);
+    this.part(sway+side*.083,head-.018,.052,.014,.035,.021,c.skin,-.18);
+    this.part(sway+side*.036,head+.002,.139,.026,.014,.013,0xe3d6c6);
+    this.part(sway+side*.036,head+.002,.146,c.glasses?.054:.010,c.glasses?.033:.010,.008,0x332727);
+    this.part(sway+side*.037,head+.026,.137,.037,.007,.009,c.hair,.05,0,side*.09);
+    // Distinct cuff, wrist and thumb improve the articulated silhouette.
+    this.part(arm,handY+.018,wristZ,.110*b,.046,.112*b,c.coat,-.18);
+    this.part(arm-side*.027,handY-.044,wristZ+.041,.025,.069,.032,c.skin,-.37,0,side*.23);
     if(c.pack)this.part(sway+side*.137,shoulder-.098,.107,.053,.305,.046,0x35383c,.066);
    }
   }
  }
  flush(){
-  this.body.count=this.index;this.contact.count=this.shadows;
-  for(const m of [this.body,this.contact]){
+  this.body.count=this.index;this.contact.count=this.shadows;this.heads.count=this.headsUsed;this.shoes.count=this.shoesUsed;
+  for(const m of [this.body,this.contact,this.heads,this.shoes]){
    m.visible=m.count>0;if(!m.visible)continue;
    m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,m.count*16);m.instanceMatrix.needsUpdate=true;
    // One conservative extent per walker instead of transforming and
    // merging a bounding sphere per limb and accessory on every frame.
    this.bounds.getBoundingSphere(m.boundingSphere!);m.boundingSphere!.radius+=1.45;
   }
-  if(this.index){
-   const color=this.body.instanceColor!;color.clearUpdateRanges();color.addUpdateRange(0,this.index*3);color.needsUpdate=true;
+  for(const m of [this.body,this.heads,this.shoes])if(m.count){
+   const color=m.instanceColor!;color.clearUpdateRanges();color.addUpdateRange(0,m.count*3);color.needsUpdate=true;
   }
-  this.index=0;this.shadows=0;this.bounds.makeEmpty();
+  this.index=0;this.shadows=0;this.headsUsed=0;this.shoesUsed=0;this.bounds.makeEmpty();
  }
- stats(){return {pedestrians:this.contact.count,pedestrianDraws:this.contact.count?2:0,
-  pedestrianTriangles:(this.body.geometry.index!.count*this.body.count+this.contact.geometry.index!.count*this.contact.count)/3}}
- dispose(){for(const m of [this.body,this.contact]){m.removeFromParent();m.dispose();m.geometry.dispose();m.material.dispose()}}
+ stats(){const meshes=[this.body,this.contact,this.heads,this.shoes];return {pedestrians:this.contact.count,pedestrianDraws:meshes.filter(m=>m.count>0).length,
+  pedestrianTriangles:meshes.reduce((n,m)=>n+m.geometry.index!.count*m.count/3,0)}}
+ dispose(){for(const m of [this.body,this.contact,this.heads,this.shoes]){m.removeFromParent();m.dispose();m.geometry.dispose();m.material.dispose()}}
 }

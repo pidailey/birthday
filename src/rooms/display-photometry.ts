@@ -8,7 +8,9 @@ export const DISPLAY_PHOTOMETRY={
  bloomDisplayThreshold:1.62,bloomDisplayKnee:.405,
  bloomMinThreshold:1.35,bloomMaxThreshold:7.2,
  bloomMinKnee:.18,bloomMaxKnee:1.8,bloomShoulder:4,
- bloomStrength:.13,bloomMobileStrength:.085,bloomMobileShoulder:2.5,bloomRadius:.35,
+ // Bounded optical scatter; emissive classification uses the normal target's spare channel.
+ bloomChromaWeight:.42,bloomTagBase:2,bloomTagMax:64,bloomEmitterFloor:.24,bloomEmitterKnee:.65,bloomEmitterStrength:.68,
+ bloomStrength:.052,bloomMobileStrength:.025,bloomMobileShoulder:2.5,bloomRadius:.28,
 } as const;
 const P=DISPLAY_PHOTOMETRY;
 const clamp=(v:number,a:number,b:number)=>Math.min(b,Math.max(a,v));

@@ -1,3 +1,4 @@
+import {corniceLevels,emitCornice} from "./facade-architecture/cornice.ts";
 import {groundSampler} from "./street-dressing.ts";
 import {buildCoarseTrees} from "./tree-detail.ts";
 import {trackBatch,retireBatch} from "./retire.ts";
@@ -139,8 +140,16 @@ export function buildTileGeometry(tile:Tile,m:CityMaterials,mobile:boolean,sourc
     const c=new THREE.Color(look.tint*(1+warmth),look.tint,look.tint*(1-warmth));const y0=base/10,y1=y0+h/10;
     const plinth=Math.min(y0+3.3,y1);
     edgeWall(walls[tone],poly,y0-.8,plinth,c.clone().multiplyScalar(.84),b);
-    if(y1>plinth)edgeWall(walls[tone],poly,plinth,y1,c,b);
-    if(y1-y0>5){edgeWall(cornice,poly,y1-.24,y1+.08,c.clone().multiplyScalar(.72));}
+    // The former flat roof band overlapped the original wall for 24 cm.
+    // Split the same envelope into disjoint surfaces; preserve roof heights
+    // and all registered survey triangles. Conservative tile geometry cap.
+    const crown=y1-y0>5?Math.min(.23,(y1-y0)*.025):0;
+    if(y1-crown>plinth)edgeWall(walls[tone],poly,plinth,y1-crown,c,b);
+    if(crown){
+      const rings=poly.reduce((sum,r)=>sum+r.length/2,0);
+      const shaped=!approx&&cornice.positions.length/9+rings*(mobile?6:12)<(mobile?10500:24500);
+      emitCornice(cornice,poly,y1,corniceLevels(crown,look.material==="glass",mobile,shaped),c.clone().multiplyScalar(.80));
+    }
     const tint=new THREE.Color(approx ? .68 : look.tint,approx ? .68 : look.tint,approx ? .68 : look.tint);
     const patch=roofPatchFor(sourceTile,b);
     if(patch){

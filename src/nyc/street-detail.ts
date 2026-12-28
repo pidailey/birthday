@@ -6,6 +6,9 @@ import { tileOrigin, TILE, distanceToSegment, type Tile } from "./model.ts";
 import { CITY_SITE,withinProperty, onApproach } from "./site.ts";
 import {emitStreetSurfaceDetails,surfacePolygonFits} from "./street-surface-detail.ts";
 import {indexStreetPolygons,surfaceIndexes} from "./street-surface-index.ts";
+import {parkTurf} from "./park-grass.ts";
+import {supportedCover,ironBatch,type CoverPose} from "./street-iron.ts";
+import {dressedCurb} from "./curb-block.ts";
 import {curbObservation} from "./curb-observations.ts";
 import {supportedCurb,supportedStamp} from "./street-surface-support.ts";
 import type {VehicleBox} from "./streetscape-vehicles/collision.ts";
@@ -164,7 +167,8 @@ function unionPlacement(a:FurniturePlacement,b:FurniturePlacement):FurniturePlac
 }
 export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,height:(x:number,z:number)=>number,focus:XZ={x:TILE/2,z:TILE/2},space?:LocalClearance,base?:THREE.Group):THREE.Group{
   const group=new THREE.Group();group.name="Illustrative street detail";
-  if(!tile.walk.length||!tile.centers.length)return group;
+  const grass=parkTurf(tile,base,m.parkTurf,focus,mobile,space);
+  if(!tile.walk.length||!tile.centers.length){if(grass)group.add(grass);return group}
   let indices=streetIndices.get(tile);if(!indices){indices=makeStreetIndex(tile);streetIndices.set(tile,indices)}
   const b=new Detail(mobile?5200:10500),{walk,road,buildings,parks,path}=indices,o=tileOrigin(tile.id);
   const ground=groundSampler(base,height,true);
@@ -174,7 +178,7 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
     distanceToSegment(focus.x,focus.z,a.ax,a.az,a.bx,a.bz).distance-distanceToSegment(focus.x,focus.z,b.ax,b.az,b.bx,b.bz).distance||a.seed-b.seed);
   const eligible=(kind:"road"|"walk"|"soil",x:number,z:number)=>inside(x,z)&&
     !buildings(x,z)&&(kind==="walk"?walk(x,z):!walk(x,z)&&!path(x,z)&&(kind==="road"?road(x,z):!road(x,z)&&!parks(x,z)));
-  let footprintRejected=0,curbs=0,curbUnsupported=0,surveyedCurbs=0,surveyedFallbacks=0;
+  let footprintRejected=0,curbs=0,stoneBlocks=0,curbUnsupported=0,surveyedCurbs=0,surveyedFallbacks=0;
   const validation=indices.validation;
   if(validation.token!==space?.structureToken){validation.cache.clear();validation.token=space?.structureToken}
   const cached=(kind:string,poly:readonly XZ[],check:()=>boolean)=>{
@@ -215,7 +219,12 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
   }
   // Share the existing triangle/draw cap, prioritising the real near-player
   // pavement before ornamental objects. No new collision or surface layer.
-  group.userData.streetSurface=emitStreetSurfaceDetails({mobile,segments:street,focus,height,ground:base?ground:undefined,eligible,footprint,pen:b});
+  const covers:CoverPose[]=[];
+  const cover=m.streetIron?.userData.alloy==="cast"&&base?(p:XZ,r:number,seed:number)=>{
+    const pose=supportedCover(p,r,seed,(x,z)=>ground("road",x,z),poly=>footprint("road",poly));
+    if(pose)covers.push(pose);return !!pose;
+  }:undefined;
+  group.userData.streetSurface=emitStreetSurfaceDetails({mobile,segments:street,focus,height,ground:base?ground:undefined,eligible,footprint,pen:b,cover});
   const curbSeen=new Set<string>();
   // Sidewalk adjacency—not centerline guessing alone—validates every curb.
   // Gaps at junctions and tile boundaries follow the mapped pavement.
@@ -261,7 +270,9 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
         stamp("road",[center(a,edge-.25),center(d,edge-.25),center(d,edge-.045),center(a,edge-.045)],0x3d3b38,.004);
         stamp("walk",[center(a,edge+.15),center(a+.014,edge+.15),center(a+.014,edge+1.48),center(a,edge+1.48)],0x696661,.007);
       }
-      if(distance(x,focus)<42&&b.room(6)){
+      const pieces=distance(x,focus)<(mobile?17:26)&&stoneBlocks<(mobile?18:45)?dressedCurb(b,a,d,A,D,(u,off,y)=>q(u,edge-.035+off,y),s.seed+i,mobile):0;
+      if(pieces){stoneBlocks+=pieces}
+      else if(distance(x,focus)<42&&b.room(6)){
         const f0=q(a,edge-.035,topA-.018),f1=q(d,edge-.035,topD-.018),f2=q(d,edge-.010,topD),f3=q(a,edge-.010,topA);
         b.quad(c0,c1,f1,f0,choose(s.seed+i,[0x93918a,0x999a91,0x858680]));
         b.top(f0,f1,f2,f3,0xb1aea3);b.top(f3,f2,d2,d3,choose(s.seed+i,[0xb4b1a6,0xa9aaa0,0xbcb9ad]));
@@ -345,9 +356,10 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
     }if(painted){placed.push({x,z});crossings++}
   }
   group.userData.treeBases=dressTreeBases({tile,mobile,focus,pen:b,space,ground,eligible,footprint});
-  group.userData.surfaceClearance={footprintRejected,curbs,curbUnsupported,surveyedCurbs,surveyedFallbacks};
+  group.userData.surfaceClearance={footprintRejected,curbs,stoneBlocks,curbUnsupported,surveyedCurbs,surveyedFallbacks};
   group.userData.crossings=crossings;
   const mesh=b.finish(m);if(mesh)group.add(mesh);
+  const iron=ironBatch(covers,m.streetIron,mobile);if(iron)group.add(iron);if(grass)group.add(grass);
   if(glow.length){
     const light=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),m.streetLampGlow,glow.length);
     const pool=new THREE.InstancedMesh(new THREE.PlaneGeometry(5.4,5.4),m.streetLightPool,glow.length);

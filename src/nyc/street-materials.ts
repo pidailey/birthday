@@ -1,3 +1,4 @@
+import {activateBrickRelief} from "./brick-relief.ts";
 import * as THREE from "three";
 import type {CityMaterials} from "./materials.ts";
 import {releaseReplacedSurface,streetFallbackOwnership,surfaceFallback} from "./texture-lifecycle.ts";
@@ -48,6 +49,7 @@ export function finishMaterial(material:THREE.MeshStandardMaterial|CityMaterials
     if(key==="closeShutter"){material.metalnessMap=arm;material.metalness=.75}
     material.normalScale.setScalar(key==="closeBark"?.8:.46);material.roughness=1;
     material.userData.cc0Source=id;material.needsUpdate=true;
+    void activateBrickRelief(material);
     releaseReplacedSurface(material,prior,streetFallbackOwnership(key));
   }).catch(()=>{material.userData.surfaceFailed=true});
 }

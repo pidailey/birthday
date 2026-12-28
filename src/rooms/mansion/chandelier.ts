@@ -15,7 +15,7 @@ export function buildChandelier(batch: Kit["batch"], materials: Finish, at: V3 |
   // Lead crystal is dielectric, never metallic silver. The existing
   // room-local reflection and native faceting give the restrained glints.
   const compact=isMobileScreen(navigator),glass=decorativeGlass("crystal",materials.polishedSteel?.envMap??null,compact);
-  const wax = materials.trim;
+  const wax = new THREE.MeshPhysicalMaterial({color:0xffeed6,roughness:.54,ior:1.45,userData:{thinScatter:"wax"}});
   const flame = circuitGlow(new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(3.3, 1.94, .80) }), circuit);
   const pearl = new THREE.SphereGeometry(1, 10, 7);
   const drop = cutCrystalGeometry(compact);

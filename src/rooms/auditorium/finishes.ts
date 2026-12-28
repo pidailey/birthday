@@ -14,6 +14,7 @@ export function broadloom() {
   const maps=generateCarpetMaps(size);
   function texture(data:Uint8ClampedArray,srgb:boolean){
     const map=paint(size,size,(c,w,h)=>{const image=c.createImageData(w,h);image.data.set(data);c.putImageData(image,0,0);},srgb);
+    map.userData.traceSafeProcedural=true;
     map.wrapS=map.wrapT=THREE.RepeatWrapping;return map;
   }
   const finish={color:texture(maps.color,true),linear:texture(maps.linear,false)};

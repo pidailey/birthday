@@ -1,6 +1,6 @@
 # the gng house
 
-[Play](https://pidailey.github.io/birthday/) · [Manhattan exterior](docs/nyc-exterior.md) · [Development](#development) · [Verification](#verification)
+[Play](https://pidailey.github.io/the-gng-house/) · [Manhattan exterior](docs/nyc-exterior.md) · [Development](#development) · [Verification](#verification)
 
 A first-person glass mansion with five bedrooms (including the original L1), an underground cinema and a walkable Manhattan exterior. Estate watch parties support up to six players. The mansion is a fictional property inserted near Charles and Washington Streets in the West Village; the surrounding city is based on public geographic data.
 
@@ -46,7 +46,7 @@ Take the lift to B. Enter the piano bay for Speaker Gallery access or use studio
 
 Shared TV/cinema playback synchronizes supported transport and timing, not local media pixels/files. Everyone opens the same local file when using that mode. AV PCs share supported controls, while PIN digits, private files and live video pixels stay local. Held phone mirrors are privacy-filtered; private apps use a placeholder, and Hide my screen from party keeps a physical phone with a private display. See [party media recovery](docs/party-drive-recovery.md) and [avatar motion](docs/party-avatar-motion.md).
 
-**Graphics:** Home Hub Graphics reports actual WebGPU/WebGL2, SDR/HDR, render scale, buffer and post-processing, separately from the selected preset. Welcome HDR10/Dolby Vision are preview presets; true extended-range output requires compatible browser, display, WebGPU and canvas. Mobile uses constrained allocation, bounded texture/reflection tiers and reduced overhead (iPhone/iPad use SDR; room frame rate is capped while the phone is active). Actual device performance is not guaranteed by software-browser timings.
+**Graphics:** Native WebGPU is the default for the live 3D pipeline; WebGL2 is used only when WebGPU is unavailable or fails. Home Hub reports actual backend, SDR/HDR, render scale, buffer and post-processing. New desktop sessions use Ultra and Manhattan Detail; existing preferences and mobile protections remain. [Rendering and geometry](docs/graphics-realism.md) describes actual relief, materials, foliage, pavement, vehicles, lighting and planar reflections. F8 Photo mode supports native WebGPU ray/path capture, including Maximum; it does not replace the gameplay renderer. Parcel paving no longer overlaps the coplanar mansion floor. Welcome HDR10/Dolby Vision are preview presets; true extended-range output requires compatible browser, display, WebGPU and canvas. Mobile uses constrained allocation, bounded texture/reflection tiers and reduced overhead (iPhone/iPad use SDR; room frame rate is capped while the phone is active). Actual device performance is not guaranteed by software-browser timings.
 
 ### Deployment credentials
 
@@ -105,7 +105,7 @@ Use the [task-specific verification index](docs/verification-index.md) and [veri
 
 - City source/data, geometry and quality regressions run in `npm test` (notably [NYC realism](tests/nyc-realism.test.mjs) and [roof runtime](tests/nyc-roof-patches.test.mjs)). The [map build script](scripts/build-nyc-data.py) documents reproduction from public sources; ordinary gameplay/build uses checked-in assets.
 - Match actual browser checks to the change: gate/return and saved position, architecture through clear panes, weather/sky mode, settled city scene and movement, actual renderer/quality, mobile layout and fallback. Use the existing focused scripts for glass, collision, gallery, studio, sound and phone behavior. A build, geometry assertion or submitted draw is not a measured hardware FPS result.
-- Historical roof/façade integration: 636 game tests and 11 offline typology tests passed; Pages build passed. The [isolated visual QA run](https://github.com/pidailey/birthday/actions/runs/51997459472) captured actual street and roof views and movement on software WebGL2; the [production run](https://github.com/pidailey/birthday/actions/runs/51999348456) completed successfully. This is bounded functional and visual evidence, not proof of photorealism or every device/weather/route.
+- Historical roof/façade integration: 636 game tests and 11 offline typology tests passed; Pages build passed. The [isolated visual QA run](https://github.com/pidailey/the-gng-house/actions/runs/51997459472) captured actual street and roof views and movement on software WebGL2; the [production run](https://github.com/pidailey/the-gng-house/actions/runs/51999348456) completed successfully. This is bounded functional and visual evidence, not proof of photorealism or every device/weather/route.
 - The [historical engine report](docs/engine-performance-reliability.md) describes the former two-page version. Current crossing checks use [real mapped tiles](tests/nyc-seamless-gate.test.mjs) and [continuous movement and resume](tests/nyc-continuous-ground.test.mjs).
 
 ### Historical estate work

@@ -1,4 +1,6 @@
 import { Box3, type DirectionalLight, type Group, type Mesh, type MeshStandardMaterial } from "three";
+import {installSolarPenumbra} from "./solar-penumbra.ts";
+import {registerAirSun} from "./air-volume.ts";
 import { shadowRefreshGate } from "./shadow-refresh.ts";
 import { DEFAULT_SHADOW_FOCUS,estateShadowFocus,sameShadowFocus,shadowFocusBias,type ShadowFocus } from "./shadow-focus.ts";
 
@@ -15,6 +17,8 @@ export function markEstateSunCasterMoved(scope?:CasterScope){casterRevisions.mov
 // moves with the civil clock, so static architectural shadows can be cached.
 export function createEstateSunShadows(light: DirectionalLight, estate: Group) {
   const camera = light.shadow.camera;
+  registerAirSun(estate.parent,light);
+  installSolarPenumbra(light);
   camera.left = camera.bottom = -56;
   camera.right = camera.top = 56;
   camera.near = .5;

@@ -6,8 +6,8 @@ export const avatarAngle=(radians:number)=>Math.atan2(Math.sin(radians),Math.cos
 export const avatarCorrection=(distance:number)=>Number.isFinite(distance)&&distance>1.8;
 export const avatarTeleport=(distance:number)=>Number.isFinite(distance)&&distance>6;
 export function avatarDetail(compact:boolean){
- return compact?{torso:12,head:14,headRings:10,hair:12,hairRings:8,limb:7,limbRings:3,small:8,smallRings:5,tag:256}:
- {torso:20,head:20,headRings:14,hair:18,hairRings:10,limb:10,limbRings:4,small:10,smallRings:7,tag:512};
+ return compact?{torso:16,head:18,headRings:12,hair:16,hairRings:10,limb:10,limbRings:5,small:10,smallRings:6,tag:256}:
+ {torso:32,head:28,headRings:18,hair:28,hairRings:16,limb:20,limbRings:8,small:16,smallRings:10,tag:512};
 }
 export function createAvatarMotion(id:string){
  let phase=0,speed=0,quiet=0,clock=0;

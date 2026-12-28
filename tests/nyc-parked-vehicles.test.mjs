@@ -40,7 +40,7 @@ test('fresh original five vehicle geometries have bounded metric profiles, opaqu
    // hole between the tyre and rim. Require the actual sidewall/rim overlap.
    assert.ok(nearInner.some(r=>Math.abs(r-d.radius*.57)<.001));
   }
-  assert.ok(triangles<=(lod==='near'?1600:1000),`${kind} ${lod} ${triangles}`);
+  assert.ok(triangles<=(lod==='near'?8600:1000),`${kind} ${lod} ${triangles}`);
   if(lod==='near')near=Math.max(near,triangles);else mid=Math.max(mid,triangles);
   for(const a of Object.values(g))a.dispose();
  }assert.ok(near>mid);console.log('maximum vehicle triangles',near,mid)
@@ -91,7 +91,7 @@ test('actual projected Manhattan road triangles support wheels and bounded globa
  }
  const parent=new THREE.Group(),fleet=new VehicleFleet(parent,true),away={x:3780,z:2240};
  for(let i=0;i<entries.size;i++)fleet.sync(entries,away,true,true);
- assert.ok(accepted>0);const s=fleet.stats();assert.equal(s.vehicles,accepted);assert.ok(s.vehicleDraws<=6&&s.vehicleNear<=2&&s.vehicleTriangles<=2*1600+7*1000);
+ assert.ok(accepted>0);const s=fleet.stats();assert.equal(s.vehicles,accepted);assert.ok(s.vehicleDraws<=6&&s.vehicleNear<=2&&s.vehicleTriangles<=2*8600+7*1000);
  console.log('actual projected candidate/fleet',accepted,entries.size,s);
  fleet.dispose();for(const e of entries.values())e.mesh.traverse(o=>{if(o.isMesh)o.geometry.dispose()});
 });
@@ -103,7 +103,7 @@ test('resident caps stay at sixteen desktop / nine mobile with at most six total
   for(let i=0;i<cap;i++){const id=`${i},0`,e=entry({...flat,id});entries.set(id,e);}
   for(let i=0;i<cap;i++)f.sync(entries,{x:70,z:60},true,true);
   const s=f.stats();assert.equal(s.vehicles,cap);assert.ok(s.vehicleDraws<=6&&s.vehicleNear<=(mobile?2:4));
-  assert.ok(s.vehicleTriangles<=(mobile?8624:15552));assert.equal(parent.children.length,1);
+  assert.ok(s.vehicleTriangles<=(mobile?24200:46400));assert.equal(parent.children.length,1);
   f.dispose();assert.equal(parent.children.length,0);
   for(const e of entries.values())e.mesh.traverse(o=>{if(o.isMesh)o.geometry.dispose()});
  }
@@ -118,9 +118,13 @@ test('sloped projected OBB contains the actual visible silhouette for all five k
    if(!p){rejected++;continue}accepted++;
    assert.ok(p.box.halfWidth<=d.width/2+.26&&p.box.halfLength<=d.length/2+.26);
    if(kind==='delivery'&&p.box.halfWidth>box.halfWidth+.01)deliveryExpanded++;
+   // Evaluate every actual vertex exactly as before, using one reusable
+   // vector and no diagnostic allocation on the successful hot path.
+   const vertex=new THREE.Vector3(),ww=p.box.halfWidth+1e-7,ll=p.box.halfLength+1e-7;
    for(const model of models)for(const g of Object.values(model)){const a=g.attributes.position;for(let i=0;i<a.count;i++){
-    const v=toLocal(p.box,new THREE.Vector3(a.getX(i),a.getY(i),a.getZ(i)).applyMatrix4(p.matrix));
-    assert.ok(Math.abs(v.x)<=p.box.halfWidth+1e-7&&Math.abs(v.z)<=p.box.halfLength+1e-7,`${kind} yaw ${yaw} slope ${angle}`);
+    vertex.fromBufferAttribute(a,i).applyMatrix4(p.matrix);
+    const x=vertex.x-p.box.x,z=vertex.z-p.box.z,lx=x*p.box.dz-z*p.box.dx,lz=x*p.box.dx+z*p.box.dz;
+    if(Math.abs(lx)>ww||Math.abs(lz)>ll)assert.fail(`${kind} yaw ${yaw} slope ${angle}`);
    }}
   }for(const model of models)for(const g of Object.values(model))g.dispose();
  }assert.ok(accepted>1000&&deliveryExpanded>0);console.log('adversarial projected slope cases',accepted,rejected,'widened delivery',deliveryExpanded);
@@ -211,4 +215,27 @@ test('West 56th and Eighth admits nearby bays and preserves the resident fleet o
  fleet.sync(entries,{x:start.x+60,z:start.z},true,false,()=>true);
  assert.ok(parking.every(v=>!fleet.walkable(v.box)));
  fleet.dispose();e.mesh.traverse(m=>m.geometry?.dispose());
+});
+
+test("near cars add curved fenders and protruding 3D lens housings without expanding the approved envelope",()=>{
+ for(const kind of kinds){
+  const d=spec(kind),near=vehicleGeometry(kind,"near"),mid=vehicleGeometry(kind,"mid"),p=near.paint.attributes.position,n=near.paint.attributes.normal;
+  assert.ok(p.count>2*mid.paint.attributes.position.count);
+  let round=0;
+  for(let i=0;i<n.count;i++)if(Math.abs(n.getX(i))>.15&&Math.abs(n.getY(i))>.15&&Math.abs(n.getZ(i))>.08)round++;
+  assert.ok(round>200,kind+" lacks compound curved paint normals");
+  const lamp=near.lamp.attributes.position,q=near.lamp.attributes.normal;
+  assert.ok(lamp.count>12*mid.lamp.attributes.position.count);
+  for(const end of [-1,1]){
+   let curved=0;for(let i=0;i<lamp.count;i++)if(end*lamp.getZ(i)>d.length/2+.008&&end*q.getZ(i)>.12&&Math.abs(q.getX(i))>.15)curved++;
+   assert.ok(curved>60,"no actual protruding curved lens "+kind);
+  }
+  // A tire ring exposes the higher radial tessellation, not an enlarged
+  // wheel or different wheel contact plane.
+  const tire=near.rubber.attributes.position,a=wheelAnchors(d)[0],angles=new Set();
+  for(let i=0;i<tire.count;i++)if(Math.abs(tire.getX(i)-a.x)<d.tire*.301&&Math.abs(Math.hypot(tire.getY(i)-d.radius,tire.getZ(i)-a.z)-d.radius)<1e-5)
+   angles.add(Math.round(Math.atan2(tire.getZ(i)-a.z,tire.getY(i)-d.radius)*100));
+  assert.ok(angles.size>=24);
+  for(const g of [...Object.values(near),...Object.values(mid)])g.dispose();
+ }
 });

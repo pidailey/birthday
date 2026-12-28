@@ -1,4 +1,5 @@
 import {DataTexture,LinearFilter,Vector2,Vector3,type Material} from "three";
+import type {Node} from "three/webgpu";
 import {Fn,If,float,mix,positionWorld,renderGroup,smoothstep,texture,uniform} from "three/tsl";
 import {CITY_SHADOW_SIZE,CITY_SHADOW_SPAN,cityShadowWindow,rasterCityShadows,type ShadowWindow} from "./city-shadow-field.ts";
 import type {Tile} from "./model.ts";
@@ -12,11 +13,10 @@ mask.magFilter=mask.minFilter=LinearFilter;mask.generateMipmaps=false;mask.needs
 const origin=uniform(new Vector2()).setGroup(renderGroup);
 const ground=uniform(0).setGroup(renderGroup);
 const enabled=uniform(0).setGroup(renderGroup);
-const fieldUV=positionWorld.xz.sub(origin).div(CITY_SHADOW_SPAN);
-export const citySunTransmission=Fn(()=>{
+export const cityAirSunVisibility=Fn(([point]:[Node<"vec3">])=>{
   const result=float(1).toVar();
   If(enabled.greaterThan(.001),()=>{
-    const uv=fieldUV,shadow=texture(mask,uv),h=positionWorld.y.sub(ground);
+    const uv=point.xz.sub(origin).div(CITY_SHADOW_SPAN),shadow=texture(mask,uv),h=point.y.sub(ground);
     const a=mix(shadow.r,shadow.g,smoothstep(0,6,h));
     const b=mix(shadow.g,shadow.b,smoothstep(6,16,h));
     const c=mix(shadow.b,shadow.a,smoothstep(16,34,h));
@@ -28,7 +28,8 @@ export const citySunTransmission=Fn(()=>{
     result.assign(float(1).sub(visibility.mul(fade).mul(enabled).mul(.86)));
   });
   return result;
-})();
+});
+export const citySunTransmission=cityAirSunVisibility(positionWorld);
 export const citySkyTint=uniform(new Vector3(1,1,1)).setGroup(renderGroup);
 export function setCitySkyTint(rgb:{x:number;y:number;z:number}){citySkyTint.value.set(rgb.x,rgb.y,rgb.z)}
 export function bindCitySunReceivers(materials:Record<string,Material>){

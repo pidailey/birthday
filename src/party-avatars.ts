@@ -1,3 +1,4 @@
+import {headShape} from "./human-geometry.ts";
 import { validPhoneFrame,SNAPSHOT_WIDTH,SNAPSHOT_HEIGHT } from "./phone-frame.ts";
 import {latestPhoneMirror,loadMirrorImage} from "./phone-mirror.ts";
 import * as THREE from "three";
@@ -85,7 +86,8 @@ export function createAvatar(pose: Pose,compact=typeof navigator!=="undefined"&&
   const shirt=shirts[[...pose.id].reduce((n,ch)=>n+ch.charCodeAt(0),0)%shirts.length],skin=0xe0ac7e,pants=0x283044;
   // A tapered garment profile gives the shirt a flat hem and shoulder
   // silhouette rather than intersecting two round capsules at the waist.
-  const outline=[[0,-.27],[.185,-.27],[.187,-.245],[.195,-.09],[.211,.06],[.214,.17],[.183,.25],[.084,.33],[0,.33]]
+  const outline=[[0,-.27],[.161,-.27],[.18,-.265],[.185,-.25],[.188,-.21],[.186,-.16],[.195,-.09],[.205,-.025],[.211,.06],
+    [.217,.12],[.214,.17],[.207,.21],[.194,.24],[.17,.27],[.137,.294],[.084,.33],[0,.33]]
     .map(([r,y])=>new THREE.Vector2(r,y));
   const torso=paint(rigid,new THREE.LatheGeometry(outline,detail.torso),shirt,0,1.13);
   torso.scale.z=.70;
@@ -99,20 +101,30 @@ export function createAvatar(pose: Pose,compact=typeof navigator!=="undefined"&&
   // dynamic group (white material + pupil material) with no face texture.
   const head=new THREE.Group();head.name="Avatar head pivot";head.position.y=1.46;rigid.add(head);
   const eyes=new THREE.Group();eyes.name="Avatar eye pair";eyes.position.set(0,.196,-.15);head.add(eyes);
-  const face=paint(head,new THREE.SphereGeometry(.17,detail.head,detail.headRings),skin,0,.17,0,.64);
-  face.scale.set(.92,1.05,.94);
+  const faceGeometry=headShape(compact).rotateY(Math.PI);
+  const face=paint(head,faceGeometry,skin,0,.17,0,.64);
+  face.scale.set(.305,.357,.318);
   paint(head,new THREE.SphereGeometry(.178,detail.hair,detail.hairRings,0,Math.PI*2,0,Math.PI*.43),0x30231e,0,.19).scale.set(.94,1,.98);
   const fringe=paint(head,new THREE.SphereGeometry(.075,detail.small,detail.smallRings),0x30231e,-.065,.274,-.111);
   fringe.scale.set(1,.40,.55);fringe.rotation.z=-.20;
+  for(let i=0;i<5;i++){
+    const lock=paint(head,new THREE.SphereGeometry(.038,detail.small,detail.smallRings),0x30231e,-.089+.034*i,.294-.004*i,-.104);
+    lock.scale.set(1.1,.50,.75);lock.rotation.z=-.13-.075*i;
+  }
   for(const side of [-1,1]){
     paint(head,new THREE.SphereGeometry(.038,detail.small,detail.smallRings),skin,side*.153,.17,.01,.64).scale.set(.40,.83,.65);
     paint(head,new THREE.CapsuleGeometry(.020,.035,detail.limbRings,detail.limb),0x30231e,side*.146,.216,.015).scale.z=.65;
     paint(eyes,new THREE.SphereGeometry(.017,8,6),0xf5ede2,side*.058,0,.006,.56).scale.set(1,.62,.46);
     paint(eyes,new THREE.SphereGeometry(.010,8,6),0x25211d,side*.058,.001,-.005,.52);
-    paint(head,new THREE.BoxGeometry(.039,.008,.009),0x463124,side*.057,.226,-.146);
+    const brow=paint(head,new THREE.SphereGeometry(1,detail.small,detail.smallRings),0x463124,side*.057,.226,-.146);
+    brow.scale.set(.024,.005,.006);brow.rotation.z=-side*.17;
+    // Concha and ear-lobe attached to the existing ear.
+    paint(head,new THREE.SphereGeometry(1,detail.small,detail.smallRings),skin,side*.159,.162,-.002,.64).scale.set(.012,.030,.016);
   }
   paint(head,new THREE.SphereGeometry(.027,detail.small,detail.smallRings),skin,0,.159,-.149,.64).scale.set(.55,1,1.25);
-  paint(head,new THREE.BoxGeometry(.047,.009,.007),0x9e6557,0,.106,-.143,.8);
+  const lip=paint(head,new THREE.SphereGeometry(1,detail.small,detail.smallRings),0x9e6557,0,.106,-.143,.8);
+  lip.scale.set(.024,.0065,.007);
+  paint(head,new THREE.SphereGeometry(1,detail.small,detail.smallRings),skin,0,.145,-.153,.64).scale.set(.026,.015,.017);
   mergeRigidParts(eyes);mergeRigidParts(head);
   mergeRigidParts(rigid);
   const limbs=[[-.27,1.36,shirt],[.27,1.36,shirt],[-.11,.82,pants],[.11,.82,pants]].map(([x,y,color])=>{
@@ -124,12 +136,16 @@ export function createAvatar(pose: Pose,compact=typeof navigator!=="undefined"&&
       pivot.add(knee); // keep knee at children[1] for seated pose animation
       const shoe=paint(knee,new THREE.CapsuleGeometry(.066,.095,detail.limbRings,detail.limb),0x20242a,0,-.367,-.056,.48);
       shoe.rotation.x=Math.PI/2;shoe.scale.set(1,.98,.65);
-      paint(knee,new THREE.BoxGeometry(.134,.015,.198),0x777977,0,-.410,-.055);
+      const sole=paint(knee,new THREE.CapsuleGeometry(.066,.064,detail.limbRings,detail.limb),0x777977,0,-.410,-.055);
+      sole.rotation.x=Math.PI/2;sole.scale.set(1,1,.116);
     }else{
       paint(pivot,new THREE.CapsuleGeometry(.072,.19,detail.limbRings,detail.limb),color,0,-.13).scale.z=.93;
       const elbow=new THREE.Group();elbow.position.y=-.25;
       paint(elbow,new THREE.CapsuleGeometry(.061,.23,detail.limbRings,detail.limb),skin,0,-.14,0,.64);
       paint(elbow,new THREE.SphereGeometry(.066,detail.small,detail.smallRings),skin,0,-.29,-.012,.64).scale.set(.82,1.04,.69);
+      const sign=Math.sign(x);
+      paint(elbow,new THREE.CapsuleGeometry(.017,.043,detail.limbRings,detail.limb),skin,-sign*.046,-.304,-.041,.64).rotation.z=sign*.41;
+      for(let f=0;f<4;f++)paint(elbow,new THREE.CapsuleGeometry(.011,.036-.005*Math.abs(f-1),detail.limbRings,detail.limb),skin,-.034+f*.021,-.344,-.018,.64).rotation.x=-.30;
       mergeRigidParts(elbow);
       pivot.add(elbow); // left elbow remains the drinking-animation pivot
     }

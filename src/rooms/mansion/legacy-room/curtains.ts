@@ -1,8 +1,8 @@
-import { DoubleSide, MeshStandardMaterial, PlaneGeometry } from "three";
+import { DoubleSide, MeshPhysicalMaterial, PlaneGeometry } from "three";
 import type { Batch } from "../../auditorium/prop";
 
 export function fixedCurtains(batch: Batch) {
-  const fabric = new MeshStandardMaterial({ color: 0xc1c9d5, roughness: .31, metalness:.26, side: DoubleSide });
+  const fabric = new MeshPhysicalMaterial({ color: 0xc1c9d5, roughness:.54, metalness:0, sheen:.61, sheenColor:0xdfe6f0, sheenRoughness:.82, side:DoubleSide, userData:{thinScatter:"linen"} });
   return (width: number, length: number, x: number, y: number, z: number, yaw = 0, overhead = false) => {
     const folds = Math.max(4, Math.round(width * 2.8));
     const cloth = new PlaneGeometry(width, length, folds * 14, overhead ? 12 : 6);

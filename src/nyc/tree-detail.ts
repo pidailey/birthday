@@ -1,3 +1,4 @@
+import {cutoutLeafMaterial} from "../foliage/material.ts";
 import {expandCrownAxis,stretchCrownPoint,type CrownStretch} from "./tree-envelope.ts";
 import {carriagewayStems,verifiedCarriagewayStems} from "./tree-surface.ts";
 import {groundSampler} from "./street-dressing.ts";
@@ -7,7 +8,7 @@ import {blockedStems,treeHabits} from "./tree-habit.ts";
 import {crownGeometry,flexSprig,foldedSprigGeometry,foliageSize,leafTint,treeForm,treeSeed} from "./tree-clusters.ts";
 import type {CityMaterials} from "./materials.ts";
 import {TILE,type Tile} from "./model.ts";
-import {TREE_TEXTURE_SIZE,SPRIG_ROOT,treeRandom,treeLeafPixels,treeBarkPixels} from "./tree-appearance.ts";
+import {TREE_TEXTURE_SIZE,SPRIG_ROOT,treeRandom,treeLeafMaps,treeBarkPixels} from "./tree-appearance.ts";
 
 // Surveyed NYC 2015 street-tree census coordinates and DBH are unchanged. Crown architecture,
 // branch angles and early autumn colour variation are original approximations,
@@ -32,7 +33,9 @@ function physicalTexture(pixels:Uint8Array,repeat=false,linear=false){
 }
 export function createTreeDetailMaterials(){
   const bark=treeBarkPixels();
-  return {closeFoliage:new THREE.MeshStandardMaterial({map:physicalTexture(treeLeafPixels()),alphaTest:.185,side:THREE.DoubleSide,depthWrite:true,transparent:false,roughness:.94,metalness:0}),
+  const closeFoliage=cutoutLeafMaterial(treeLeafMaps(),.185,.84);
+  closeFoliage.userData.citySunReceiver=true;
+  return {closeFoliage,
     closeBark:new THREE.MeshStandardMaterial({map:physicalTexture(bark.color,true),normalMap:physicalTexture(bark.normal,true,true),normalScale:new THREE.Vector2(.55,.55),roughness:1,metalness:0})};
 }
 export function realisticTreeBudget(mobile:boolean){return {trees:mobile?6:12,radius:64,cards:mobile?88:148,branches:mobile?7:10,twigs:mobile?3:4};}

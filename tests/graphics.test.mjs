@@ -70,6 +70,9 @@ test("Medium defaults to baked reflections and an explicit Off choice survives r
   Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: () => saved } });
   assert.equal(presetForDevice("med", true).reflections, "baked");
   assert.equal(loadGraphics(true).reflections, "baked");
+  assert.equal(loadGraphics(true).q, "med");
+  assert.equal(loadGraphics(false).q, "ultra");
+  assert.equal(loadGraphics(false).reflections, "high");
   saved = JSON.stringify({ q: "med", reflections: "off" });
   assert.equal(loadGraphics(true).reflections, "off");
   saved = JSON.stringify({ q: "med", reflections: "baked" });
@@ -201,8 +204,10 @@ test("old live reflection preferences and High quality use baked captures", t =>
 });
 
 
-test("desktop high includes contact shading while protected mobile paths stay lean", () => {
-  assert.equal(wantsRoomPostFX("med","baked",false,false),false);
+test("desktop Medium enables optical bloom while protected mobile paths stay lean", () => {
+  assert.equal(wantsRoomPostFX("med","baked",false,false),true);
+  assert.equal(wantsRoomPostFX("low","off",false,false),false);
+  assert.equal(wantsRoomPostFX("med","baked",true,false),false);
   assert.equal(wantsRoomPostFX("high","baked",false,false),true);
   assert.equal(wantsRoomPostFX("ultra","off",false,false),true);
   assert.equal(wantsRoomPostFX("high","baked",true,false),false);

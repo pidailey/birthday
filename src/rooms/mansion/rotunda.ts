@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { CORE, LIFT_WALK, ROTUNDA, STAIR, UPPER, frontEdge, rearEdge, REAR_POINTS } from "./layout";
+import {marbleFloor} from "./stone-relief.ts";
 import {floorAtlasUV} from "./architectural-detail.ts";
 import type { Kit } from "./kit";
 
@@ -47,12 +48,12 @@ export function buildRotunda({ batch, box, materials: m }: Kit) {
   floor([[left, back], [right, back], at(side, 1), at(outer, 1), at(inner, 1), at(inner, -1), at(outer, -1), at(side, -1)]);
   floor([...rim(left, right, frontEdge), [right, 19], [left, 19]]);
   for (const [a, b] of [[11.5, left], [right, 24.5]]) {
-    const slab=floorAtlasUV(new THREE.BoxGeometry(b-a,.2,20),(a+b)/2,9,CORE.x1,CORE.z2);
+    const slab=marbleFloor(b-a,20,.2,(a+b)/2,9,CORE.x1,CORE.z2);
     batch.add(slab,m.marble,[(a+b)/2,UPPER-.1,9]);slab.dispose();
     box(b - a, .014, 20, [(a + b) / 2, UPPER - .207, 9], m.polishedSteel);
   }
   for (const [a, b] of [[4, 11.5], [24.5, 32]]) {
-    const slab=floorAtlasUV(new THREE.BoxGeometry(b-a,.2,6.35),(a+b)/2,2.175,CORE.x1,CORE.z2);
+    const slab=marbleFloor(b-a,6.35,.2,(a+b)/2,2.175,CORE.x1,CORE.z2);
     batch.add(slab,m.marble,[(a+b)/2,UPPER-.1,2.175]);slab.dispose();
     box(b - a, .014, 6.35, [(a + b) / 2, UPPER - .207, 2.175], m.polishedSteel);
   }

@@ -1,12 +1,13 @@
 import {isCityExterior} from "../../nyc/lighting-scope.ts";
 import { AmbientLight, Color, PointLight, type Object3D } from "three";
 import { AmbientLightNode, type NodeBuilder } from "three/webgpu";
-import { float, length, max, min, mix, normalWorld, positionWorld, reflectVector, smoothstep, uniform, renderGroup, vec3 } from "three/tsl";
+import { float, length, min, mix, normalWorld, positionWorld, smoothstep, uniform, renderGroup, vec3 } from "three/tsl";
 import { AUDITORIUM, SCREEN } from "../auditorium/layout";
 import { cinemaWorld } from "./basement";
 import { bakeFixture } from "./light-fixtures";
 import { housePower } from "./power";
-import { emptyScreenSample,screenColorSample,SCREEN_SAMPLE_WIDTH,SCREEN_SAMPLE_HEIGHT } from "./screen-color-sample.ts";
+import { emptyScreenSample,screenColorSample,screenSampleBlend,SCREEN_SAMPLE_WIDTH,SCREEN_SAMPLE_HEIGHT } from "./screen-color-sample.ts";
+import {screenAreaRadiance} from "./screen-area-node.ts";
 import {ScreenBitmapGate,SCREEN_BITMAP_DEADLINE} from "./screen-bitmap.ts";
 
 // The picture on the curved screen lights the hall. Two paths share the same spatial sample:
@@ -64,7 +65,7 @@ class ScreenGlowNode extends AmbientLightNode {
     const dark = vec3(...DARK_FLOOR).mul(normalWorld.y.mul(.25).add(.85)).mul(float(1).sub(hallLights));
     context.irradiance.addAssign(glow.add(dark).mul(hall));
     // Glossy ceiling, silver and leather pick up the picture in their reflections.
-    context.radiance?.addAssign(spatialScreenTint.mul(max(reflectVector.dot(direction), 0).pow(5).mul(reach).mul(.9).mul(hall)));
+    context.radiance?.addAssign(screenAreaRadiance(screenBands,screenTint,spatialActive,hall).mul(.82).mul(hall));
     return null;
   }
 }
@@ -146,12 +147,11 @@ async function sample() {
 }
 function tick(now:number){
   if(document.hidden){running=false;return;}
-  const dt=Math.min(.1,(now-last)/1000||.016);
-  last=now;
+  const blend=screenSampleBlend(now,last);
+  if(Number.isFinite(now)&&now>last)last=now;
   const interval=directFallback?250:100;
   if(dirty&&!sampling&&now-lastSample>=interval){dirty=false;lastSample=now;void sample();}
-  const blend=1-Math.exp(-dt*18);
-  uniforms.forEach((uniform,i)=>uniform.value.lerp(targets[i],blend));
+  if(blend>0)uniforms.forEach((uniform,i)=>uniform.value.lerp(targets[i],blend));
   if(!dirty&&!sampling&&remaining()<.001){
     uniforms.forEach((uniform,i)=>uniform.value.copy(targets[i]));
     if(!source)spatialActive.value=0;

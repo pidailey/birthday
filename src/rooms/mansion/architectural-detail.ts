@@ -7,21 +7,23 @@ export function gasketFrame(width:number,height:number,depth:number,band:number)
   if(![width,height,depth,band].every(Number.isFinite)||Math.min(width,height)<=2*band||depth<=0||band<=0)
     throw Error("Invalid glazing gasket dimensions");
   const x=width/2,y=height/2,z=depth/2;
-  const outer=[[-x,-y],[x,-y],[x,y],[-x,y]],inner=[[-x+band,-y+band],[x-band,-y+band],[x-band,y-band],[-x+band,y-band]];
-  const p:number[]=[],n:number[]=[],uv:number[]=[],idx:number[]=[];
-  function face(a:number[],b:number[],c:number[],d:number[]){
-    const s=p.length/3;
-    const normal=new Vector3(...b as [number,number,number]).sub(new Vector3(...a as [number,number,number]))
-      .cross(new Vector3(...c as [number,number,number]).sub(new Vector3(...a as [number,number,number]))).normalize();
-    for(const point of [a,b,c,d]){p.push(...point);n.push(normal.x,normal.y,normal.z);}
-    uv.push(0,0,1,0,1,1,0,1);idx.push(s,s+1,s+2,s,s+2,s+3);
+  // Closed extruded gasket, with rounded outer and inner shoulders on
+  // both faces. The narrow bead is inside the original sealed envelope.
+  const r=Math.min(band*.23,depth*.28),section:[number,number][]=[];
+  for(const [cx,cz,start] of [[r,z-r,Math.PI],[band-r,z-r,Math.PI/2],
+    [band-r,-z+r,0],[r,-z+r,-Math.PI/2]]){
+    for(let k=0;k<=3;k++){const a=start-k*Math.PI/6;section.push([cx+r*Math.cos(a),cz+r*Math.sin(a)])}
   }
-  for(let i=0;i<4;i++){
-    const j=(i+1)%4,o=outer[i],o1=outer[j],a=inner[i],a1=inner[j];
-    face([...o,z],[...o1,z],[...a1,z],[...a,z]);
-    face([...o,-z],[...a,-z],[...a1,-z],[...o1,-z]);
-    face([...o,-z],[...o1,-z],[...o1,z],[...o,z]);
-    face([...a,-z],[...a,z],[...a1,z],[...a1,-z]);
+  const p:number[]=[],n:number[]=[],uv:number[]=[],idx:number[]=[];
+  const ring=(inset:number,depth:number)=>[
+    new Vector3(-x+inset,-y+inset,depth),new Vector3(x-inset,-y+inset,depth),
+    new Vector3(x-inset,y-inset,depth),new Vector3(-x+inset,y-inset,depth)];
+  const rings=section.map(([d,z])=>ring(d,z));
+  for(let k=0;k<rings.length;k++)for(let i=0;i<4;i++){
+    const j=(i+1)%4,a=rings[k],b=rings[(k+1)%rings.length],start=p.length/3;
+    const normal=a[j].clone().sub(a[i]).cross(b[j].clone().sub(a[i])).normalize();
+    for(const v of [a[i],a[j],b[j],b[i]]){p.push(v.x,v.y,v.z);n.push(normal.x,normal.y,normal.z)}
+    uv.push(0,0,1,0,1,1,0,1);idx.push(start,start+1,start+2,start,start+2,start+3);
   }
   const g=new BufferGeometry();
   g.setAttribute("position",new Float32BufferAttribute(p,3));g.setAttribute("normal",new Float32BufferAttribute(n,3));

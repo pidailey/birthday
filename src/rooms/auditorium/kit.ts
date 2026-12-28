@@ -4,7 +4,7 @@ import { GeometryCache,geometryByteSize } from "../geometry-cache.ts";
 import * as THREE from "three";
 
 import type { Bounds } from "./layout";
-import { leatherSurface, woodSurface } from "./tex";
+import { leatherSurface, linenSurface, woodSurface } from "./tex";
 import {CARPET_TILE_METRES,carpetUV} from "./carpet-surface.ts";
 import {isMobileScreen} from "../../video-render";
 import {auditoriumGlass} from "./architectural-glass.ts";
@@ -68,6 +68,7 @@ export function createKit(parent: THREE.Group, stone: THREE.MeshStandardMaterial
     silver: silverSteel(),
     leather: new THREE.MeshPhysicalMaterial({ color: 0x3d201c, roughness: .5, clearcoat: .16, clearcoatRoughness: .72 }),
     dark: std(0x1a1a1d, .6, .3),
+    acousticFelt:std(0x25201d,.98,0),
     panel: new THREE.MeshPhysicalMaterial({ color: 0x050608, roughness: .19, clearcoat: 1, clearcoatRoughness: .13, side: THREE.BackSide }),
     // The baked cinema/studio probes feed the same runtime optics as the estate.
     glass: auditoriumGlass(),
@@ -110,6 +111,9 @@ export function createKit(parent: THREE.Group, stone: THREE.MeshStandardMaterial
     finish.bumpScale = .006;
     finish.roughness = Math.min(1,finish.roughness/.84);
   }
+  const felt=linenSurface();
+  mats.acousticFelt.map=felt.color;mats.acousticFelt.bumpMap=mats.acousticFelt.roughnessMap=felt.linear;
+  mats.acousticFelt.bumpScale=.00075;mats.acousticFelt.userData.carpetTile=.075;
   const upholstery=leatherSurface();
   mats.leather.map=upholstery.color;
   mats.leather.bumpMap=mats.leather.roughnessMap=upholstery.linear;

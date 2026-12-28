@@ -29,6 +29,7 @@ export function graphicsStatusLines(s: RenderStatus) {
     ? `Live buffer: ${s.width} × ${s.height} · ${Math.round(s.ratio*100)}% CSS scale`:"Live buffer: waiting for rendering";
   const effect=s.effects==="ssao-fxaa"?"SSAO + FXAA + bloom":
     s.effects==="contact"?(s.advancedRequested?"Contact shading + bloom (simpler path)":"Contact shading + bloom"):
+    s.effects==="bloom"?"Bloom":
     s.effects==="off"?(s.effectsRequested?"Off (protected or fallback path)":"Off"):"Waiting for rendering";
   return [choice,backend,buffer,`Last rendered effects: ${effect}`];
 }

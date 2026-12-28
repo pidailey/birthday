@@ -42,7 +42,9 @@ export function dressBirthdayBalcony(
 
   const tx = x + .24, tz = z;
   const ivory = new THREE.MeshStandardMaterial({ color: 0xffe7dc, roughness: .57 });
-  const linen = new THREE.MeshStandardMaterial({ color: 0xe6a6bc, roughness: .92, side: THREE.DoubleSide });
+  const linen=m.linen.clone();
+  linen.color.setHex(0xe6a6bc);linen.side=THREE.DoubleSide;linen.userData.thinScatter="linen";
+  const wax=new THREE.MeshPhysicalMaterial({color:0xffeed4,roughness:.51,ior:1.45,userData:{thinScatter:"wax"}});
   const fondant = new THREE.MeshStandardMaterial({ color: 0xf5b5d2, roughness: .52 });
   const ribbon = new THREE.MeshStandardMaterial({ color: 0xc24686, roughness: .39 });
   const flameMaterial = new THREE.MeshBasicMaterial({ color: 0xffefae, toneMapped:false });
@@ -106,7 +108,7 @@ export function dressBirthdayBalcony(
   }), blending:THREE.AdditiveBlending, depthWrite:false, toneMapped:false });
   const flame = new THREE.SphereGeometry(.01, 10, 8);
   for (const [dx, dz] of [[-.105, .082], [-.072, .116], [.072, .116], [.105, .082]]) {
-    table.add(cylG(.007, .007, .077, 10), ivory, [dx, 1.042, dz]);
+    table.add(cylG(.007, .007, .077, 10), wax, [dx, 1.042, dz]);
     table.add(cylG(.0015, .0015, .014, 6), wood, [dx, 1.083, dz]);
     const glow = new THREE.Sprite(halo);
     glow.position.set(tx+dx,1.103,tz+dz);

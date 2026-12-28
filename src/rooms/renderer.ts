@@ -2,8 +2,8 @@ import {createDrawMetrics} from "./draw-metrics.ts";
 import { CustomToneMapping, HalfFloatType, LinearSRGBColorSpace, WebGPUCoordinateSystem } from "three";
 import type { Camera, Object3D, Mesh, MeshStandardMaterial, Scene, Texture } from "three";
 import { RenderPipeline, WebGPURenderer, type Node } from "three/webgpu";
-import { Fn, dot, mat3, pass, vec3, vec4, vec2, uv, float, smoothstep, screenSize, perspectiveDepthToViewZ, mix, mrt, normalView, output, renderOutput, rtt, agxToneMapping, uniform, renderGroup } from "three/tsl";
-import { bloom } from "three/addons/tsl/display/BloomNode.js";
+import { Fn, dot, mat3, pass, vec3, vec4, vec2, uv, float, smoothstep, screenSize, perspectiveDepthToViewZ, mix, mrt, normalView, output, emissive, renderOutput, rtt, agxToneMapping, uniform, renderGroup } from "three/tsl";
+import { opticalBloom } from "./optical-bloom.ts";
 import { ssao } from "three/addons/tsl/display/SSAONode.js";
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 import { createRenderBacklog, isAppleTouchDevice, isMobileScreen } from "../video-render";
@@ -240,32 +240,21 @@ export function applyTextureFiltering(scene: Object3D, renderer: WebGPURenderer,
   }
 }
 
-export function createRoomPostFX(renderer: WebGPURenderer, scene: Scene, camera: Camera, mobile: boolean, advanced = false) {
+export function createRoomPostFX(renderer: WebGPURenderer, scene: Scene, camera: Camera, mobile: boolean, advanced = false, compact = false) {
   // Desktop AO needs normals as well as depth. Resolve edges with FXAA
   // after tone mapping instead of multisampling every MRT attachment.
   const samples = advanced ? 0 : renderer.samples;
   const main = pass(scene, camera, { samples });
   main.renderTarget.samples = samples;
-  if (advanced) main.setMRT(mrt({ output, normal: normalView }));
-  // A soft knee confines the halo to luminous fixtures and bright reflections.
-  const initialBloom=roomBloomProfile(renderer.toneMappingExposure);
-  const highlights = bloom(main.getTextureNode(), mobile?PHOTO.bloomMobileStrength:PHOTO.bloomStrength,PHOTO.bloomRadius,initialBloom.threshold);
-  highlights.smoothWidth.value = initialBloom.knee;
-  // Softly bound only the halo source's luminance. Keep the original
-  // brilliant pixels intact and preserve RGB ratios in the existing
-  // low-resolution high-pass, without an extra texture or render pass.
-  const haloHighPass=Fn(([input,threshold,smoothWidth]:[Node<"vec4">,Node<"float">,Node<"float">])=>{
-    const rgb=input.rgb.max(0).min(PHOTO.maxLinear).toVar();
-    const level=dot(rgb,vec3(...PHOTO.luma)).toVar();
-    const mask=smoothstep(threshold,threshold.add(smoothWidth),level);
-    const start=threshold.mul(mobile?PHOTO.bloomMobileShoulder:PHOTO.bloomShoulder).toVar();
-    const over=level.sub(start).max(0).toVar();
-    const limited=start.add(over.div(over.div(start).add(1)));
-    const scale=limited.div(level.max(.000001)).min(1);
-    return vec4(rgb.mul(mask).mul(scale),input.a.mul(mask));
-  });
-  highlights.highPassFn=({input,threshold,smoothWidth})=>haloHighPass(input,threshold,smoothWidth);
-  highlights.setResolutionScale(mobile ? .25 : .5);
+  if (advanced) {
+    // SSAO reads only XYZ. Keeping emissive strength in W avoids a third
+    // full-resolution attachment and a second geometry pass.
+    const peak=emissive.r.max(emissive.g).max(emissive.b).clamp(0,PHOTO.bloomTagMax);
+    main.setMRT(mrt({output,normal:vec4(normalView,peak.add(PHOTO.bloomTagBase))}));
+  }
+  const color=main.getTextureNode();
+  const highlights=opticalBloom(color,renderer.toneMappingExposure,mobile,compact,
+    advanced?main.getTextureNode("normal").a:undefined);
   // Opposed depth taps cancel the slope of a flat surface. Reject large
   // discontinuities so distant walls do not halo silhouettes in the foreground.
   const depth = main.getTextureNode("depth");
@@ -287,7 +276,6 @@ export function createRoomPostFX(renderer: WebGPURenderer, scene: Scene, camera:
     }
     return obscured.mul(.38/axes.length).oneMinus();
   })();
-  const color = main.getTextureNode();
   const ambient = advanced ? ssao(depth, main.getTextureNode("normal"), camera) : undefined;
   if (ambient) {
     // The built-in depth-aware blur retains wall edges at half resolution.
@@ -300,7 +288,7 @@ export function createRoomPostFX(renderer: WebGPURenderer, scene: Scene, camera:
   // Emissive displays and brilliant fixtures shouldn't be dimmed by contact shadows.
   const lit = smoothstep(.85,2,dot(color.rgb,vec3(.2126,.7152,.0722))).oneMinus().mul(.78);
   const ambientShade = ambient ? ambient.getTextureNode().r.clamp(.35,1).sub(1).mul(lit).add(1) : shade;
-  const composition = color.mul(ambientShade).add(highlights);
+  const composition = (compact?color:color.mul(ambientShade)).add(highlights);
   // FXAA expects display-encoded input. The existing custom output transform
   // (including the room's filmic curve) must happen before it, exactly once.
   const display = advanced ? rtt(renderOutput(composition)) : undefined;
@@ -332,52 +320,45 @@ export function roomEffects(renderer: WebGPURenderer, scene: Scene, camera: Came
   let effect: ReturnType<typeof createRoomPostFX> | undefined;
   // Ultra is an explicit opt-in to the advanced SDR desktop pipeline.
   // Keep its extra buffers off mobile and the extended-range HDR path.
-  let advancedAvailable = !mobile && renderer.domElement.dataset.dynamicRange !== "hdr";
-  let activeAdvanced = false;
-  let available = true;
-  function reportMode(mode: string) {
-    const canvas = renderer.domElement;
-    if (canvas.dataset.postEffects !== mode) canvas.dataset.postEffects = mode;
+  const advancedAvailable = !mobile && renderer.domElement.dataset.dynamicRange !== "hdr";
+  type Mode = "ssao-fxaa" | "contact" | "bloom";
+  const failed = new Set<Mode>();
+  let active:Mode|undefined;
+  function reportMode(mode:string) {
+    if(renderer.domElement.dataset.postEffects!==mode)renderer.domElement.dataset.postEffects=mode;
   }
   function dispose() {
-    effect?.dispose();
-    effect = undefined;
-    activeAdvanced = false;
+    effect?.dispose(); effect=undefined; active=undefined;
   }
-  function draw(enabled: boolean, ultra = false) {
-    if (!enabled) dispose();
-    else if (available) {
-      const advanced = ultra && advancedAvailable;
-      if (effect && activeAdvanced !== advanced) dispose();
-      try {
-        if (!effect) {
-          effect = createRoomPostFX(renderer, scene, camera, mobile, advanced);
-          activeAdvanced = advanced;
-        }
-        effect.render();
-        reportMode(activeAdvanced ? "ssao-fxaa" : "contact");
-        return;
-      } catch (error) {
-        renderer.setRenderTarget(null);
-        dispose();
-        if (advanced) {
-          advancedAvailable = false;
-          console.warn("Advanced room occlusion unavailable; using contact shading", error);
-          try {
-            (effect = createRoomPostFX(renderer, scene, camera, mobile, false)).render();
-            reportMode("contact");
-            return;
-          } catch (fallbackError) {
-            renderer.setRenderTarget(null);
-            dispose();
-            console.warn("Room contact shading unavailable", fallbackError);
+  function draw(enabled:boolean, ultra=false, compact=false){
+    if(enabled){
+      let mode:Mode|undefined=ultra&&advancedAvailable?"ssao-fxaa":compact?"bloom":"contact";
+      while(mode){
+        if(!failed.has(mode)){
+          if(active!==mode)dispose();
+          const tone=renderer.toneMapping,space=renderer.outputColorSpace,auto=renderer.autoClear;
+          const target=renderer.getRenderTarget(),mrtState=renderer.getMRT();
+          const xr=renderer.xr.enabled;
+          try{
+            if(!effect){
+              effect=createRoomPostFX(renderer,scene,camera,mobile,mode==="ssao-fxaa",mode==="bloom");
+              active=mode;
+            }
+            effect.render(); reportMode(mode); return;
+          }catch(error){
+            // A failing nested pass may leave the output in raw linear mode.
+            // Restore the caller's state before attempting a cheaper graph.
+            renderer.toneMapping=tone;renderer.outputColorSpace=space;
+            renderer.autoClear=auto;renderer.xr.enabled=xr;
+            renderer.setRenderTarget(target);renderer.setMRT(mrtState);
+            dispose();failed.add(mode);
+            console.warn("Room effect unavailable:",mode,error);
           }
-        } else console.warn("Room post-processing unavailable", error);
-        available = false;
+        }
+        mode=mode==="ssao-fxaa"?"contact":mode==="contact"?"bloom":undefined;
       }
     }
-    renderer.render(scene, camera);
-    reportMode("off");
+    dispose();renderer.render(scene,camera);reportMode("off");
   }
-  return { draw, dispose };
+  return {draw,dispose};
 }

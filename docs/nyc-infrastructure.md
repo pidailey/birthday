@@ -1,6 +1,6 @@
 # Manhattan infrastructure review · v1
 
-**Historical offline study.** Base `bf0ead4b1171834dcc65f8614f4284aa3c3ad4f6` on pidailey/birthday.
+**Historical offline study.** Base `bf0ead4b1171834dcc65f8614f4284aa3c3ad4f6` on pidailey/the-gng-house.
 The proposed packs are outside public and the Vite dependency graph. No infrastructure route is enabled. The later custom gate seam corrects the exact fictional-parcel obstruction and blends its apron; see [current exterior](nyc-exterior.md). The earlier replay below is preserved as evidence at the stated base, not a current gate failure report.
 The geometry describes historical evidence and physical clearance candidates. Public access,
 crossing permission, signals, barriers, closures, wheelchair suitability and current safety remain unknown.

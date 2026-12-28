@@ -25,6 +25,8 @@ export async function checkShadowFocus(){
   const gl=renderer.getContext() as WebGL2RenderingContext;
   const captures:Uint8Array[]=[];
   for(const name of ["wide","focus","disabled","focus"]){
+    // Three refreshes a cached map at most once per camera per actual frame.
+    await new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
     let focus:{x:number;z:number;radius:number};
     if(name==="wide"){
       focus={x:18,z:5,radius:56};
@@ -48,6 +50,6 @@ export async function checkShadowFocus(){
   const green=(p:Uint8Array)=>p[4*(90*W+Math.floor(W*.70))+1];
   const [wide,focused,disabled,restored]=captures;
   if(diff(wide,focused)<.2||green(focused)-green(disabled)<20||diff(focused,restored)>1)
-    throw Error("Focused sunlight or transmission did not update");
+    throw Error("Focused sunlight or transmission did not update: "+JSON.stringify({focus:diff(wide,focused),lit:green(focused),disabled:green(disabled),restore:diff(focused,restored)}));
   return {map:sun.shadow.mapSize.x,wideRadius:56,focusedRadius:26,texelMetres:[112/2048,52/2048],pixelDifference:diff(wide,focused),lit:green(focused),disabled:green(disabled),restorationError:diff(focused,restored),backend:canvas.dataset.renderer};
 }

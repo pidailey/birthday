@@ -46,6 +46,7 @@ test("the published runtime diagnostics is safe and truthful before lighting ini
     transparentCoverage:{stats:{}},interactionWarmup:undefined,rendererMemoryEstimate:()=>({})};
   const early=compile(metrics,null);
   assert.equal(early.recoveryReady,false);
+  assert.equal(early.planarReflection,null);
   assert.equal(early.drawSerial,0);
   assert.equal(Object.hasOwn(early,"attempts"),false);
   assert.equal(Object.hasOwn(early,"recovering"),false);

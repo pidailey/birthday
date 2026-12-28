@@ -1,3 +1,4 @@
+import {sewnCushion} from "./sewn-cushion.ts";
 import { sharedSwitch } from "../../party-state";
 import { createMotion } from "../motion";
 import * as THREE from "three";
@@ -33,11 +34,12 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
     const count = w > 2.4 ? 3 : 2;
     for (let i = 0; i < count; i++) {
       const cw = (w - .43) / count, cx = (i - (count - 1) / 2) * cw;
-      f.add(rboxG(cw - .016, .16, .69, .067), material, [cx, .41, -.095]);
+      const seat=sewnCushion(cw-.016,.16,.69);f.add(seat,material,[cx,.41,-.095]);seat.dispose();
       f.add(rboxG(cw - .024, .4, .17, .074), material, [cx, .65, .25], [.18, 0, 0]);
     }
     for (const side of [-1, 1]) {
-      f.add(rboxG(.36, .36, .12, .059), m.linen, [side * (w / 2 - .4), .65, .13], [.2, 0, side * .25]);
+      const pillow=sewnCushion(.36,.12,.36).rotateX(Math.PI/2);
+      f.add(pillow,m.linen,[side*(w/2-.4),.65,.13],[.2,0,side*.25]);pillow.dispose();
     }
     block(x, z, Math.abs(Math.cos(face)) > .5 ? w : .98, Math.abs(Math.cos(face)) > .5 ? .98 : w, y, y + 1);
     sitAt("Sit on sofa", x, y, z, .49, face, 1.1);
@@ -131,7 +133,8 @@ export function dressMansion(parent: THREE.Group, kit: Kit, interact: Interact, 
     f.add(rboxG(2.56, 1.41, .21, .095), m.walnut, [0, .85, 1.1]);
     for (let i = 0; i < 9; i++) f.add(rboxG(.254, 1.07, .115, .048), color, [(i - 4) * .258, .9, .955]);
     for (const side of [-1, 1]) {
-      f.add(rboxG(.91, .16, .54, .07), m.linen, [side * .52, .72, .64], [.12, 0, side * .06]);
+      const pillow=sewnCushion(.91,.16,.54);
+      f.add(pillow,m.linen,[side*.52,.72,.64],[.12,0,side*.06]);pillow.dispose();
       shadow(x+side*1.67,UPPER,z+(rear?-.55:.55),.82,.77,0,"base");
       f.add(rboxG(.53,.066,.49,.015),m.iron,[side*1.67,.033,.55]);
       f.add(rboxG(.61, .55, .56, .045), m.walnut, [side * 1.67, .33, .55]);

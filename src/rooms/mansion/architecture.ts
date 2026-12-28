@@ -1,3 +1,4 @@
+import {formedTube} from "../formed-hardware.ts";
 import {rainExposedGlass,rainGlassPane} from "./glass-rain";
 import { sharedSwitch } from "../../party-state";
 import { createMotion } from "../motion";
@@ -7,7 +8,8 @@ import {AU} from "../../audio";
 import * as THREE from "three";
 import { Batch, cylG, rboxG } from "../auditorium/prop";
 import { BALCONY, BALCONY_DOOR, CORE, EYE, FRONT, SUITES, UPPER, type Point } from "./layout";
-import {floorAtlasUV,floorWearStrips,gasketFrame} from "./architectural-detail.ts";
+import {limestonePanel,marbleFloor} from "./stone-relief.ts";
+import {floorWearStrips,gasketFrame} from "./architectural-detail.ts";
 import type { Interact, Kit } from "./kit";
 
 type Axis = "x" | "z";
@@ -25,14 +27,14 @@ function walls(kit: Kit) {
       const surround=gasketFrame(width,height,.042,.024);
       frame.add(surround,m.rubber,[start+width/2,bottom+height/2,0]);surround.dispose();
       for (const y of [bottom + .017, bottom + height - .021]) {
-        frame.add(new THREE.BoxGeometry(width-.05, .034, .079), m.iron, [start + width / 2, y, 0]);
+        frame.add(rboxG(width-.05,.034,.079,.0025), m.iron, [start + width / 2, y, 0]);
       }
       for (let i = 0; i < count; i++) {
         const wet=exterior&&material===m.visionGlass;
         const w=panelWidth-.011,h=height-.025;
         frame.add(wet?rainGlassPane(w,h,at+start+i*2.17+base):new THREE.PlaneGeometry(w,h), wet?rainExposedGlass(m.visionGlass):material,
           [start + (i + .5) * panelWidth, bottom + height / 2, 0]);
-        if (i) frame.add(new THREE.BoxGeometry(.011, height - .035, .024), m.rubber,
+        if (i) frame.add(rboxG(.011,height-.035,.024,.0015), m.rubber,
           [start + i * panelWidth, bottom + height / 2, 0]);
       }
     }
@@ -41,7 +43,9 @@ function walls(kit: Kit) {
       const w = end - start;
       if (!glazed || w < .34 || h < 2.45) {
         const trimTop = bottom + h >= height - 1e-6 ? .004 : 0;
-        frame.add(new THREE.BoxGeometry(w, h - trimTop, .24), side, [(start + end) / 2, bottom + (h - trimTop) / 2, 0]);
+        const along=(start+end)/2,elevation=bottom+(h-trimTop)/2;
+        const section=exterior?limestonePanel(w,h-trimTop,.24,along,base+elevation):new THREE.BoxGeometry(w,h-trimTop,.24);
+        frame.add(section,side,[along,elevation,0]);section.dispose();
         return;
       }
       panels(start, w, bottom, h, glazed === "frosted" ? m.privacyGlass : m.visionGlass);
@@ -92,7 +96,7 @@ export function mansionShell(kit: Kit) {
   const floor = (x1: number, x2: number, z1: number, z2: number) => {
     for(const {a,b,worn} of floorWearStrips(x1,x2,CORE.x1)){
       const x=(a+b)/2,z=(z1+z2)/2;
-      const slab=floorAtlasUV(new THREE.BoxGeometry(b-a,.22,z2-z1),x,z,CORE.x1,CORE.z2);
+      const slab=marbleFloor(b-a,z2-z1,.22,x,z,CORE.x1,CORE.z2);
       kit.batch.add(slab,worn?m.wornMarble:m.marble,[x,-.11,z]);slab.dispose();
     }
   };
@@ -128,7 +132,7 @@ export function mansionShell(kit: Kit) {
 
   for (const b of SUITES) {
     const width = b.x2 - b.x1, depth = b.z2 - b.z1, x = (b.x1 + b.x2) / 2, z = (b.z1 + b.z2) / 2;
-    const slab=floorAtlasUV(new THREE.BoxGeometry(width,.25,depth),x,z,CORE.x1,CORE.z2);
+    const slab=marbleFloor(width,depth,.25,x,z,CORE.x1,CORE.z2);
     kit.batch.add(slab,m.marble,[x,UPPER-.125,z]);slab.dispose();
     box(width, .016, depth, [x, UPPER - .257, z], m.polishedSteel);
   }
@@ -178,9 +182,9 @@ export function hingedDoor(parent: THREE.Group, kit: Kit, interact: Interact, ax
     for (const y of [1.02,1.40]){
       door.add(cylG(.034,.034,.006,16),m.hardware,[width-.19,y,face*.017],[Math.PI/2,0,0]);
       door.add(cylG(.021,.021,.008,10),m.brassRecess,[width-.19,y,face*.023],[Math.PI/2,0,0]);
-      door.rod([width-.19,y,face*.020],[width-.19,y,face*.09],.015,m.hardware);
     }
-    door.rod([width - .19, 1.02, face * .09], [width - .19, 1.40, face * .09], .023, m.touchSteel, 10);
+    const pull=formedTube([[0,0,face*.023],[0,0,face*.09],[0,.38,face*.09],[0,.38,face*.023]],.019,.034,16);
+    door.add(pull,m.touchSteel,[width-.19,1.02,0]);pull.dispose();
   }
   door.flush(pivot, label);
   const swing = createMotion(0, .85, .98);

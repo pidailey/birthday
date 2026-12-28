@@ -2,6 +2,7 @@ import {morningMist} from "./outdoor-model.ts";
 import type { Color,Fog,Scene } from "three";
 import { easeFogExposure,blendedFogRange,cityFogView,outdoorFogZone } from "./atmosphere-model.ts";
 import {easeUrbanAmount,urbanAirProfile} from "./urban-atmosphere-model.ts";
+import {createAirVolume} from "./air-volume.ts";
 import {urbanFogNode} from "./urban-atmosphere-node.ts";
 
 type UrbanStep={wet:number;hour:number;ground:number;enhanced:boolean};
@@ -13,9 +14,14 @@ export function estateAtmosphere(fog:Fog,scene?:Scene,enhanced=false){
   let near=fog.near,far=fog.far,nextClock=-Infinity,hour=12;
   let layer:ReturnType<typeof urbanFogNode>|undefined,failed=false;
   let density:number|undefined,grade:number|undefined,ground:number|undefined;
-  if(scene&&enhanced)try{layer=urbanFogNode(scene,fog)}catch{failed=true}
+  let volume:ReturnType<typeof createAirVolume>|undefined;
+  const medium={zone:null as string|null,rain:0,haze:0,wet:0,ground:0,enabled:false};
+  if(scene&&enhanced)try{
+    layer=urbanFogNode(scene,fog);
+    if(scene.fogNode)volume=createAirVolume(scene,scene.fogNode);
+  }catch{layer?.dispose();layer=undefined;failed=true}
   function disableEnhanced(){
-    layer?.dispose();layer=undefined;density=grade=0;failed=true;
+    volume?.dispose();volume=undefined;layer?.dispose();layer=undefined;density=grade=0;failed=true;
   }
   return {
     step(zone:string|null,rain:number,dt:number,haze?:number,urban?:UrbanStep){
@@ -40,13 +46,15 @@ export function estateAtmosphere(fog:Fog,scene?:Scene,enhanced=false){
       const height=urban?.ground??0;
       const target=Number.isFinite(height)?height:0;
       ground=ground===undefined?target:easeUrbanAmount(ground,target,dt,1.8);
+      medium.zone=zone;medium.rain=rain;medium.haze=haze??0;medium.wet=urban?.wet??0;
+      medium.ground=ground;medium.enabled=!!urban?.enhanced&&!failed;
     },
     draw(sky:Color){
       fog.color.copy(sky);
       fog.near=near;fog.far=far;
-      layer?.draw(density??0,ground??0);
+      layer?.draw(density??0,ground??0);volume?.update(medium,sky);
     },
-    status(){return {mode:layer&&(density??0)>.000001?"height-extinction":"linear",layerAvailable:!!layer,failed,
+    status(){return {mode:layer&&(density??0)>.000001?"height-extinction":"linear",layerAvailable:!!layer,volume:volume?.status()??"off",failed,
       density:density??0,grade:grade??0,ground:ground??0}},
     disableEnhanced,
   };

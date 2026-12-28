@@ -31,8 +31,9 @@ export function buildCurtain(root: THREE.Group, materials: Finish, interact: Int
   const silver = materials.hardware;
   const fabric = materials.linen.clone();
   fabric.color.setHex(0xc1c9d5);
-  fabric.roughness=.32;
-  fabric.metalness=.31;
+  fabric.roughness=.54;
+  fabric.metalness=0;
+  fabric.userData.thinScatter="linen";
   fabric.sheen=.65;
   fabric.sheenColor.setHex(0xe4ecff);
   fabric.envMap=materials.polishedSteel.envMap;

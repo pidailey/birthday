@@ -41,7 +41,7 @@ test("Charles Street paths stay on the actual sidewalk and protect the gate",()=
   assert.ok(!tile.trees.some(t=>Math.hypot(x-t[0]/10,z-t[1]/10)<.95));
  }
 });
-test("walkers move in two shared draws, yield, stream out and dispose",()=>{
+test("walkers move in four shared draws, yield, stream out and dispose",()=>{
  const mesh=new THREE.Group(),walk=new THREE.Mesh(new THREE.PlaneGeometry(90,2.1).rotateX(-Math.PI/2).translate(55,5,25.05));
  walk.name="Illustrative sidewalk strips";mesh.add(walk);
  const entries=new Map([[street.id,{projected:street,mesh}]]),root=new THREE.Group();
@@ -50,7 +50,7 @@ test("walkers move in two shared draws, yield, stream out and dispose",()=>{
  people.sync(entries,focus,true,false);people.animate(0,focus);
  const [body,contact]=root.children;
  assert.ok(people.stats().pedestrians>0&&people.stats().pedestrians<=5);
- assert.equal(people.stats().pedestrianDraws,2);
+ assert.equal(people.stats().pedestrianDraws,4);
  assert.ok([...contact.instanceMatrix.array].every(Number.isFinite));
  const first=body.instanceMatrix.array.slice();
  for(let i=1;i<=160;i++)people.animate(i/20,focus);
@@ -66,7 +66,7 @@ test("walkers move in two shared draws, yield, stream out and dispose",()=>{
  people.sync(new Map(),focus,true,false);people.animate(11,focus);
  assert.equal(people.stats().pedestrianRoutes,0);
  let disposed=0;for(const m of root.children)for(const o of [m,m.geometry,m.material])o.addEventListener("dispose",()=>disposed++);
- people.dispose();assert.equal(disposed,6);assert.equal(root.children.length,0);
+ people.dispose();assert.equal(disposed,12);assert.equal(root.children.length,0);
  walk.geometry.dispose();walk.material.dispose();
 });
 test("bounded street population responds to weather and quality without allocating new batches",()=>{
@@ -91,7 +91,7 @@ test("bounded street population responds to weather and quality without allocati
      assert.ok(new THREE.Vector3().setFromMatrixPosition(A).distanceTo(new THREE.Vector3().setFromMatrixPosition(B))>.8);
     }
    }
-   assert.equal(root.children.length,2);assert.equal(root.children[0],body);assert.equal(root.children[1],contact);
+   assert.equal(root.children.length,4);assert.equal(root.children[0],body);assert.equal(root.children[1],contact);
    return people.stats().pedestrians;
   }
   const day=settle(0,1,false),rain=settle(1,.035,false),pressure=settle(0,1,true);
@@ -111,7 +111,7 @@ test("swept path admission catches a sub-sample obstacle; duplicate reversed cen
  assert.deepEqual(sidewalkIndex(duplicated)(focus,60),sidewalkIndex(street)(focus,60));
 });
 
-test("empty transient sidewalk pool retries without player motion and still uses two meshes",()=>{
+test("empty transient sidewalk pool retries without player motion and still uses four meshes",()=>{
  const mesh=new THREE.Group(),walk=new THREE.Mesh(new THREE.PlaneGeometry(90,2.1).rotateX(-Math.PI/2).translate(55,5,25.05));
  walk.name="Illustrative sidewalk strips";mesh.add(walk);
  const root=new THREE.Group(),entries=new Map([[street.id,{projected:street,mesh}]]);let allow=false,swept=0;
@@ -119,6 +119,28 @@ test("empty transient sidewalk pool retries without player motion and still uses
  for(let i=0;i<10;i++){p.sync(entries,focus,true,false);p.animate(i*.2,focus)}
  assert.equal(p.stats().pedestrians,0);allow=true;
  for(let i=10;i<40;i++){p.sync(entries,focus,true,false);p.animate(i*.2,focus)}
- assert.ok(p.stats().pedestrians>0&&swept>0);assert.equal(root.children.length,2);
+ assert.ok(p.stats().pedestrians>0&&swept>0);assert.equal(root.children.length,4);
  p.dispose();walk.geometry.dispose();walk.material.dispose();
+});
+
+test("heads and footwear use their own shaped shared geometry, preserving per-walker joint and foot contacts",async()=>{
+ const {PedestrianRig,wardrobe}=await import("../src/nyc/pedestrians/rig.ts");
+ for(const mobile of [false,true]){
+  const root=new THREE.Group(),r=new PedestrianRig(root,mobile?5:12,mobile),cap=mobile?5:12;
+  for(let i=0;i<cap;i++)r.pose(2*i,5,0,0,wardrobe(i),0,0,1,true);
+  r.flush();const [body,contact,heads,shoes]=root.children;
+  assert.equal(heads.count,cap);assert.equal(shoes.count,2*cap);assert.equal(contact.count,cap);
+  assert.notEqual(heads.geometry,body.geometry);assert.notEqual(shoes.geometry,body.geometry);
+  for(const m of [body,heads,shoes]){
+   assert.ok(m.geometry.attributes.normal.array.every(Number.isFinite));assert.ok(m.instanceColor);
+   assert.ok(m.count<=m.instanceMatrix.count);
+  }
+  const p=shoes.geometry.attributes.position,v=new THREE.Vector3(),m=new THREE.Matrix4();
+  for(let i=0;i<shoes.count;i++){
+   shoes.getMatrixAt(i,m);let floor=Infinity;for(let j=0;j<p.count;j++){v.fromBufferAttribute(p,j).applyMatrix4(m);floor=Math.min(floor,v.y);}
+   assert.ok(floor>=5-.001&&floor<5.018,"planted sole changed ground contact: "+floor);
+  }
+  assert.ok(r.stats().pedestrianTriangles<(mobile?75000:300000));assert.equal(r.stats().pedestrianDraws,4);
+  r.dispose();
+ }
 });

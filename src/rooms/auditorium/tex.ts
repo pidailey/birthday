@@ -40,7 +40,11 @@ function mappedFinish(size:number, data:ReturnType<typeof generateWoodMaps>) {
     image.data.set(pixels);
     c.putImageData(image,0,0);
   },srgb),1,1);
-  return {color:texture(data.pixels,true),linear:texture(data.linear,false)};
+  const color=texture(data.pixels,true),linear=texture(data.linear,false);
+  // Only this sealed wood, cloth, leather and powder-coat generator is safe
+  // to sample in Photo mode. Never flag the general paint() canvas factory.
+  color.userData.traceSafeProcedural=linear.userData.traceSafeProcedural=true;
+  return {color,linear};
 }
 let wood:ReturnType<typeof mappedFinish>|undefined,linen:ReturnType<typeof mappedFinish>|undefined,leather:ReturnType<typeof mappedFinish>|undefined,powder:ReturnType<typeof mappedFinish>|undefined;
 export function woodSurface() {
