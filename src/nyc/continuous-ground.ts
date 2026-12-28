@@ -3,7 +3,7 @@ import {GATE_APPROACH} from "./approach.ts";
 
 type Surface={
   height(x:number,z:number):number|null;
-  walkable(x:number,z:number):boolean;
+  walkable(x:number,z:number,ground?:number):boolean;
   vehicleSweep(a:GroundPoint,b:GroundPoint):boolean;
 };
 
@@ -27,7 +27,7 @@ export function streetStep(world:Surface,x:number,z:number,from:GroundPoint,marg
   // Reject disconnected bridge decks while allowing a normal curb.
   const h0=world.height(a.x,a.z),h1=world.height(b.x,b.z);
   if(h0===null||h1===null||!Number.isFinite(h0)||!Number.isFinite(h1)||Math.abs(h1-h0)>.24)return false;
-  return world.walkable(b.x,b.z)&&world.vehicleSweep(a,b);
+  return world.walkable(b.x,b.z,h1)&&world.vehicleSweep(a,b);
 }
 
 export function streetSave(saved:unknown){

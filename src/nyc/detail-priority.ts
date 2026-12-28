@@ -1,7 +1,7 @@
 import {TILE,clamp,type Manifest,type BuildingCollision} from "./model.ts";
 export type View={x:number;z:number;scale:number;horizontalScale?:number};
 type Focus={x:number;z:number};
-type Block={id:string;d:number;focus:Focus;held:boolean;surfaces:BuildingCollision[]};
+type Block={id:string;d:number;focus:Focus;held:boolean;extent?:BuildingCollision["bounds"];surfaces:BuildingCollision[]};
 
 // Score projected footprint size with a soft horizontal frustum weight.
 // Near and crossing tiles are retained independently of view direction:
@@ -19,7 +19,10 @@ function metrics(b:Block,view:View){
     return .28+.72*clamp((forward-side*fovScale+.55)/.9,0,1);
   };
   let best=0,nearest=b.d;
-  for(const {bounds:r} of b.surfaces){
+  // Use actual footprint bounds. Buildings can project beyond their tile.
+  const box=b.extent;
+  const outside=box&&(x<box.x1-90||x>box.x2+90||z<box.z1-90||z>box.z2+90);
+  if(!outside)for(const {bounds:r} of b.surfaces){
     const dx=clamp(x,r.x1,r.x2)-x,dz=clamp(z,r.z1,r.z2)-z;
     if(Math.abs(dx)>90||Math.abs(dz)>90)continue;
     const dist=Math.hypot(dx,dz);
@@ -39,7 +42,7 @@ export function visibleBlocks<T extends Block>(blocks:T[],view:View,compact:bool
   candidates.sort((a,b)=>b.priority-a.priority||a.b.id.localeCompare(b.b.id));
   // An owner whose footprint extends beyond its tile still needs consideration.
   // Hard cap extra crossing tiles; malformed bounds cannot raise the budget.
-  return candidates.filter(({nearest},i)=>i<limit||nearest<=12&&i<4).map(v=>v.b);
+  return candidates.filter(({nearest},i)=>i<limit||nearest<=12&&i<4).map(({b,priority})=>({...b,priority}));
 }
 
 // Keep current/crossing chunks safe, while giving already requested chunks a

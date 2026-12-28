@@ -13,7 +13,7 @@ import {buildNearFacade} from "./near-facade.ts";
 import {CityDetailSidecars,type TileDetail} from "./detail-sidecars.ts";
 import {StreetSpace} from "./clearance.ts";
 import {footstepSurface} from "./street-surface-index.ts";
-import {DetailWorkBudget,detailLight,detailPriority,detailRefreshDistance,orderedDetailWork,stableTileResidency,visibleBlocks,type View} from "./detail-priority.ts";
+import {DetailWorkBudget,detailLight,detailRefreshDistance,orderedDetailWork,stableTileResidency,visibleBlocks,type View} from "./detail-priority.ts";
 import {Pedestrians} from "./pedestrians.ts";
 import {buildTreeDetail,animateCanopy} from "./tree-detail.ts";
 import {buildStreetDetail} from "./street-detail.ts";
@@ -149,7 +149,7 @@ export class CityWorld {
     const active=[...this.entries.entries()].map(([id,e])=>{
       const o=e.origin,fx=x-o.x,fz=z-o.z;
       const d=Math.hypot(Math.max(0,-fx,fx-TILE),Math.max(0,-fz,fz-TILE));
-      return {id,e,focus:{x:fx,z:fz},d,held:!!e.detail,surfaces:e.surfaces};
+      return {id,e,focus:{x:fx,z:fz},d,held:!!e.detail,extent:e.extent,surfaces:e.surfaces};
     }).sort((a,b)=>a.d-b.d||a.id.localeCompare(b.id));
     const wanted=!this.nearDetailsEnabled?[]:visibleBlocks(active,this.view,compact);
     this.detailWanted=new Set(wanted.map(v=>v.id));
@@ -178,7 +178,7 @@ export class CityWorld {
       const light=detailLight(this.mobile,compact,d,e.detailLight);
       const key=[light,compact,this.realismDetail,!!e.sidecar,revision].join(":");
       const drift=e.focus?Math.hypot(focus.x-e.focus.x,focus.z-e.focus.z):Infinity;
-      return {...v,light,revision,key,priority:detailPriority(v,this.view),missing:!e.detail,
+      return {...v,light,revision,key,missing:!e.detail,
         dirty:e.detailKey!==key,drift,refreshAt:detailRefreshDistance(compact,d)};
     }).filter(({e})=>now>=(e.detailRetryAt??0)));
     this.detailPendingBuilds=work.length;
@@ -281,8 +281,8 @@ export class CityWorld {
     return this.entries.has(id);
   }
   height(x:number,z:number){return seamSurfaceAt(this.tiles,x,z)}
-  walkable(x:number,z:number){
-    if(this.height(x,z)===null||insideMansionShell(x,z)||!this.vehicles.walkable({x,z}))return false;
+  walkable(x:number,z:number,ground=this.height(x,z)){
+    if(ground===null||insideMansionShell(x,z)||!this.vehicles.walkable({x,z}))return false;
     for(const e of this.entries.values())if(residentCollisionHit(e,x,z))return false;
     return true;
   }

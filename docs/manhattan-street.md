@@ -12,6 +12,12 @@ The glass house and exterior still share one camera, collision path and geograph
 - The tree census informs silhouette and colour groups. Branches, autumn foliage and litter are illustrative. The animated pedestrian pool has limits of 12 desktop and 5 mobile, further reduced in rain, at night and under pressure. People follow short clear stretches of pavement, yield to the player and remain local visual actors. They never acquire collision authority or multiplayer state. There is no road-crossing AI or moving traffic. The tyre pass is synthetic ambient audio.
 - Daylight defaults to Partly cloudy. The previous local clock remains selectable. Solar and wetness transitions also feed linear estate fog, illumination, reflections, wind, rain and outdoor sound. Existing accessibility, graphics controls and room audio remain in control.
 
+## Shared work
+
+[Surface height](../src/nyc/surface-height.ts) builds a triangle index on first use. Parking, pavement and footway routing reuse it for the same geometry. Position or index replacement and version updates invalidate it for the next acquisition. Finish edits and set `needsUpdate` before acquiring a sampler. Street dressing additionally caches at most 4,096 exact point samples per sampler. Weak keys allow eviction with the tile.
+
+[Detail scheduling](../src/nyc/detail-priority.ts) uses the combined bounds of actual building footprints to skip distant scans. It passes the selected priority straight to the rebuild queue. Never assume every footprint fits inside the nominal tile. [Height regressions](../tests/nyc-surface-height.test.mjs) and [scheduler checks](../tests/nyc-detail-scheduling.test.mjs) cover both paths.
+
 ## Restoring a street save
 
 For a valid street save, renderer startup now warms the saved tile’s compressed range in the existing pack cache. Only the normal streaming path creates the mesh. The player must still pass the terrain, footprint and vehicle checks. Street validation has a separate progress stage under the same absolute startup deadline. The world’s 25 second timeout allows a 12 second range request to finish.

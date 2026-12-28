@@ -87,3 +87,15 @@ test('runtime gates detail work across every forced update and preserves spatial
   assert.match(s,/buildTreeDetail\(e\.projected,this\.materials,light,height,focus/);
   assert.match(s,/buildStreetDetail\(e\.projected,this\.materials,light,height,focus/);
 });
+
+test("footprint extent skips only distant scans and carried scores match the full scan",()=>{
+ const bounds=surface(-100,10,38,52);
+ const far={...block('far',300,20,200),extent:bounds.bounds,get surfaces(){assert.fail('distant scan')}};
+ assert.equal(visibleBlocks([far],view,false).length,0);
+ for(let x=-200;x<200;x+=2){
+  const b=block('crossing',x,20,100,false,[bounds]);
+  const scored=visibleBlocks([{...b,extent:bounds.bounds}],view,false);
+  assert.deepEqual(scored.map(v=>v.id),visibleBlocks([b],view,false).map(v=>v.id));
+  if(scored.length)assert.equal(scored[0].priority,detailPriority(b,view));
+ }
+});

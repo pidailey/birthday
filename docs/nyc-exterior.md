@@ -12,11 +12,9 @@ Build reproducibly from the documented NYC Open Data inputs in `scripts/build-ny
 
 Open Manhattan outdoors to change the sky or detail level. Weather presets, including local solar time, storms, post-rain and a 24-minute cycle, drive a shared sky, exposure, glazing and wet ground. Weather is illustrative. The rain switch updates the same profile.
 
-Detail mode limits original architectural relief, organic near-tree clusters, streetlights, road curbs, recorded street name signs and street furniture to the current one (mobile) or two (desktop) chunks. Only actual mapped tree positions, building footprint geometry and recorded street names are sourced; street furniture/paint positions, storefront design and window details are illustrative additions. On desktop Detail, one bounded directional shadow is enabled in daytime; Auto/Performance avoid its additional workload.
+## Street detail and quality
 
-## High-detail visual pass
-
-Auto and Detail can enable window recesses, reveals, storefronts and near-tree geometry once the first frames have been submitted. Auto adapts under pressure. Performance limits streaming and drops expensive close detail. Distant buildings remain coarser at every setting.
+Auto and Detail progressively add window reveals, storefronts, tree clusters and furniture after startup. The scheduler scores visible surfaces and retains nearby detail across boundaries. Compact mode normally selects two nearby tiles and desktop can select four. At a crossing either can retain up to four. Performance uses base geometry. The [street rendering guide](manhattan-street.md) covers budgets, verification and source limits.
 
 ## Movement and recovery
 

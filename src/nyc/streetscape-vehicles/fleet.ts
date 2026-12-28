@@ -1,3 +1,5 @@
+import {renderedRoadHeight} from "../surface-height.ts";
+export {renderedRoadHeight} from "../surface-height.ts";
 import * as THREE from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {tileOrigin,type Tile} from "../model.ts";
@@ -41,27 +43,6 @@ export function poseOnRoad(pose:ParkingPose,road:(x:number,z:number)=>number|nul
  if(w>d.width/2+.26||l>d.length/2+.26)return null;
  const box={...b,halfWidth:w,halfLength:l};
  return {pose:{...pose,box},box:{...global,halfWidth:w,halfLength:l},matrix,contact:roadContact(box,origin,road,plane)};
-}
-/** Exact barycentric height from the existing emitted road triangles.
- * One bounded tile-local grid replaces repeated full-mesh raycasts. The
- * overlapping-triangle maximum matches a downward ray's first hit. */
-export function renderedRoadHeight(g:THREE.BufferGeometry){
- const pos=g.getAttribute("position"),idx=g.index,count=idx?.count??pos.count,cell=16,index=new Map<number,number[]>(),stride=34;
- const vertex=(i:number)=>idx?idx.getX(i):i;
- for(let i=0;i+2<count;i+=3){
-  const a=vertex(i),b=vertex(i+1),c=vertex(i+2),x1=Math.floor(Math.min(pos.getX(a),pos.getX(b),pos.getX(c))/cell),x2=Math.floor(Math.max(pos.getX(a),pos.getX(b),pos.getX(c))/cell),z1=Math.floor(Math.min(pos.getZ(a),pos.getZ(b),pos.getZ(c))/cell),z2=Math.floor(Math.max(pos.getZ(a),pos.getZ(b),pos.getZ(c))/cell);
-  if(x1<0||z1<0||x2>32||z2>32)continue;
-  for(let x=x1;x<=x2;x++)for(let z=z1;z<=z2;z++){const k=z*stride+x,list=index.get(k)??[];list.push(i);index.set(k,list)}
- }
- return (x:number,z:number):number|null=>{
-  if(!Number.isFinite(x)||!Number.isFinite(z)||x<0||z<0||x>512||z>512)return null;
-  let best:number|null=null;
-  for(const i of index.get(Math.floor(z/cell)*stride+Math.floor(x/cell))??[]){
-   const a=vertex(i),b=vertex(i+1),c=vertex(i+2),ax=pos.getX(a),az=pos.getZ(a),bx=pos.getX(b)-ax,bz=pos.getZ(b)-az,cx=pos.getX(c)-ax,cz=pos.getZ(c)-az,det=bx*cz-bz*cx;
-   if(Math.abs(det)<1e-10)continue;const u=((x-ax)*cz-(z-az)*cx)/det,v=(bx*(z-az)-bz*(x-ax))/det;
-   if(u>=-1e-7&&v>=-1e-7&&u+v<=1+1e-7){const y=pos.getY(a)+u*(pos.getY(b)-pos.getY(a))+v*(pos.getY(c)-pos.getY(a));best=Math.max(best??-Infinity,y)}
-  }return best;
- };
 }
 export function chooseVehicles(entry:TileEntry,limit=1,admit?:(b:VehicleBox)=>boolean,existing:readonly Parked[]=[],arrival?:Point){
  const road=entry.mesh.getObjectByName("Recorded streets"),out:Parked[]=[...existing];

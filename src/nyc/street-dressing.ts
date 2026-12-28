@@ -1,7 +1,7 @@
 import type * as THREE from "three";
 import type {LocalClearance} from "./clearance.ts";
 import {tileIsLand,distanceToSegment,type Tile} from "./model.ts";
-import {renderedRoadHeight} from "./streetscape-vehicles/fleet.ts";
+import {renderedRoadHeight} from "./surface-height.ts";
 import {surfacePolygonFits,type XZ} from "./street-surface-detail.ts";
 import {treeRandom} from "./tree-appearance.ts";
 import {treeSeed} from "./tree-clusters.ts";
@@ -9,8 +9,7 @@ import {treeSeed} from "./tree-clusters.ts";
 type P=[number,number,number];
 type Pen={room(n:number):boolean;tri(a:P,b:P,c:P,hex:number):void;top(a:P,b:P,c:P,d:P,hex:number):void};
 type Surface="road"|"walk"|"soil";
-type HeightCache={at:ReturnType<typeof renderedRoadHeight>;points?:Map<string,number>};
-const samplers=new WeakMap<THREE.BufferGeometry,HeightCache>();
+const samplePoints=new WeakMap<ReturnType<typeof renderedRoadHeight>,Map<string,number>>();
 const HEIGHT_SAMPLES=4096;
 /** Sample the emitted, clipped triangles rather than assuming the coarser
  * terrain grid and the tessellated pavement interpolate to the same height.
@@ -19,17 +18,21 @@ export function groundSampler(mesh:THREE.Group|undefined,height:(x:number,z:numb
   const sample=(name:string,offset:number)=>{
     const geom=(mesh?.getObjectByName(name) as THREE.Mesh|undefined)?.geometry;
     if(!geom)return (x:number,z:number)=>mesh?NaN:height(x,z)+offset;
-    let at=samplers.get(geom);
+    let at:ReturnType<typeof renderedRoadHeight>|undefined;
+    let points:Map<string,number>|undefined;
     return (x:number,z:number)=>{
-      if(!at){at={at:renderedRoadHeight(geom)};samplers.set(geom,at)}
+      at??=renderedRoadHeight(geom);
       // Exact floating coordinate key: no grid-quantisation or stale height.
       // Focus rebuilds reuse stable curb, seam and cover proposals. FIFO cap
       // follows the geometry's lifetime and cannot accumulate on every walk.
-      if(!cacheSamples)return at.at(x,z)??NaN;
-      const points=at.points??=new Map<string,number>();
+      if(!cacheSamples)return at(x,z)??NaN;
+      if(!points){
+        points=samplePoints.get(at);
+        if(!points){points=new Map();samplePoints.set(at,points)}
+      }
       const key=x+","+z,prior=points.get(key);
       if(prior!==undefined)return prior;
-      const y=at.at(x,z)??NaN;
+      const y=at(x,z)??NaN;
       if(points.size>=HEIGHT_SAMPLES)points.delete(points.keys().next().value!);
       points.set(key,y);return y;
     };

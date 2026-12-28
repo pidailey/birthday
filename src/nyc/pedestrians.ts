@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import {TILE,tileOrigin,clamp,type Tile} from "./model.ts";
 import type {GroundPoint} from "./site.ts";
-import {renderedRoadHeight} from "./streetscape-vehicles/fleet.ts";
+import {renderedRoadHeight} from "./surface-height.ts";
 import {along,distanceToFootway,sampleFootway,sidewalkIndex,type Clearance,type Footway,type SegmentClearance} from "./pedestrians/footways.ts";
 import {PedestrianRig,wardrobe} from "./pedestrians/rig.ts";
 

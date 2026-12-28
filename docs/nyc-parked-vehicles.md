@@ -1,11 +1,24 @@
-# Illustrative parked vehicles
+# Parked vehicles
 
-Original compact, SUV, van, delivery van/truck and taxi geometry; metric design estimates only. Generic paint, opaque windows, wheel arches, four grounded tires, distinct trim, lamps and no brands, license plates, occupants, real parking-space inventory or driving simulation. This source is a new lineage, not the earlier lost private prototype.
+The game uses five original vehicle templates with fixed dimensions and wheel anchors. Occupancy is illustrative. No live parking data is required.
 
-A maximum of one deterministic candidate per resident 512m tile; nearest eligible candidate beyond the protected entrance halo in the gate tile, seeded ordering elsewhere. Mapped centerline width is only a candidate guide; the padded rectangle must fit a single actual road polygon without touching its edges/holes. Sidewalks, paths, parks, buildings, trees, bridge corridors, steep terrain, tile edge and estate/approach plus 25m halo reject candidates. Other centerlines conservatively exclude junctions. This does not certify legal parking or real occupancy. Four wheel contacts use the emitted road triangles, with a local spatial index and barycentric height, not an assumed grid offset. Slopes ≤6%, pre-fit residual ≤18mm, transformed contact residual ≤25mm; no inferred deck heights.
+## Placement and movement
 
-Render and rounded .32m pedestrian-capsule OBB collision are admitted/evicted together in one synchronous fleet transaction. A player already inside a candidate defers admission. Continuous swept segment detection supplements prior .2m movement checks, including axis-slide segments. Only static resident vehicles exist; no ghost obstacles when rejected or removed. The OBB includes the conservatively transformed full metric model envelope at both LODs, with tiny extra clearance. Widen only at the actual grade (maximum 0.26m outside nominal half-dimensions), recheck the widened road polygon and reject if unsupported. This is not exact contact with individual body parts. Quality and focus cannot reroll the pose. Startup still draws the base first. Mid models remain visible in Performance; near models use 80/100m entry/exit distance hysteresis and fixed caps.
+[Parking selection](../src/nyc/streetscape-vehicles/parking.ts) checks the complete padded vehicle footprint against mapped roads, sidewalks, paths, buildings, parks, trees, junctions and bridges. It protects the Mansion and approach with an additional 25 m clearance. These checks do not determine whether parking is legal.
 
-Six shared material-slot batches (paint, glass, trim, rubber, metal, lamps), original reusable prototype geometry, no new textures, network, dependencies or render pass. Max measured template 1,344 near/848 mid triangles; ≤16 desktop /9 mobile resident vehicles, ≤4/2 near, worst 15,552/8,624 triangles and 1.68/0.93 MB position/normal/color attributes, not VRAM. Rebuild on residency or actual LOD changes only. A batch failure removes render and collision together, no repeated attempt at unchanged identity. Model cache limited to ten type/LOD combinations. Six of eight exact mapped test tiles qualified; actual mobile fixture six vehicles, six draws, 5,116 triangles and one near model. Actual independent raycasts agree with all fixture wheel contact heights. Tests also cover synthetic full residency, LOD, occupied admission, collision sweeps, removal and forbidden geometry.
+A distant tile starts with up to one candidate. A nearby tile can admit up to seven on desktop or four on mobile. Charles Street uses fixed entrance sectors. Other blocks use the first arrival rounded to 8 m. Retained vehicles keep their positions as the camera turns.
 
-No hardware FPS or live/public acceptance claim. Fresh desktop/mobile browser QA must visually inspect wheel contact, body/paint/glass, physical approach/bypass/collision, quality changes, gate forward/reverse and streaming. Source map, building geometry, estate mesh and security controls are unchanged. Do not integrate before Secondary facade release and its canonical task completion.
+All four tyre contacts use [rendered road triangles](../src/nyc/surface-height.ts). The wheel plane allows at most 6% slope, 18 mm fit error and 25 mm final contact error. Sloped vehicles must fit again after projection. An unsupported contact shadow is omitted. The fleet publishes visible meshes and swept collision together.
+
+## Rendering budget
+
+| Limit | Desktop | Mobile |
+|---|---:|---:|
+| Resident vehicles | 16 | 9 |
+| Close models | 4 | 2 |
+| Draw calls | 6 | 6 |
+| Triangle budget | 15,552 | 8,624 |
+
+The largest templates have 1,354 close and 804 mid-distance triangles. Close models enter at 80 m and leave at 100 m. Paint, rubber, metal, glass and trim use five batches. Lamps share the metal batch. The sixth draw contains road contact shadows.
+
+Run `node --test tests/nyc-parked-vehicles.test.mjs tests/nyc-street-height.test.mjs tests/nyc-street-clearance.test.mjs` to check geometry, raycast agreement, clearance, the entrance walk and the West 46th Street overpass.
