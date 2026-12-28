@@ -40,7 +40,7 @@ Inspect subsequent main commits before modifying a module.
 - `16891fd` native procedural observatory chart; `fba78fc` saved-position validation.
 - `8740db5` read-only opt-in terrace party picture; `f4b622d` aperture-aware diffuse daylight.
 - `1ea31bc` local handset haptic preferences; `f062755` quiet garden, decorative glassware, velvet, material-sensitive indirect lighting, and matched 55 output bake.
-- `9210de9f` maximum-quality geometry, native WebGPU-first policy, software WebGPU traced image, planar/volume fixtures and [870/870 CI tests](https://github.com/pidailey/the-gng-house/actions/runs/52304242446). Physical whole-game PC acceptance remains separate.
+- `9210de9f` maximum-quality geometry, native WebGPU-first policy, software WebGPU traced image, planar/volume fixtures and [870/870 CI tests](https://github.com/pidailey/house/actions/runs/52304242446). Physical whole-game PC acceptance remains separate.
 
 ## Acceptance and limitations
 

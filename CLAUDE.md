@@ -5,7 +5,7 @@ Instructions for any coding agent. This file is the single source of truth. Chat
 ## Start here
 
 - Read [README.md](README.md), then the [maintenance index](docs/maintenance-index.md). It is the architecture roadmap: source locations, room IDs, interaction anchors, the code map and the GitHub Pages workflow. Use its code map to open the right file directly instead of exploring.
-- Canonical GitHub: `pidailey/the-gng-house`, repository ID 1479137413. Verify the exact main head and authorized scope before publishing.
+- Canonical GitHub: `pidailey/house`, repository ID 1479137413. Verify the exact main head and authorized scope before publishing.
 - Do not read `package-lock.json`, `src/assets/` (generated bake data and images), `dist/` or `node_modules/` unless the task is about them.
 - There is no changelog file. Use `git log` for history.
 
