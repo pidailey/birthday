@@ -108,7 +108,11 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
   let exposure=1,appliedExposure=1,lastExposure=NaN;
   const localExposure={cinema:1,studio:1,electrical:1,lift:1,"lift-cabin":1};
   const appliedLocal={cinema:1,studio:1,electrical:1,lift:1,"lift-cabin":1};
-  const localMaterials=Array.from(materials.values()).filter(entry=>entry.capture!=="estate");
+  // Static capture ownership was resolved during construction. Keep one
+  // indexed list per local owner; a fading circuit need not scan every
+  // other room’s materials on each rendered frame.
+  const localMaterials:Record<Exclude<Owner,"estate">,Reflective[]>={cinema:[],studio:[],electrical:[],lift:[],"lift-cabin":[]};
+  for(const entry of materials.values())if(entry.capture!=="estate")localMaterials[entry.capture].push(entry);
   let lastLocal=NaN;
   function updateLocalExposure(){
     const now=performance.now(),elapsed=(now-lastLocal)/1000;lastLocal=now;
@@ -121,7 +125,7 @@ export function createRoomReflections(estate: THREE.Group, cinema: THREE.Group, 
       const next=localExposure[key]=easeReflectionExposure(localExposure[key],targets[key],elapsed);
       if(Math.abs(next-appliedLocal[key])<.008&&next!==targets[key]||next===appliedLocal[key])continue;
       appliedLocal[key]=next;
-      for(const entry of localMaterials)if(entry.capture===key&&entry.material.envMap)
+      for(const entry of localMaterials[key])if(entry.material.envMap)
         entry.material.envMapIntensity=reflectionGain(entry)*next;
     }
   }

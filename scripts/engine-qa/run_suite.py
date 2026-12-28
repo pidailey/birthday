@@ -1,13 +1,14 @@
 """Run a finite, isolated set of browser scenarios on exact attested builds."""
-import argparse,json,subprocess,sys
+import argparse,json,re,subprocess,sys
 from pathlib import Path
 from compare import compare,assess
+from manhattan_contract import fresh_evidence_directory
 
 HERE=Path(__file__).resolve().parent
 MODES=("city","estate","touch","failure","soak")
 
 def run_one(dist,build,out,mode,ranges,loops,timeout,width,height):
-    out.mkdir(parents=True,exist_ok=True)
+    fresh_evidence_directory(out)
     cmd=[sys.executable,str(HERE/"bench.py"),str(dist),str(out),"--build",str(build),"--mode",mode,
          "--loops",str(loops),"--width",str(width),"--height",str(height)]
     if ranges:cmd.append("--ranges")
@@ -18,8 +19,29 @@ def run_one(dist,build,out,mode,ranges,loops,timeout,width,height):
         except subprocess.TimeoutExpired:
             status="timeout"
     f=out/"results.json"
-    result=json.loads(f.read_bytes()) if f.is_file() else {}
-    return {"status":status,"result":str(f.name) if result else None,"issues":assess(result)}
+    if not f.is_file():
+        return {"status":status,"result":None,"issues":["Missing QA evidence"]}
+    try:
+        result=json.loads(f.read_bytes())
+        receipt=json.loads(build.read_text())
+        if (not isinstance(result,dict) or not isinstance(receipt,dict) or
+                not re.fullmatch(r"[0-9a-f]{40}",str(receipt.get("revision"))) or
+                not re.fullmatch(r"[0-9a-f]{64}",str(receipt.get("sha256"))) or
+                not isinstance(result.get("complete"),bool) or
+                not isinstance(result.get("errors"),list) or
+                not isinstance(result.get("checks"),dict) or
+                not isinstance(result.get("stages"),dict) or
+                (result["complete"] and (not result["checks"] or not result["stages"]))):
+            raise ValueError("Invalid evidence")
+        if (result.get("revision")!=receipt["revision"] or
+                result.get("distSha256")!=receipt["sha256"] or
+                result.get("mode")!=mode or result.get("ranges")!=ranges or
+                result.get("viewport")!=[width,height]):
+            return {"status":status,"result":None,"issues":["Evidence does not match the reviewed build or scenario"]}
+        issues=assess(result)
+    except (ValueError,OSError,TypeError,AttributeError):
+        return {"status":status,"result":None,"issues":["Malformed or unreadable QA evidence"]}
+    return {"status":status,"result":str(f.name),"issues":issues}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
@@ -32,7 +54,7 @@ def main():
     p.add_argument("--ranges",action="store_true")
     args=p.parse_args()
     if len(set(args.modes))!=len(args.modes) or not 1<=args.loops<=10 or not 60<=args.timeout<=900:raise ValueError("bounded scenarios only")
-    args.output.mkdir(parents=True,exist_ok=True)
+    fresh_evidence_directory(args.output)
     summary={"schema":1,"modes":{}}
     for mode in args.modes:
         a=args.output/("baseline-"+mode);b=args.output/("candidate-"+mode)

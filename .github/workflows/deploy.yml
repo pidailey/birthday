@@ -23,6 +23,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 2
 
       - name: Setup Node
         uses: actions/setup-node@v7.2.0
@@ -33,8 +35,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run tests
-        run: npm test
+      - name: Verify change-scoped tests (full fallback)
+        env:
+          TEST_BASE: ${{ github.event.before }}
+          TEST_HEAD: ${{ github.sha }}
+        run: node scripts/select-deploy-tests.mjs --base "$TEST_BASE" --head "$TEST_HEAD"
 
       - name: Build with relative base path
         env:

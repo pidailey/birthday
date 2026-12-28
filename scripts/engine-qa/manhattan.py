@@ -2,10 +2,10 @@
 Example: python scripts/engine-qa/manhattan.py captures --route --clock
 Use --clock only for input checks on slow emulators. Never benchmark that run.
 """
-import argparse, json, math, time
+import argparse, json, math
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from manhattan_contract import expand_matrix, validate_comparison, sanitize_console
+from manhattan_contract import expand_matrix, validate_comparison, sanitize_console, fresh_evidence_directory
 
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument("out",type=Path)
@@ -52,7 +52,7 @@ if a.hour is not None and not 0<=a.hour<24:parser.error("Hour must be in [0,24)"
 if a.normal_weather and (a.hour is not None or a.skies!=["clear"] or a.cinematic_matrix):parser.error("Normal weather cannot be combined with a pinned sky/hour/conditions")
 attestation=json.loads(a.build_json.read_text()) if a.build_json else None
 url=f"http://127.0.0.1:{a.port}/"
-a.out.mkdir(parents=True,exist_ok=True)
+fresh_evidence_directory(a.out)
 # Saved estate X/Z and yaw. Camera height always comes from the real floor.
 views={
  "foyer":(18,18.15,math.pi),"entrance":(18,22.2,0),"threshold":(18,21.1,0),
@@ -96,7 +96,7 @@ def compare(target,metrics):
 def run(browser,view,sky):
     x,z,yaw=views[view]
     target=a.out/(view+"-"+sky)
-    target.mkdir(exist_ok=True)
+    target.mkdir()
     viewport=(dict(width=a.width,height=a.height) if a.width else
         dict(width=390,height=844) if a.mobile else dict(width=720,height=405))
     context=browser.new_context(viewport=viewport,has_touch=a.mobile,is_mobile=a.mobile,

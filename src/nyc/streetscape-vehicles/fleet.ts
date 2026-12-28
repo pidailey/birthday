@@ -103,7 +103,10 @@ export class VehicleFleet{
   for(const slot of ["glass","paint","metal"] as const){
    const m=this.materials[slot];
    if(m.envMap!==env){m.envMap=env;m.needsUpdate=true}
-   m.envMapRotation.y=yaw;m.envMapIntensity=intensity*(slot==="glass"?1.24:.86);
+   // Euler writes invoke Three's change callback; keep a settled sky
+   // reflection exactly unchanged until its real yaw/intensity changes.
+   if(m.envMapRotation.y!==yaw)m.envMapRotation.y=yaw;
+   const level=intensity*(slot==="glass"?1.24:.86);if(m.envMapIntensity!==level)m.envMapIntensity=level;
   }
  }
  sync(entries:ReadonlyMap<string,TileEntry>,player:Point,enabled:boolean,detail:boolean,admit?:(box:VehicleBox)=>boolean){

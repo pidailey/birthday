@@ -1,6 +1,23 @@
-"""Pure validation for deterministic Manhattan visual captures."""
+"""Pure validation for deterministic engine QA captures."""
 import math
+from pathlib import Path
 import re
+
+
+def fresh_evidence_directory(path, permitted=()):
+    """Never mix a new QA result with prior evidence; allow an empty folder.
+
+    The suite wrapper may create its fresh run.log before starting bench.py.
+    No old result, screenshot, subfolder or symlink is permitted.
+    """
+    path = Path(path)
+    if path.is_symlink():
+        raise ValueError("Use a fresh empty evidence output directory")
+    path.mkdir(parents=True, exist_ok=True)
+    if any(entry.name not in permitted or entry.is_symlink() or not entry.is_file()
+           for entry in path.iterdir()):
+        raise ValueError("Use a fresh empty evidence output directory")
+    return path
 
 
 def expand_matrix(requested_views, requested_skies, views, skies):

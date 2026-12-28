@@ -56,6 +56,9 @@ export function createLazyRoom<T>(options: RoomLoaderOptions<T>) {
     get occupied() { return occupied; },
     get attached() { return attached; },
     setOccupied(next: boolean) {
+      // Stable attached/closed rooms do not consult the retry clock each frame.
+      // Still warm/retry every occupied call while attachment is unsuccessful.
+      if (occupied === next && (next ? attached : !attached)) return;
       occupied = next;
       if (!occupied) {
         if (attached && content) {

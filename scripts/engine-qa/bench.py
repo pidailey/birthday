@@ -5,6 +5,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
+from manhattan_contract import fresh_evidence_directory
 
 HERE = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser()
@@ -29,7 +30,7 @@ for path in sorted(args.dist.rglob('*'),key=lambda q:q.as_posix()):
         digest.update((path.relative_to(args.dist).as_posix()+'\0'+hashlib.sha256(path.read_bytes()).hexdigest()+'\n').encode())
 if digest.hexdigest()!=build['sha256'] or not 1<=args.loops<=10 or not 20<=args.stage_timeout<=900 or not 240<=args.width<=1280 or not 180<=args.height<=960:
     raise ValueError('Unexpected build or loop count')
-args.out.mkdir(parents=True,exist_ok=True)
+fresh_evidence_directory(args.out, permitted=("run.log",))
 assert (args.dist/"index.html").is_file()
 report = dict(revision=build["revision"],distSha256=digest.hexdigest(),walkClock=args.walk_clock,mode=args.mode,ranges=args.ranges,hardwareRequested=args.hardware,
               stages={},errors=[],shots={},checks={},complete=False,probeVersion=3,estateShotSkipped=args.skip_estate_shot,viewport=[args.width,args.height],stageTimeoutSeconds=args.stage_timeout)

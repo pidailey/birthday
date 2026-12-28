@@ -4,9 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       baseline:
-        description: Full immutable baseline commit SHA
+        description: Full immutable baseline commit SHA (compatible single-scene game)
         required: true
-        default: bf0ead4b1171834dcc65f8614f4284aa3c3ad4f6
       modes:
         description: Space-separated scenario names (city estate touch failure soak)
         required: true
@@ -51,7 +50,7 @@ jobs:
       - name: Tests and browser setup
         run: |
           npm test
-          python -m unittest discover -s scripts/engine-qa -p test_compare.py -v
+          python -B -m unittest discover -s scripts/engine-qa -p 'test_*.py' -v
           python -m pip install playwright==1.62.0 Pillow==13.0.0
           python -m playwright install --with-deps chromium
       - name: Compare loopback browser scenarios

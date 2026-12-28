@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
 import { createRendererRecovery } from "../src/rooms/renderer-recovery.ts";
 import { createShaderWarmup } from "../src/rooms/shader-warmup.ts";
 import { createViewportTransaction } from "../src/rooms/viewport-transaction.ts";
@@ -26,6 +27,33 @@ function fixture(overrides = {}, timeout = 100) {
   },timeout);
   return {abort,events,state,recovery,candidate};
 }
+test("the published runtime diagnostics is safe and truthful before lighting initializes recovery",()=>{
+  // Execute the actual published diagnostics expression, using lightweight
+  // stand-ins for already initialized rendering metrics, not a copied model.
+  const source=readFileSync(new URL("../src/rooms/runtime.ts",import.meta.url),"utf8");
+  const declaration=source.indexOf("let recovery=null;");
+  const exposure=source.indexOf("window.Room={");
+  const assignment=source.indexOf("recovery=createRendererRecovery({");
+  assert.ok(declaration>=0&&declaration<exposure&&exposure<assignment);
+  const start=source.indexOf("graphicsDiagnostics:()=>",exposure);
+  const end=source.indexOf(",state:L",start);
+  assert.ok(start>exposure&&end>start&&end<assignment);
+  const actual=source.slice(start+"graphicsDiagnostics:".length,end);
+  const compile=new Function("metrics","recovery",
+    "const {renderer,attachmentBytes,frameMeter,output,transparentCoverage,interactionWarmup,rendererMemoryEstimate}=metrics;return ("+actual+")();");
+  const metrics={renderer:{info:{memory:{}}},attachmentBytes:0,frameMeter:{stats:{fps:0}},
+    output:{native:false,lost:false,drawMetrics:{read:()=>({drawSerial:0})},gpuTiming:{gpuFrameMs:null},backlog:{pending:0}},
+    transparentCoverage:{stats:{}},interactionWarmup:undefined,rendererMemoryEstimate:()=>({})};
+  const early=compile(metrics,null);
+  assert.equal(early.recoveryReady,false);
+  assert.equal(early.drawSerial,0);
+  assert.equal(Object.hasOwn(early,"attempts"),false);
+  assert.equal(Object.hasOwn(early,"recovering"),false);
+  const f=fixture(),ready=compile(metrics,f.recovery);
+  assert.equal(ready.recoveryReady,true);
+  assert.equal(ready.attempts,0);
+  assert.equal(ready.recovering,false);
+});
 test("renderer replacement retires the lost device first, coalesces concurrent requests and records latency",async()=>{
   const f=fixture();
   const first=f.recovery.request("device-lost");

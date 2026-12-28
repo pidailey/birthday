@@ -1,7 +1,7 @@
 // Build a clean, named checkout and attest the exact loopback payload.
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {readdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {existsSync,readdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {summarizeBuild} from '../build-size-report.mjs';
 
@@ -11,6 +11,7 @@ function verify(){
   if(!/^[0-9a-f]{40}$/.test(revision)||git('rev-parse','HEAD')!==revision||git('status','--porcelain'))
     throw Error('Expected a clean checkout of '+revision);
 }
+if(existsSync(out))throw Error('Use a new build receipt path');
 verify();
 execFileSync('npm',['run','build','--','--base=./'],{cwd:checkout,stdio:'inherit'});
 verify();
@@ -44,4 +45,4 @@ const audit={revision,tree:git('rev-parse','HEAD^{tree}'),sha256:hash.digest('he
   duplicates:[...copies.values()].filter(a=>a.length>1),totals:sum.totals,largestCode:sum.files.slice(0,6),
   largestAssets:sizes.sort((a,b)=>b.bytes-a.bytes).slice(0,10),
   suspect:files.filter(x=>/^(offline|scripts|tests|docs)\/|\.(geojson|shp|gpkg|map)$/.test(x))};
-writeFileSync(out,JSON.stringify(audit,null,2)+'\n');
+writeFileSync(out,JSON.stringify(audit,null,2)+'\n',{flag:'wx'});

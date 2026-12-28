@@ -24,30 +24,18 @@ No generated geographic data, art assets, weather, renderer settings or licensin
 
 ## Reproduce
 
-From the candidate (Node 24, Python 3.12; isolated clean checkouts and no real PIN):
+The measured reports below are historical. The v2 probe and the standalone
+city selector belonged to the archived two-page implementation. To reproduce
+those numbers, first recover the historical source revisions and the matching
+v2 QA harness; do not run the current game harness against the old city route.
+The old measured results remain as immutable evidence.
 
-```sh
-BASE=bf0ead4b1171834dcc65f8614f4284aa3c3ad4f6
-CANDIDATE=2f13b001c354b274599eeb3298485ff80441f53f
-git worktree add --detach /tmp/engine-base "$BASE"
-git worktree add --detach /tmp/engine-candidate "$CANDIDATE"
-(cd /tmp/engine-base && npm ci --no-audit --no-fund)
-(cd /tmp/engine-candidate && npm ci --no-audit --no-fund)
-mkdir -p /tmp/engine-evidence
-node scripts/engine-qa/build.mjs /tmp/engine-base "$BASE" /tmp/engine-evidence/base.json
-node scripts/engine-qa/build.mjs /tmp/engine-candidate "$CANDIDATE" /tmp/engine-evidence/candidate.json
-(cd /tmp/engine-candidate && npm test)
-python -m unittest discover -s scripts/engine-qa -p test_compare.py -v
-# Install only into an isolated test Python environment, not the game dependencies.
-python -m pip install playwright==1.62.0 Pillow==13.0.0
-python -m playwright install chromium
-python scripts/engine-qa/run_suite.py \
-  --baseline-dist /tmp/engine-base/dist --baseline-build /tmp/engine-evidence/base.json \
-  --candidate-dist /tmp/engine-candidate/dist --candidate-build /tmp/engine-evidence/candidate.json \
-  --output /tmp/engine-evidence/runs --ranges --loops 2
-```
-
-`--modes city estate touch failure soak` (default); `--ranges` serves real partial requests; omit it for whole-pack fallback. `bench.py --hardware` explicitly requests available hardware; record the renderer string before interpreting any timings. `CHROME` optionally selects an installed Chromium. Each route uses a fresh browser context and loopback server with external requests and WebSockets blocked, a synthetic game-verification fixture, a seeded daytime profile, and no real PIN, account session, or telemetry. Camera screenshots, server body bytes and per-stage statistics are emitted to the output directory. Route jumps use the real city place selector; keyboard movement and mouse turns exercise the existing movement path. The manual-only `engine-qa.yml` workflow runs these same immutable build/tests without deploying. It has not been dispatched; GitHub requires a dispatch workflow on the default branch. Do not enable it until primary integration.
+For the present single-scene game, use [Manhattan visual QA](manhattan-visual-qa.md)
+for authentic gate movement, matched captures and current diagnostics. The
+optional `engine-qa.yml` workflow compares compatible single-scene builds and
+never deploys. Supply an exact baseline commit with the same game/QA interface.
+Use fresh output directories and new build receipts for every attempt. Browser
+software timings and measured hardware FPS must be reported separately.
 
 ## Budgets and integration
 
@@ -97,4 +85,4 @@ The exact patch was applied only to an isolated temporary checkout, local commit
 
 Final branch verification: main and the archived graphics, contact-shading, roof/facade and geography refs stayed at their original revisions. The final handoff commit changes only documentation, QA harness/comparator and offline QA evidence relative to the tested engine candidate. It introduces no runtime or public asset changes; the exact engine candidate production payload SHA256 is `d2e8f98a4e4d40b51f353dafeb38641a1f505ee660dc2f506e03c614ca5248c9`.
 
-> Historical benchmark boundary: the original engine QA evidence and manual harness target the earlier standalone city controls. The seamless gate review removes those controls; use the current real-gate hosted QA for the new arrival/return path, and update the manual harness before comparing a new run. Existing measured evidence is retained unchanged.
+> Historical benchmark boundary: the old standalone city controls no longer exist. Current QA uses the real game entry and continuous gate path. Only like-for-like probe versions and current compatible builds are comparable. Existing measured evidence is retained unchanged.

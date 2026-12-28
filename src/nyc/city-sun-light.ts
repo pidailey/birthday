@@ -43,11 +43,13 @@ export function citySunReceives(material:Material|Material[]|undefined){
   return !Array.isArray(material)&&material?.userData.citySunReceiver===true;
 }
 type XYZ={x:number;y:number;z:number};
-type Sample={now:number;center:XYZ;ground:number|null;direction:XYZ;sunIntensity:number;realShadows:boolean;visible:boolean;tiles:Iterable<Tile>};
+type Sample={now:number;center:XYZ;ground:number|null;direction:XYZ;sunIntensity:number;realShadows:boolean;visible:boolean;tiles:Iterable<Tile>;tileRevision?:number};
 let generation=0;
 export class CitySunOcclusion{
   private generation=++generation;
   private key="";
+  private tileRevision:number|undefined;
+  private tileIdentity="";
   private last=-Infinity;
   private window:ShadowWindow|null=null;
   private buildings=0;
@@ -67,10 +69,15 @@ export class CitySunOcclusion{
     if(this.generation!==generation)return;
     if(s.realShadows){this.deactivate("real map");return}
     if(!s.visible||s.ground===null||!Number.isFinite(s.ground)||s.sunIntensity<.15||s.direction.y<.10){this.deactivate("no daylight/ground view");return}
-    const tiles=[...s.tiles];if(!tiles.length){this.deactivate("no loaded street geometry");return}
+    const tiles=Array.isArray(s.tiles)?s.tiles:[...s.tiles];if(!tiles.length){this.deactivate("no loaded street geometry");return}
     const w=cityShadowWindow(s.center.x,s.center.z,s.ground);
     const az=Math.atan2(s.direction.z,s.direction.x),alt=Math.asin(Math.max(-1,Math.min(1,s.direction.y)));
-    const k=[w.x1,w.z1,w.ground,Math.round(az/.042),Math.round(alt/.025),tiles.map(t=>t.id).sort().join(";")].join("|");
+    // The world supplies one immutable projection per residency revision.
+    // Other callers keep the original exact key behavior.
+    if(s.tileRevision===undefined||this.tileRevision!==s.tileRevision){
+      this.tileIdentity=tiles.map(t=>t.id).sort().join(";");this.tileRevision=s.tileRevision;
+    }
+    const k=[w.x1,w.z1,w.ground,Math.round(az/.042),Math.round(alt/.025),this.tileIdentity].join("|");
     if(this.key!==k&&s.now-this.last>=(this.mobile?650:400)){
       const start=performance.now(),r=rasterCityShadows(tiles,s.direction,w);
       pixels.set(r.pixels);mask.needsUpdate=true;origin.value.set(w.x1,w.z1);ground.value=w.ground;

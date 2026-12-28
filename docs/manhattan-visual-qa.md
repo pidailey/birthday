@@ -9,6 +9,9 @@ node scripts/engine-qa/build.mjs . "$(git rev-parse HEAD)" /tmp/manhattan-build.
 npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
 ```
 
+Use a new build receipt filename and fresh output directory for every run.
+Existing evidence is never overwritten or mixed with a retry.
+
 In a separate terminal with Python, Playwright and its Chromium executable
 installed, capture ordinary Auto quality. The saved camera state is validated
 by normal game resume; the harness does not assign a camera or teleport during

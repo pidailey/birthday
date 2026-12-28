@@ -1,5 +1,5 @@
 // Only a small raster of the game phone crosses the connection. Never accept peer DOM or input.
-import {drawPhoneSnapshot,drawLockedSnapshot,sanitizedPhoneCopy,SNAPSHOT_WIDTH,SNAPSHOT_HEIGHT} from "./phone-snapshot";
+import {drawPhoneSnapshot,drawLockedSnapshot,sanitizedPhoneCopy,SNAPSHOT_WIDTH,SNAPSHOT_HEIGHT} from "./phone-snapshot.ts";
 import { validPhoneFrame } from "./phone-frame.ts";
 import {privatePhoneScreen} from "./phone-privacy.ts";
 import { boundedPhoneDecode } from "./phone-decode.ts";
@@ -8,15 +8,19 @@ let surface:HTMLCanvasElement|undefined;
 let exportBlocked=false,failedExports=0;
 function styles() {
   if (css) return css;
+  // Cache the complete mirror stylesheet, not the raw page rules. Every
+  // capture must strip resources and remove the handset's page transform.
+  let raw="";
   for (const sheet of document.styleSheets) {
     try {
       for (const rule of sheet.cssRules) {
-        if (rule instanceof CSSStyleRule && (/#ph|\.(?:pw|pwc|pgs|pg|gr|gd|dock|ib|ic|swc|swcd|swr|pho-)/.test(rule.selectorText))) css+=rule.cssText;
+        if (rule instanceof CSSStyleRule && (/#ph|\.(?:pw|pwc|pgs|pg|gr|gd|dock|ib|ic|swc|swcd|swr|pho-)/.test(rule.selectorText))) raw+=rule.cssText;
       }
     } catch { /* A cross-origin stylesheet is not part of the game phone. */ }
   }
-  return css.replace(/url\([^)]*\)/gi,"none")+
+  css=raw.replace(/url\([^)]*\)/gi,"none")+
     "*{box-sizing:border-box;transition:none!important;animation:none!important}#ph{position:relative!important;display:block!important;inset:0!important;width:393px!important;height:846px!important}#phdev{visibility:visible!important;transform:none!important;width:393px!important;height:846px!important}#phscr{--p:1px!important;--k:1!important;width:393px!important;height:846px!important;font-family:Arial,sans-serif;color:white}";
+  return css;
 }
 
 export function screenSVG(screen:HTMLElement) {

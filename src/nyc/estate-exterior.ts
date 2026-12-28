@@ -65,7 +65,7 @@ export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE
     updateSunOcclusion(camera:THREE.Camera,now:number,realShadows:boolean,visible:boolean){
       const point=estateToCity(camera.position.x,camera.position.z),ground=world.height(point.x,point.z);
       directionalFallback.update({now,center:camera.position,ground:ground===null?null:ground-CITY_SITE.y,direction:weather.direction,
-        sunIntensity:sun.intensity,realShadows,visible,tiles:[...world.entries.values()].map(e=>e.projected)});
+        sunIntensity:sun.intensity,realShadows,visible,tiles:world.projectedTiles(),tileRevision:world.residencyRevision});
     },
     sunOcclusionStatus:()=>directionalFallback.status(),
     async restore(saved:unknown){
@@ -94,8 +94,11 @@ export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE
         this.stream(camera);world.animate(now/1000,weather.rain,weather.day.strength);
         if(now>=nextGlass){
           nextGlass=now+250;
-          const p=estateToCity(camera.position.x,camera.position.z);
-          status.textContent=world.error||(!world.manifest||world.height(p.x,p.z)===null?"Loading street…":world.street(p.x,p.z)?.name??"");
+          if(interactive){
+            const p=estateToCity(camera.position.x,camera.position.z);
+            const text=world.error||(!world.manifest||world.height(p.x,p.z)===null?"Loading street…":world.street(p.x,p.z)?.name??"");
+            if(status.textContent!==text)status.textContent=text;
+          }
           if(estate.visible)refreshCityGlass(estate,weather.probe,weather.day,graphics.reflections!=="off",weather.direction);
         }
       }

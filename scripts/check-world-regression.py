@@ -6,7 +6,7 @@ shipping movement/collision handlers from a saved approach, using the same
 local synchronized door command as multiplayer. No camera teleportation.
 The gallery cannot be saved directly and is always checked through its door.
 """
-import argparse, json, os, statistics, sys, time
+import argparse, json, os, sys, time
 from datetime import datetime, timezone
 from pathlib import Path
 from playwright.sync_api import sync_playwright, TimeoutError as BrowserTimeout, Error as BrowserError

@@ -2,7 +2,7 @@
 import {nearbySoundCaption} from "./game-feedback.ts";
 import {weatherAudio,thunderDue} from "./weather-audio.ts";
 import {gardenWeather} from "./rooms/mansion/outdoor-model.ts";
-import {audioVolume,speakerOutputChannels,roomAcousticProfile,footstepProfile} from "./audio-model.ts";
+import {audioVolume,speakerOutputChannels,createAcousticProfileCache,sameListenerNumber,footstepProfile} from "./audio-model.ts";
 // Procedural Web Audio engine (ambience, spatial voices, 5.1/7.1 routing). Self-contained: no room state.
 export const AU = function() {
   var ac, master, dry, send, nb, cp, wet, wetFilter, kt0 = 0,
@@ -11,7 +11,6 @@ export const AU = function() {
     categoryLevels={ambience:1,ui:1,effects:1,media:1},
     surr = !1,
     fmtK = "",
-    lk = "",
     mc = !1,
     NCH = 2,
     mcIn = [],
@@ -28,7 +27,8 @@ export const AU = function() {
       x: 0,
       y: 0,
       z: 0,
-      yw: 0
+      yw: 0,
+      pt: undefined
     },
     AZ6 = [-30, 30, 0, null, -110, 110],
     AZ8 = [-30, 30, 0, null, -150, 150, -90, 90],
@@ -420,9 +420,10 @@ export const AU = function() {
     master.gain.setTargetAtTime(target,t,.055);
     if(mcOut)mcOut.gain.setTargetAtTime(target,t,.055);
   }
+  const acousticProfile=createAcousticProfileCache();
   function applyReverb(zone,outside,underground){
     if(!wet||!wetFilter)return;
-    const preset=roomAcousticProfile(zone,outside,underground),level=(surr?.26:.18)*preset.wet;
+    const preset=acousticProfile(zone,outside,underground),level=(surr?.26:.18)*preset.wet;
     if(Math.abs(roomWetTarget-level)>.002||roomWetTarget<0){
       wet.gain.setTargetAtTime(level,ac.currentTime,.16);roomWetTarget=level;
     }
@@ -649,17 +650,17 @@ export const AU = function() {
       captionPose.x=x;captionPose.y=y;captionPose.z=z;captionPoseValid=true;
       if (ac) {
         if(performance.now()-lastRouteCheck>1000){lastRouteCheck=performance.now();route();}
-        var k = x + "," + y + "," + z + "," + yw + "," + pt;
-        if (k !== lk) {
-          lk = k;
+        if (!sameListenerNumber(pose.x,x)||!sameListenerNumber(pose.y,y)||!sameListenerNumber(pose.z,z)||!sameListenerNumber(pose.yw,yw)||!sameListenerNumber(pose.pt,pt)) {
           pose.x = x;
           pose.y = y;
           pose.z = z;
           pose.yw = yw;
+          pose.pt = pt;
           var l = ac.listener,
-            fx = -Math.sin(yw) * Math.cos(pt),
+            pitchCos=Math.cos(pt),
+            fx = -Math.sin(yw) * pitchCos,
             fy = Math.sin(pt),
-            fz = -Math.cos(yw) * Math.cos(pt);
+            fz = -Math.cos(yw) * pitchCos;
           if (l.positionX) {
             l.positionX.value = x;
             l.positionY.value = y;

@@ -33,11 +33,25 @@ export function roomAcousticProfile(zone:string|null,outdoor:number,underground:
   const air=clamp01(outdoor);
   return {wet:equalPowerMix(.90,.13,air),cutoff:octaveMix(5600,12000,air)};
 }
+// The room/environment controls supply a stable sample between updates.
+// Cache only one exact input tuple per audio engine; route resets still
+// reapply the returned targets, and every changed input is recomputed.
+export function createAcousticProfileCache(){
+  let last: {zone:string|null;outdoor:number;underground:boolean;profile:ReturnType<typeof roomAcousticProfile>}|undefined;
+  return (zone:string|null,outdoor:number,underground:boolean)=>{
+    if(last&&last.zone===zone&&Object.is(last.outdoor,outdoor)&&last.underground===underground)return last.profile;
+    const profile=Object.freeze(roomAcousticProfile(zone,outdoor,underground));
+    last={zone,outdoor,underground,profile};
+    return profile;
+  };
+}
+// Preserve the original numeric-string equality for signed zero and NaN,
+// without creating a five-component string every animation frame.
+export function sameListenerNumber(a:number,b:number){return a===b||Number.isNaN(a)&&Number.isNaN(b);}
 // Short sample/level variation, measured against an unchanged nominal
 // footfall gain. Each physical contact independently chooses its own detail.
 export type FootstepMaterial="rug"|"wood"|"tile"|"gravel"|"grass"|"steel"|"asphalt"|"wet-asphalt"|"wet-tile";
-export function footstepProfile(material:string,random:number){
-  const profiles:Record<FootstepMaterial,{body:number;detail:number;ring:number;gain:number;duration:number}>={
+const profiles:Readonly<Record<FootstepMaterial,{body:number;detail:number;ring:number;gain:number;duration:number}>>={
     rug:{body:145,detail:360,ring:54,gain:.65,duration:.11},
     wood:{body:245,detail:2350,ring:78,gain:1,duration:.10},
     tile:{body:820,detail:3250,ring:130,gain:.78,duration:.075},
@@ -47,8 +61,9 @@ export function footstepProfile(material:string,random:number){
     asphalt:{body:285,detail:1750,ring:0,gain:.64,duration:.09},
     "wet-asphalt":{body:320,detail:2640,ring:0,gain:.68,duration:.125},
     "wet-tile":{body:710,detail:2800,ring:100,gain:.74,duration:.10},
-  };
-  const p=profiles[material as FootstepMaterial]??profiles.wood;
+};
+export function footstepProfile(material:string,random:number){
+  const p=Object.hasOwn(profiles,material)?profiles[material as FootstepMaterial]:profiles.wood;
   const variation=2*(clamp01(random)-.5);
   return {...p,body:p.body*(1+.10*variation),detail:p.detail*(1+.14*variation),ring:p.ring*(1+.055*variation),gain:p.gain*(1+.075*variation),duration:p.duration*(1+.09*variation)};
 }

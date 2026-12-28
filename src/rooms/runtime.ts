@@ -26,7 +26,6 @@ import { mountRoomHaptics } from "../haptics";
 import { watchView, typing } from "./view-input";
 import { WORLD_ROOMS } from "./index";
 import { createHouse, floorHeight, houseZone } from "../house";
-import { UPPER } from "./mansion/layout";
 import { housePower } from "./mansion/power";
 import { mountDeviceRooms } from "./mansion/device-rooms";
 import { createRoomReflections } from "./mansion/reflections";
@@ -927,7 +926,11 @@ roomReflections.update(camera.position.y,camera.position.x,camera.position.z,zon
 }
 }
 if(!canDraw)syncTV(now);
-}var spk={el:null,play:function(url,loop){spk.stop();var el=new Audio;el.src=url;el.loop=!1!==loop;spk.el=el;el.play().catch(function(){})},stop:function(){if(spk.el){spk.el.pause();spk.el=null}}};var S=window.Room={partyPose:()=>({
+}
+// Room is observable while lighting assets are still loading. Recovery is
+// initialized later, before the first room frame; diagnostics remain honest.
+let recovery=null;
+var spk={el:null,play:function(url,loop){spk.stop();var el=new Audio;el.src=url;el.loop=!1!==loop;spk.el=el;el.play().catch(function(){})},stop:function(){if(spk.el){spk.el.pause();spk.el=null}}};var S=window.Room={partyPose:()=>({
   seated:!!sitting,
   ...(sitting?.partyKey?{seat:sitting.partyKey}:{}),
   activity:cupBusy?"drink":studioFocus?"console":echoOpen?"hub":performance.now()<reachUntil?"reach":""
@@ -942,7 +945,7 @@ cityStats:()=>({...home.city.world.status(),quality:home.city.quality,reduced:ho
 graphicsDiagnostics:()=>({...rendererMemoryEstimate(renderer.info.memory,attachmentBytes),...frameMeter.stats,
   ...output.drawMetrics.read(!output.lost),
   backend:output.native?"webgpu":"webgl2",gpuFrameMs:output.gpuTiming.gpuFrameMs,gpuPending:output.backlog.pending,
-  transparency:transparentCoverage.stats,interactionWarmup:interactionWarmup?.stats()??null,...recovery.stats}),state:L,toggle:tog,speaker:spk,scenes:Sc,onComputer:null,refresh:refresh};
+  transparency:transparentCoverage.stats,interactionWarmup:interactionWarmup?.stats()??null,recoveryReady:recovery!==null,...(recovery?.stats??{})}),state:L,toggle:tog,speaker:spk,scenes:Sc,onComputer:null,refresh:refresh};
 function ico(p,f){return'<svg viewBox="0 0 24 24" width="20" height="20" fill="'+(f?"currentColor":"none")+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+"</svg>"}
 var deviceRooms=mountDeviceRooms({desk:dk,tv:tg,hub:bd});
 for(var deviceRoot of deviceRooms.roots)deviceRoot.traverse(function(o){if(o.userData.f)o.userData.roomDevice=true});
@@ -991,7 +994,7 @@ function releaseEffects(){
   try{effects?.dispose()}catch{}
   roomReflections=effects=undefined;
 }
-const recovery=createRendererRecovery({
+recovery=createRendererRecovery({
   now:()=>performance.now(),signal:runtimeSignal,visible:()=>!document.hidden,
   isNative:()=>output.native,
   starting(){

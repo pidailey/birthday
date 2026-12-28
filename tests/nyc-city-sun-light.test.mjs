@@ -118,3 +118,16 @@ test("actual blended sky TSL background compiles in offline GLSL and WGSL graphs
     }
   }finally{sky.dispose()}
 });
+
+test("immutable residency revision avoids redundant tile identity reads, rebuilds on actual tile change",()=>{
+ const field=new CitySunOcclusion(false);
+ const source=tile([{outer:ring(0,-3,4,3)}]);
+ const id=source.id;let reads=0;Object.defineProperty(source,"id",{get(){reads++;return id}});
+ const stable=Object.freeze([source]),sample={now:1000,center:{x:0,y:1.6,z:0},ground:0,direction:sun,sunIntensity:3,realShadows:false,visible:true,tiles:stable,tileRevision:1};
+ field.update(sample);const initial=reads;assert(initial>0);assert.equal(field.status().builds,1);
+ for(let i=0;i<120;i++)field.update({...sample,now:2000+i*16});
+ assert.equal(reads,initial,"unchanged residency does not re-read/sort tile identities");
+ assert.equal(field.status().builds,1);
+ field.update({...sample,now:5000,tileRevision:2});assert(reads>initial,"new residency revision revalidates actual tile IDs");assert.equal(field.status().builds,1,"same canonical IDs need no raster rebuild");
+ field.dispose();
+});

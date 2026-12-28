@@ -6,3 +6,8 @@ dist
 client_secret_*.json
 
 .bake-cache/
+
+# Local Python QA/preprocessing caches, never source evidence.
+__pycache__/
+*.py[cod]
+.pytest_cache/

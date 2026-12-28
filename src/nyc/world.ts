@@ -1,4 +1,5 @@
 import {nearestStreetSegment} from "./street-query.ts";
+import {buildResidentCollision,residentCollisionHit,type ResidentCollision} from "./resident-collision.ts";
 import {markEstateSunCasterMoved} from "../rooms/mansion/sun-shadows.ts";
 import {ConflictView} from "./conflict-view.ts";
 import * as THREE from "three";
@@ -21,20 +22,8 @@ import {shapeGateApproach} from "./gate-approach-mesh.ts";
 import {seamSurfaceAt} from "./approach.ts";
 import {projectEstateSeam} from "./estate-seam.ts";
 import { CITY_SITE } from "./site.ts";
-import { TILE,tileHeight,buildingBounds,insideMansionShell,intersectsBuilding,tileID,tileOrigin,type Manifest,type Tile,type BuildingCollision } from "./model.ts";
-type Entry={tile:Tile;projected:Tile;mesh:THREE.Group;collision:Map<string,BuildingCollision[]>;detail?:THREE.Group;coarseShadows?:boolean;detailKey?:string;detailLight?:boolean;detailSpatialRevision?:number;detailRetryAt?:number;focus?:{x:number;z:number};surfaces:BuildingCollision[];sidecar?:TileDetail;retryDetailAt?:number;sidecarState?:"pending"|"ready"|"failed"};
-const COLLISION_CELL=24;
-function collisionGrid(tile:Tile){
-  const map=new Map<string,BuildingCollision[]>();
-  for(const b of tile.b){
-    const poly=b[5],bounds=buildingBounds(poly),v={poly,bounds};
-    for(let x=Math.floor((bounds.x1-.5)/COLLISION_CELL);x<=Math.floor((bounds.x2+.5)/COLLISION_CELL);x++)
-      for(let z=Math.floor((bounds.z1-.5)/COLLISION_CELL);z<=Math.floor((bounds.z2+.5)/COLLISION_CELL);z++){
-        const k=x+","+z,a=map.get(k)??[];a.push(v);map.set(k,a);
-      }
-  }
-  return map;
-}
+import { TILE,tileHeight,insideMansionShell,tileID,tileOrigin,type Manifest,type Tile } from "./model.ts";
+type Entry=ResidentCollision&{tile:Tile;projected:Tile;mesh:THREE.Group;detail?:THREE.Group;coarseShadows?:boolean;detailKey?:string;detailLight?:boolean;detailSpatialRevision?:number;detailRetryAt?:number;focus?:{x:number;z:number};sidecar?:TileDetail;retryDetailAt?:number;sidecarState?:"pending"|"ready"|"failed"};
 const nextFrame=()=>new Promise<void>(r=>requestAnimationFrame(()=>r()));
 export class CityWorld {
   readonly root=new THREE.Group();
@@ -48,6 +37,8 @@ export class CityWorld {
   private position:{x:number;z:number}={x:CITY_SITE.x,z:CITY_SITE.z};
   private lastUpdate=0;
   private disposed=false;
+  private initPending:Promise<Manifest>|undefined;
+  private residentProjection:readonly Tile[]|undefined;
   private lowDetail=false;
   private realismDetail=false;
   private nearDetailsEnabled=true;
@@ -82,6 +73,12 @@ export class CityWorld {
     this.property=createPropertyGround(this.materials);this.root.add(this.property);
   }
   async initialize(){
+    if(this.initPending)return this.initPending;
+    if(this.manifest)return this.manifest;
+    const task=this.initializeOnce();this.initPending=task;
+    try{return await task}finally{if(this.initPending===task)this.initPending=undefined}
+  }
+  private async initializeOnce(){
     const m=await getManifest();
     if(this.disposed)return m;
     this.manifest=m;
@@ -105,7 +102,7 @@ export class CityWorld {
   }
   private remove(id:string){
     const e=this.entries.get(id);if(!e)return;
-    this.tileRetires++;if(e.detail||e.coarseShadows)markEstateSunCasterMoved();this.space.drop(id);disposeGroup(e.mesh);this.entries.delete(id);this.tiles.delete(id);evictTile(id);this.skylineResidency?.setLoaded(id,false)
+    this.tileRetires++;if(e.detail||e.coarseShadows)markEstateSunCasterMoved();this.space.drop(id);disposeGroup(e.mesh);this.entries.delete(id);this.residentProjection=undefined;this.tiles.delete(id);evictTile(id);this.skylineResidency?.setLoaded(id,false)
   }
   private baseTrees(e:Entry,visible:boolean){
     for(const child of e.mesh.children)if(child.name==="Surveyed street tree trunks"||child.name==="Original approximated tree crowns")child.visible=visible;
@@ -148,7 +145,7 @@ export class CityWorld {
   private updateDetails(x:number,z:number){
     const now=performance.now(),compact=this.mobile||this.lowDetail;
     const active=[...this.entries.entries()].map(([id,e])=>{
-      const o=tileOrigin(id),fx=x-o.x,fz=z-o.z;
+      const o=e.origin,fx=x-o.x,fz=z-o.z;
       const d=Math.hypot(Math.max(0,-fx,fx-TILE),Math.max(0,-fz,fz-TILE));
       return {id,e,focus:{x:fx,z:fz},d,held:!!e.detail,surfaces:e.surfaces};
     }).sort((a,b)=>a.d-b.d||a.id.localeCompare(b.id));
@@ -220,7 +217,7 @@ export class CityWorld {
   sheltered(x:number,y:number,z:number){return this.space.sheltered(x,y,z)}
   setView(view:View){this.view=view}
   update(x:number,z:number,force=false){
-    this.position={x,z};if(!this.manifest||this.disposed)return;
+    this.position.x=x;this.position.z=z;if(!this.manifest||this.disposed)return;
     const t=performance.now();if(!force&&t-this.lastUpdate<180)return;this.lastUpdate=t;
     const max=this.lowDetail?(this.mobile?5:7):this.mobile?9:16,r=this.lowDetail||this.mobile?1:2;
     const ids=stableTileResidency(this.manifest,x,z,r,max,this.wanted);
@@ -261,9 +258,8 @@ export class CityWorld {
       const projected=projectEstateSeam(tile),mesh=buildTileGeometry(projected,this.materials,this.mobile,tile);
       const o=tileOrigin(id);mesh.position.set(o.x,0,o.z);
       this.space.add(projected);
-      const collision=collisionGrid(projected);
-      const surfaces=[...new Set([...collision.values()].flat())];
-      this.root.add(mesh);this.entries.set(id,{tile,projected,mesh,surfaces,collision});this.tiles.set(id,tile);this.tileLoads++;
+      const resident=buildResidentCollision(projected,o);
+      this.root.add(mesh);this.entries.set(id,{tile,projected,mesh,...resident});this.residentProjection=undefined;this.tiles.set(id,tile);this.tileLoads++;
       if(id==="7,4")shapeGateApproach(this.property,(x,z)=>this.height(x,z));
       this.skylineResidency?.setLoaded(id,true);this.failed.delete(id);this.error="";
     }catch(e){
@@ -285,11 +281,7 @@ export class CityWorld {
   height(x:number,z:number){return seamSurfaceAt(this.tiles,x,z)}
   walkable(x:number,z:number){
     if(this.height(x,z)===null||insideMansionShell(x,z)||!this.vehicles.walkable({x,z}))return false;
-    for(const [id,e] of this.entries){
-      const o=tileOrigin(id),lx=x-o.x,lz=z-o.z;
-      const bucket=e.collision.get(Math.floor(lx/COLLISION_CELL)+","+Math.floor(lz/COLLISION_CELL));
-      if(bucket?.some(b=>intersectsBuilding(b,lx,lz)))return false;
-    }
+    for(const e of this.entries.values())if(residentCollisionHit(e,x,z))return false;
     return true;
   }
   vehicleSweep(from:{x:number;z:number},to:{x:number;z:number}){return this.vehicles.sweep(from,to)}
@@ -300,6 +292,9 @@ export class CityWorld {
     return footstepSurface(tile,x-ox,z-oz);
   }
   street(x:number,z:number){return nearestStreetSegment(this.tiles.values(),x,z)}
+  /** Immutable residency projection reused between tile admission/retirement. */
+  projectedTiles(){return this.residentProjection??=Object.freeze(Array.from(this.entries.values(),e=>e.projected))}
+  get residencyRevision(){return this.tileLoads+this.tileRetires}
   private placementDiagnostics(entries:Entry[]){
     const surfaceClearance={footprintRejected:0,curbs:0,curbUnsupported:0,surveyedCurbs:0,surveyedFallbacks:0};
     const treeCensus={drawn:0,close:0,pruned:0,rejected:0,carriagewayOmitted:0};
