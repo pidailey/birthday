@@ -1,0 +1,26 @@
+# Regional expansion: source and delivery contract
+
+**Planned, not rendered or deployed.** The canonical map has 334 Manhattan-only cells, 45,168 building parts (all BIN prefix 1), 19,688 centerline clips and 1,413 bridge clips. Both detail atlases use exactly the same existing 334 IDs. Bridge segments do not establish Brooklyn or Queens land/building coverage. The current graphics overhaul precedes expansion; see [House](../README.md). Each newly rendered region must meet the same asset qualification and visual detail standard. No expanded map packs are shipped by this plan.
+
+## Contiguous first regions
+
+Coordinates are existing shifted EPSG:32618 metres, cells 512 m square. Query envelope uses WGS84 longitude/latitude with a 70 m acquisition halo; clip/compile only exact core. Preserve every canonical raw Manhattan member, exact existing owner index and landmark/source pin.
+
+| Region | Core grid | Core world envelope (x,z) | New cells | WGS84 query halo (lon min, lat min, lon max, lat max) |
+| --- | --- | --- | ---: | --- |
+| Brooklyn Bridge east landing (BK02) | x=9–11, z=10–12 | [4608,5120,6144,6656] | 4 | [-73.99943061,40.69385900,-73.97936646,40.70912889] |
+| Queensboro east landing (QN02) | x=16–19, z=-2–1 | [8192,-1024,10240,1024] | 13 | [-73.95622575,40.74414840,-73.92999797,40.76409325] |
+
+BK02 existing cell IDs: 9,10; 10,10; 11,10; 9,11; 9,12. QN02 existing: 16,-2; 17,-2; 16,-1. New land/owner geometry in an already existing cell must be a separate, identity-qualified supplement, not a mutation of original pack bytes. Decode all complete source rows intersecting the halo; deduplicate by original dataset record and geometry component, not BIN alone. Append source-distinct owner records only in a derived spatial view; preserve raw part indices. No duplicated base map downloads. NYC DOT documents [Brooklyn Bridge](https://www.nyc.gov/html/dot/html/infrastructure/brooklyn-bridge.shtml) and [Queensboro Bridge](https://www.nyc.gov/html/dot/html/infrastructure/queensboro-bridge.shtml) separate transport paths. Do not treat bridge level codes as meter heights or infer walkability from lines across water.
+
+## Public source contract
+
+Use [NYC Open Data policies](https://cityofnewyork.github.io/opendatatsm/publicpolicies.html) and each current dataset's source-specific terms. Keep source revision, receipts, modifications and stable original IDs. Use public geometry only; no private addresses/occupant data, copied third-party imagery or commercial game assets.
+
+- [Building footprints](https://data.cityofnewyork.us/d/5zhs-2jue), Brooklyn BIN prefix 3, Queens 4; [`metadata`](https://github.com/CityOfNewYork/nyc-geo-metadata/blob/main/Metadata/Metadata_BuildingFootprints.md). Actual measured height is roof height above ground; dedupe source object ID and polygon component.
+- [CSCL street centerline](https://data.cityofnewyork.us/d/inkn-q76z), borough codes 3/4. Land `gthc-hcne`, roadbed `i36f-5ih7`, sidewalk `52n9-sdep`, curb `5xvt-8cbk`, hydro `pjs3-c3z5`, shoreline `59xk-wagz`, parks `enfh-gkve`, tree census `uvpi-gqnh`, PLUTO `64uk-42ks`, community district `5crt-au7u`, NTA `9nt8-h7nd`. District historical 3D model `u5j4-zxpn`, OTI LoD model `tnru-abg2`: shape evidence, not current photorealistic surface evidence. 3D model CRS EPSG:2263 US survey feet requires explicit transformation. NOAA NYC topobathy/DEM archive IDs 64728,64732,64734; exact ground/bridge classification and vertical datum shall be verified per downloaded file, not inferred from unlabeled point classes.
+- Nassau/Long Beach: [CC0 state SAM streets](https://gis.ny.gov/streets-addresses), [NYS boundary data](https://gis.ny.gov/civil-boundaries), state shoreline/county/city/village feature layers 1/3/4/7, [NOAA CUSP shoreline](https://shoreline.noaa.gov/cusp.html), [2024 Long Island DEM](https://www.fisheries.noaa.gov/inport/item/80346). [Cornell Nassau footprint data](https://cugir.library.cornell.edu/catalog/cugir-009140) under ODbL, source-derived 2021 polygon data, no reliable heights or material/facade survey. Keep ODbL derivative databases separately attributed and distributed under applicable terms. Mixed statewide footprints require per-source rights before use. No blanket CC0 assumption.
+
+## Release sequence and QA
+
+Finish the Manhattan graphical overhaul. Establish contiguous BK02/QN02 routes and bridge grade evidence first; then Jackson Heights, Jamaica, Bellerose (NYC and Nassau distinguished), remaining Queens and Brooklyn, coastal Coney/Rockaway, Long Beach city and its approach. Expand by bounded connected regions; avoid isolated teleport-only cells and whole-region eager HLOD. Existing House coordinates and saved-item identities remain stable. Every new region must support exact metric source identity, CRS/vertical datum, shared boundary grid, road/sidewalk/bridge continuity, source ownership and original approximate material labels, collision, walking/driving eligibility, save restore, old/new LOD transition and corrupt-data fail-safe. Multiplayer regional coordinate validation requires a deliberate versioned protocol, not an unbounded coordinate limit. GPU and scene quality require actual browser/device evidence. No claims of region rendering until packed actual data and runtime admission are verified.

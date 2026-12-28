@@ -38,7 +38,7 @@ export function createRoomDrawGate() {
 // Never block input or wait synchronously for GPU progress.
 export function createRenderBacklog(queue?: Pick<GPUQueue, "onSubmittedWorkDone">, maxPending = 8) {
   const frames = new Map<number, number>();
-  let serial = 0;
+  let serial = 0, completed = 0;
   let failed = false;
   const fail = () => {
     frames.clear();
@@ -49,6 +49,7 @@ export function createRenderBacklog(queue?: Pick<GPUQueue, "onSubmittedWorkDone"
     // closed until the controller replaces the failed device.
     get ready() { return !failed && (!queue || frames.size < maxPending); },
     get failed() { return failed; },
+    get completed() { return completed; },
     get pending() { return frames.size; },
     retire() { fail(); },
     oldestAge(now: number) {
@@ -56,11 +57,16 @@ export function createRenderBacklog(queue?: Pick<GPUQueue, "onSubmittedWorkDone"
       return started === undefined ? 0 : Math.max(0, now - started);
     },
     submitted(now: number) {
-      if (!queue || failed) return;
+      if (failed) return;
+      // WebGL has no WebGPU fence. This hook runs only after the ordinary
+      // scene draw returns; do not add gl.finish() or a second GPU fence.
       const frame = ++serial;
+      if (!queue) { completed = frame; return; }
       frames.set(frame, now);
       try {
         void queue.onSubmittedWorkDone().then(() => {
+          if (failed) return;
+          completed = Math.max(completed, frame);
           // A fence covers all earlier submissions, even if callbacks arrive together.
           for (const pending of frames.keys()) {
             if (pending > frame) break;

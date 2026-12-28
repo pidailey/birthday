@@ -26,12 +26,14 @@ speaker-gallery service area, and photo/device interactions; seat bookmarks
 are unchanged and are not standing poses. This policy prevents old service
 locations from loading behind a closed access door.
 
+Renderer-loss recovery preserves the last valid standing pose: movement, lift progression and autosave cannot advance while renderer visibility is unproved. Replacement installation alone is not sufficient; the first successful visible frame releases the gate. Walking through an open auditorium service threshold that a cold save would reject does not overwrite the last valid standing save. Valid saves, schema and closed-door checks are unchanged; invalid positions still follow validated recovery. See [renderer recovery](renderer-recovery-slot.md) and [street saves](manhattan-street.md#restoring-a-street-save).
+
 Focused tests:
 ```sh
-node --experimental-strip-types --test tests/save-resume.test.mjs tests/navigation-model.test.mjs tests/lazy-room.test.mjs tests/collision-grid.test.mjs tests/exploration-model.test.mjs
+node --experimental-strip-types --test tests/save-resume.test.mjs tests/recovery-pose.test.mjs tests/navigation-model.test.mjs tests/lazy-room.test.mjs tests/collision-grid.test.mjs tests/exploration-model.test.mjs
 ```
 
-## Runtime-only bake receipt provenance
+## Historical runtime-only bake receipt provenance (base 16891f)
 
 - Base source snapshot: `16891f`. Prior receipt SHA-256: `d98678fc9ea3cbcb4c7118b1ceda5d5658c3ab8a904d5ae01431870b37e04cc4`.
 - All 53 generated assets were checked byte-for-byte by SHA-256 and size; output manifest digest: `29c97b228ed50d7610d0f662d3534a71605183dae2a349b26d84de9703a64360`.

@@ -1,5 +1,10 @@
+import {historicalCrownFor} from "./historical-crown.ts";
+import {carnegiePart,hasCarnegiePart,tagCarnegieFallback} from "./landmarks/carnegie-identity.ts";
+import {hasMerchantPart,merchantPart,tagMerchantFallback} from "./merchant-identity.ts";
+import {originalRoofWallTop} from "./facade-architecture/original-roof-owner.ts";
 import {doorPull} from "./facade-architecture/door-pull.ts";
 import {stoneSill} from "./facade-architecture/stone-sill.ts";
+import {projectedCornice} from "./facade-architecture/projected-cornice.ts";
 import {prepareAlloy} from "./alloy-finish.ts";
 import {finishMaterial} from "./street-materials.ts";
 import * as THREE from "three";
@@ -18,19 +23,36 @@ import {illustrativePbrWall,isNearPbrKey,NEAR_PBR,prepareNearPbr,type NearPbrKey
 type Palette="closePlaster"|"closeShutter"|"closeFactory"|"closeBuff"|"closeBrick"|"closeBrick2"|"closeStone"|"closeTrim"|"closeMetal"|"closeGlass"|"closeLit"|"closeRecess"|"closeWood"|NearPbrKey;
 type MeshMap=Record<Palette,Batch>;
 type Decoration={batch:Batch;edge:Edge;u:number;y:number;w:number;h:number;depth:number;back:number;tint:THREE.Color};
-export function nearFacadeBudget(mobile:boolean){return {radius:mobile?32:58,edges:mobile?6:14,cells:mobile?74:240,triangles:mobile?17000:52000};}
+const coreFacadeBudget=(mobile:boolean)=>({radius:mobile?32:58,edges:mobile?6:14,cells:mobile?74:240,triangles:mobile?17000:52000});
+// Full desktop near detail can spend an independent, bounded allocation on
+// qualified upper rows *after* every original frontage and ornament is built.
+const UPPER={bands:12,cells:96,triangles:12000,triangleAllowancePerCell:180} as const;
+export function nearFacadeBudget(mobile:boolean){
+  const b=coreFacadeBudget(mobile);
+  return mobile?b:{...b,cells:b.cells+UPPER.cells,triangles:b.triangles+UPPER.triangles};
+}
 // Source height is retained. Floor counts, storefront treatment and window
 // layouts are original plausible visual details, not surveyed NYC elevations.
 export function facadePlan(b:Building,len:number,recipe?:DetailRecipe,edgeIndex=0){
   const [height,,year,id]=b,h=height/10,isGlass=appearance(b).material==="glass";
   const groundHeight=Math.min(h,year>=1980?3.7:3.8),originalFloor=year>0&&year<1940?3.25:3.35;
   // A source-supported administrative floor hint is a scale hint only.
-  // Retain the same mapped height and maximum four near represented bands.
+  // The original four represented bands remain the core quality guarantee.
   const hint=recipe?.floorHint,floorHeight=hint&&hint>1?Math.max(2.1,Math.min(6,(h-groundHeight)/(hint-1))):originalFloor;
   const floors=Math.max(1,Math.min(4,1+Math.floor((h-groundHeight+.06)/floorHeight),recipe?.bands??4));
   const module=architecturePlan(b,edgeIndex,recipe).module;
   const requested=recipe?.bays[edgeIndex],columns=requested?Math.max(1,Math.min(requested,Math.floor(len/1.25))):Math.max(1,Math.round(len/module));
   return {h,groundHeight,floorHeight,floors,columns,isGlass,variation:id%9};
+}
+// Only administrative floor counts that agree with the original exact
+// dimensional plan allow additional original geometry. Never extend unknown
+// counts or a floor height that required clamping to become plausible.
+function upperBandLimit(plan:ReturnType<typeof facadePlan>,recipe?:DetailRecipe){
+  const hint=recipe?.floorHint;
+  if(!recipe||hint==null||!Number.isSafeInteger(hint)||hint<=4)return plan.floors;
+  const floor=(plan.h-plan.groundHeight)/(hint-1);
+  if(floor<2.1||floor>6||Math.abs(floor-plan.floorHeight)>1e-8)return plan.floors;
+  return Math.max(plan.floors,Math.min(hint,recipe.bands,UPPER.bands));
 }
 // Original street-level archetypes keyed to a mapped building, not a
 // reconstruction of its actual entrance, tenant or historic appearance.
@@ -52,12 +74,14 @@ function materialFor(b:Building):Palette{
   if(kind==="stone")return "closeStone";
   return b[3]%3===0||b[2]>0&&b[2]<1915?"closeBrick2":"closeBrick";
 }
-export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{x:number;z:number},detail?:TileDetail,space?:LocalClearance){
+export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{x:number;z:number},detail?:TileDetail,space?:LocalClearance,merchantActive=false,regenerated?:ReadonlySet<Building>,carnegieActive=false){
   const out=new THREE.Group();out.name="High detail original recessed facades";
-  const budget=nearFacadeBudget(mobile),keys:Palette[]=["closePlaster","closeShutter","closeFactory","closeBuff","closeBrick","closeBrick2","closeStone","closeTrim","closeMetal","closeGlass","closeLit","closeRecess","closeWood","closeAshlar","closeConcrete"];
-  const batches=Object.fromEntries(keys.map(k=>[k,new Batch(isNearPbrKey(k)?NEAR_PBR[k].metres:k==="closePlaster"||k==="closeShutter"?2:k==="closeWood"?1.2:k==="closeFactory"?1.5:k==="closeBuff"?1.9:k==="closeBrick"?MATERIAL_SPAN_METRES.redBrick:k==="closeBrick2"?MATERIAL_SPAN_METRES.brownBrick:k==="closeStone"?1.35:1)])) as MeshMap;
+  const budget=coreFacadeBudget(mobile),keys:Palette[]=["closePlaster","closeShutter","closeFactory","closeBuff","closeBrick","closeBrick2","closeStone","closeTrim","closeMetal","closeGlass","closeLit","closeRecess","closeWood","closeAshlar","closeConcrete"];
+  const makeBatches=()=>Object.fromEntries(keys.map(k=>[k,new Batch(isNearPbrKey(k)?NEAR_PBR[k].metres:k==="closePlaster"||k==="closeShutter"?2:k==="closeWood"?1.2:k==="closeFactory"?1.5:k==="closeBuff"?1.9:k==="closeBrick"?MATERIAL_SPAN_METRES.redBrick:k==="closeBrick2"?MATERIAL_SPAN_METRES.brownBrick:k==="closeStone"?1.35:1)])) as MeshMap;
+  const normal=makeBatches(),merchant=hasMerchantPart(tile)?makeBatches():undefined,carnegie=hasCarnegiePart(tile)?makeBatches():undefined;
   const candidates:{building:Building;edge:Edge;distance:number;edgeIndex:number}[]=[];
   for(const b of tile.b){
+    if(regenerated?.has(b)||historicalCrownFor(tile,b)?.wholeSource)continue; // only complete committed/prospective owners
     const [h,base,,,approx,poly]=b;
     if(h<35||!Number.isFinite(base)||approx||!poly[0]||poly[0].length<6)continue;
     const bounds=buildingBounds(poly);if(Math.hypot(Math.max(0,bounds.x1-focus.x,focus.x-bounds.x2),Math.max(0,bounds.z1-focus.z,focus.z-bounds.z2))>budget.radius+3)continue;
@@ -81,10 +105,12 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
     if(!mobile&&decorations.length<360&&w>.008&&h>.008)
       decorations.push({batch,edge,u,y,w,h,depth,back,tint});
   };
-  const triangleCount=()=>keys.reduce((n,k)=>n+batches[k].pos.length/9,0);
+  const upper:{first:number;limit:number;columns:number;emit:(floor:number,top:boolean,extra:boolean)=>void;batches:MeshMap}[]=[];
+  const triangleCount=()=>keys.reduce((n,k)=>n+(normal[k].pos.length+(merchant?.[k].pos.length??0)+(carnegie?.[k].pos.length??0))/9,0);
   for(const {building:b,edge:e,edgeIndex} of candidates){
     if(edges>=budget.edges||cells>=budget.cells||triangleCount()>=budget.triangles)break;
     if(space?.frontage(b,e,.48)===false)continue;
+    const isMerchant=!!merchant&&merchantPart(tile,b),isCarnegie=!!carnegie&&carnegiePart(tile,b),batches=isMerchant?merchant!:isCarnegie?carnegie!:normal;
     const [,base,year,id]=b,y0=base/10,available=detail?.recipes.get(b),recipe=qualifiedEdgeRecipe(b,e.length,edgeIndex,available),plan=facadePlan(b,e.length,recipe,edgeIndex),palette=materialFor(b),metal=batches.closeMetal,trim=batches.closeTrim,recess=batches.closeRecess;
     const arch=architecturePlan(b,edgeIndex,recipe);
     const selected=recipe&&palette==="closeStone"?illustrativePbrWall(arch.family,palette,true):undefined;
@@ -92,7 +118,10 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
       palette==="closeBrick2"&&id%5===0?"closeBuff":palette==="closeStone"&&!selected&&id%4===1?"closePlaster":
       palette==="closeStone"&&!selected&&arch.style==="postwar-apartment"&&id%5===2?"closeBuff":undefined;
     const wall=batches[selected&&m[selected]?selected:variant&&m[variant]&&m[variant]!==m[palette]?variant:palette];
-    e.clip={bottom:y0,top:y0+plan.h};
+    // Preserve the original lower row pitch and exact qualified prefixes.
+    // Only the upper row/crown can be sliced by the installed roof seam.
+    const roofTop=originalRoofWallTop(b)??(y0+plan.h);
+    e.clip={bottom:y0,top:roofTop};
     const outer=arch.depth,inner=arch.inner,cellW=e.length/plan.columns,street=streetLevelPlan(b,e.length,plan.columns,edgeIndex,recipe);
     const facingStreet=!!frontageStreet(e,tile.centers);
     if(tile.centers&&(!facingStreet||street.kind==="storefront"&&shops.has(id))){
@@ -114,9 +143,11 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
     const beforeCells=cells,beforeEntrances=streetEntrances,beforeDecor=decorations.length;
     const warm=new THREE.Color(...arch.trimTint);
     const panelTint=new THREE.Color(...arch.wallTint),frameTint=new THREE.Color(...arch.frameTint);
-    for(let floor=0;floor<maxFloors;floor++){
-      const bottom=y0+(floor===0?0:plan.groundHeight+(floor-1)*plan.floorHeight),height=Math.min(floor===0?plan.groundHeight:plan.floorHeight,y0+plan.h-bottom);
-      if(height<1.5)continue;
+    // The same cell emitter owns lower and additional qualified bands, so
+    // real apertures, panes, framing and sills remain dimensionally continuous.
+    const emitFloor=(floor:number,top:boolean,extra:boolean)=>{
+      const bottom=y0+(floor===0?0:plan.groundHeight+(floor-1)*plan.floorHeight),height=Math.min(floor===0?plan.groundHeight:plan.floorHeight,roofTop-bottom);
+      if(height<1.5)return;
       for(let col=0;col<plan.columns;col++){
         const u=col*cellW,seed=(edgeIndex*91+floor*41+col*71)|0,style=facadeRandom(id,edgeIndex,seed);
         const surfaceTint=panelTint.clone().multiplyScalar(.94+.06*facadeRandom(id,edgeIndex,seed));
@@ -129,7 +160,7 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
         const windowW=opening.width,windowH=height-sill-lintel,wx=u+jamb,wy=bottom+sill;
         // Surround the real aperture with one open masonry shell. The
         // visible reveals stay extruded; closed boxes' internal faces vanish.
-        apertureShell(wall,e,u,bottom,cellW,height,jamb,sill,lintel,outer,inner,surfaceTint,{left:col===0,right:col===plan.columns-1,bottom:ground,top:floor===maxFloors-1});
+        apertureShell(wall,e,u,bottom,cellW,height,jamb,sill,lintel,outer,inner,surfaceTint,{left:col===0,right:col===plan.columns-1,bottom:ground,top});
         // Slight dark backing at the aperture hides the previous coarse
         // texture without a false transparent room reconstruction.
         face(recess,e,wx,wy,windowW,windowH,inner+.005);
@@ -202,7 +233,7 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
             box(trim,e,.08,y-.17,e.length-.16,.11,outer+.56,outer+.515,fabric);
           }
         }
-        if(arch){
+        if(arch&&!extra){
           // Shallow, metre-scaled ornament; queued after the original complete
           // frontage strips so the extra relief never displaces a core cell.
           const project=outer+arch.trimProjection,shade=warm.clone().multiplyScalar(.82);
@@ -250,8 +281,9 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
       }
       // A continuous drip/cornice line visually joins the elevated detail
       // to the coarse mapped facade above rather than a floating overlay.
-      if(!plan.isGlass&&floor===maxFloors-1)box(trim,e,0,bottom+height-.09,e.length,.10,outer+.10,outer-.01,warm);
-    }
+      if(!plan.isGlass&&top)projectedCornice(trim,e,0,bottom+height-.09,e.length,.10,outer+.10,outer-.01,warm);
+    };
+    for(let floor=0;floor<maxFloors;floor++)emitFloor(floor,floor===maxFloors-1,false);
     // Original NYC-inspired shallow fire-escape platforms on a bounded
     // subset of older masonry fronts. These are visual architecture only,
     // not measured fire-escape records and never change collision geometry.
@@ -276,7 +308,7 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
     }
     // A shallow real-volume cornice follows the mapped roof perimeter;
     // no invented tower/floor extends above the reported roof height.
-    if(!plan.isGlass&&plan.h>6&&plan.h<36&&triangleCount()<budget.triangles-30)box(trim,e,0,y0+plan.h-.23,e.length,.20,outer+.16,outer-.02,warm);
+    if(!plan.isGlass&&plan.h>6&&plan.h<36&&triangleCount()<budget.triangles-30)projectedCornice(trim,e,0,roofTop-.23,e.length,.20,outer+.16,outer-.02,warm);
     if(bay&&arch.accessory==="balcony"&&maxFloors>1&&e.length>5){
       // Repeated balcony stacks form a coherent vertical bay, not a lone
       // floating platform. Limit the silhouette to already represented floors
@@ -303,26 +335,48 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
       cells=beforeCells;streetEntrances=beforeEntrances;decorations.length=beforeDecor;continue;
     }
     if(street.kind==="storefront")shops.add(id);
-    if(space&&street.entrance>=0){
+    if(space&&street.entrance>=0&&!(merchantActive&&isMerchant)&&!(carnegieActive&&isCarnegie)){
       const entryU=(street.entrance+.5)*cellW;
       space.reserve("door",e.ax+entryU*e.tx+e.nx*.72,e.az+entryU*e.tz+e.nz*.72,.85);
     }
+    const upperLimit=upperBandLimit(plan,recipe);
+    if(!mobile&&maxFloors===4&&upperLimit>maxFloors)upper.push({first:maxFloors,limit:upperLimit,columns:plan.columns,emit:emitFloor,batches});
     edges++;if(recipe)sidecarRecipeEdges++;streetLevelTypes.add(street.kind);architectureFamilies.add(arch.family);architectureStyles.add(arch.style);
   }
-  const coreTriangles=triangleCount();let reliefBoxes=0;
+  const legacyCoreTriangles=triangleCount();let reliefBoxes=0;
   // Decoration retains the original nine batches and geometry budget; at most
   // two additional wall-only batches use metric PBR UVs.
   for(const d of decorations){
-    if(triangleCount()+10>budget.triangles||triangleCount()+10>coreTriangles+3600)break;
+    if(triangleCount()+10>budget.triangles||triangleCount()+10>legacyCoreTriangles+3600)break;
     const before=triangleCount();box(d.batch,d.edge,d.u,d.y,d.w,d.h,d.depth,d.back,d.tint);
     if(triangleCount()>before)reliefBoxes++;
   }
+  const legacyTriangles=triangleCount(),legacyCells=cells;
+  let upperBands=0;
+  // Never take budget away from the original street-level view. Continue
+  // only a complete, admitted four-band frontage, in its existing sort order.
+  // Each extra strip is emitted atomically with the same metric cell routine.
+  for(const request of upper){
+    const {batches}=request;
+    const remaining=UPPER.triangles-(triangleCount()-legacyTriangles);
+    const rows=Math.min(request.limit-request.first,Math.floor((UPPER.cells-(cells-legacyCells))/request.columns),
+      Math.floor(remaining/(UPPER.triangleAllowancePerCell*request.columns+10)));
+    if(rows<1)continue;
+    const before=keys.map(k=>[batches[k].pos.length,batches[k].uv.length,batches[k].colors.length,batches[k].room.length] as const),beforeCells=cells;
+    for(let f=request.first;f<request.first+rows;f++)request.emit(f,f===request.first+rows-1,true);
+    if(triangleCount()-legacyTriangles>UPPER.triangles||cells-legacyCells>UPPER.cells||cells-beforeCells!==rows*request.columns){
+      keys.forEach((k,i)=>{batches[k].pos.length=before[i][0];batches[k].uv.length=before[i][1];batches[k].colors.length=before[i][2];batches[k].room.length=before[i][3]});
+      cells=beforeCells;continue;
+    }
+    upperBands+=rows;
+  }
+  const upperTriangles=triangleCount()-legacyTriangles,upperCells=cells-legacyCells,coreTriangles=legacyCoreTriangles+upperTriangles;
   const pbrWallFamilies:NearPbrKey[]=[];
-  for(const k of keys){
+  for(const [batches,isMerchant,isCarnegie] of [[normal,false,false],...(merchant?[[merchant,true,false] as const]:[]),...(carnegie?[[carnegie,false,true] as const]:[])] as const)for(const k of keys){
     if(!batches[k].pos.length)continue;
     const mesh=batches[k].mesh(m[k],"Recessed original facade "+k);
-    if(mesh){out.add(mesh);if(k==="closeMetal")prepareAlloy(m[k]);if(k==="closeStone"||k==="closeFactory"||k==="closeBuff"||k==="closeWood"||k==="closePlaster"||k==="closeShutter")finishMaterial(m[k],k);if(isNearPbrKey(k)){pbrWallFamilies.push(k);void prepareNearPbr(m[k],k)}}
+    if(mesh){if(isMerchant){tagMerchantFallback(mesh);mesh.visible=!merchantActive}if(isCarnegie){tagCarnegieFallback(mesh);mesh.visible=!carnegieActive}out.add(mesh);if(k==="closeMetal")prepareAlloy(m[k]);if(k==="closeStone"||k==="closeFactory"||k==="closeBuff"||k==="closeWood"||k==="closePlaster"||k==="closeShutter")finishMaterial(m[k],k);if(isNearPbrKey(k)){pbrWallFamilies.push(k);void prepareNearPbr(m[k],k)}}
   }
-  out.userData={cells,edges,streetEntrances,shops:shops.size,sidecarRecipeEdges,sidecarQualifiedEdges:sidecarRecipeEdges,streetLevelTypes:[...streetLevelTypes],triangles:triangleCount(),coreTriangles,reliefBoxes,architectureFamilies:[...architectureFamilies],architectureStyles:[...architectureStyles],pbrWallFamilies,geometry:"original facade relief on measured footprint"};
+  out.userData={cells,edges,streetEntrances,shops:shops.size,sidecarRecipeEdges,sidecarQualifiedEdges:sidecarRecipeEdges,streetLevelTypes:[...streetLevelTypes],triangles:triangleCount(),coreTriangles,reliefBoxes,upperCells,upperBands,upperTriangles,architectureFamilies:[...architectureFamilies],architectureStyles:[...architectureStyles],pbrWallFamilies,geometry:"original facade relief on measured footprint"};
   return out;
 }

@@ -4,6 +4,7 @@ import { easeFogExposure,blendedFogRange,cityFogView,outdoorFogZone } from "./at
 import {easeUrbanAmount,urbanAirProfile} from "./urban-atmosphere-model.ts";
 import {createAirVolume} from "./air-volume.ts";
 import {urbanFogNode} from "./urban-atmosphere-node.ts";
+import type {PracticalAirSource,PracticalAirPoint} from "./practical-air-model.ts";
 
 type UrbanStep={wet:number;hour:number;ground:number;enhanced:boolean};
 
@@ -49,13 +50,13 @@ export function estateAtmosphere(fog:Fog,scene?:Scene,enhanced=false){
       medium.zone=zone;medium.rain=rain;medium.haze=haze??0;medium.wet=urban?.wet??0;
       medium.ground=ground;medium.enabled=!!urban?.enhanced&&!failed;
     },
-    draw(sky:Color){
+    draw(sky:Color,sources?:readonly PracticalAirSource[],eye?:PracticalAirPoint){
       fog.color.copy(sky);
       fog.near=near;fog.far=far;
-      layer?.draw(density??0,ground??0);volume?.update(medium,sky);
+      layer?.draw(density??0,ground??0);volume?.update(medium,sky,sources,eye);
     },
     status(){return {mode:layer&&(density??0)>.000001?"height-extinction":"linear",layerAvailable:!!layer,volume:volume?.status()??"off",failed,
-      density:density??0,grade:grade??0,ground:ground??0}},
+      density:density??0,grade:grade??0,ground:ground??0,practicalAirLights:volume?.practicalCount()??0}},
     disableEnhanced,
   };
 }

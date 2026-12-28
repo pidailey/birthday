@@ -1,4 +1,4 @@
-# Birthday Mansion — 500-improvement master roadmap
+# House — 500-improvement master roadmap
 
 **Historical backlog, not an implementation checklist.** Start with [current maintenance index](maintenance-index.md) before selecting a task; never infer a feature is live from this list.
 

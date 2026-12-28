@@ -48,7 +48,7 @@ export function visibleBlocks<T extends Block>(blocks:T[],view:View,compact:bool
 // Keep current/crossing chunks safe, while giving already requested chunks a
 // modest lead over similarly distant newcomers. No expanded residency radius,
 // extra network requests or memory beyond the selected quality's tile limit.
-export function stableTileResidency(m:Manifest,x:number,z:number,radius:number,limit:number,held:ReadonlySet<string>){
+export function stableTileResidency(m:Manifest,x:number,z:number,radius:number,limit:number,held:ReadonlySet<string>,view?:View){
   const cx=Math.floor(x/TILE),cz=Math.floor(z/TILE);
   const candidates:{id:string;cross:number;score:number}[]=[];
   for(let dz=-radius;dz<=radius;dz++)for(let dx=-radius;dx<=radius;dx++){
@@ -56,7 +56,18 @@ export function stableTileResidency(m:Manifest,x:number,z:number,radius:number,l
     if(!m.tiles[id])continue;
     const ox=ix*TILE,oz=iz*TILE,near=Math.hypot(Math.max(0,ox-x,x-ox-TILE),Math.max(0,oz-z,z-oz-TILE));
     const cross=dx===0&&dz===0?2:near<=80?1:0;
-    const score=Math.hypot(ox+TILE/2-x,oz+TILE/2-z)-(held.has(id)?64:0);
+    const vx=ox+TILE/2-x,vz=oz+TILE/2-z,distance=Math.hypot(vx,vz),vlen=view?Math.hypot(view.x,view.z):0;
+    // Prefetch intact source tiles before their buildings occupy the screen.
+    // Bias only the outer ring; pitch near vertical is deliberately neutral.
+    // Crossing safety, previous-request hysteresis & the hard caps still win.
+    let ahead=0;
+    if(view&&vlen>.15&&distance>0&&cross===0){
+      const forward=clamp((vx*view.x+vz*view.z)/(distance*vlen),-1,1);
+      const side=Math.sqrt(Math.max(0,1-forward*forward));
+      const projected=TILE*clamp(view.scale,.25,3)/Math.max(TILE,distance);
+      ahead=clamp((forward-side*clamp(view.horizontalScale??view.scale,.2,3)+.35)/1.15,0,1)*clamp(projected*96,24,160);
+    }
+    const score=distance-ahead-(held.has(id)?64:0);
     candidates.push({id,cross,score});
   }
   return candidates.sort((a,b)=>b.cross-a.cross||a.score-b.score||a.id.localeCompare(b.id)).slice(0,limit).map(v=>v.id);

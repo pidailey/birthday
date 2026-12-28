@@ -4,9 +4,12 @@ import {Fn,If,Loop,cameraPosition,float,lightShadowMatrix,max,min,positionWorld,
 import {AIR_VOLUME as A,airMedium,airZone} from "./air-volume-model.ts";
 import {CORE_BOUNDS as B} from "./core-bounds.ts";
 import {cityAirSunVisibility} from "../../nyc/city-sun-light.ts";
+import {createPracticalAirNode} from "./practical-air-node.ts";
+import {PRACTICAL_AIR,type PracticalAirSource,type PracticalAirPoint} from "./practical-air-model.ts";
 
-// Only the existing sun is sampled. We never create a light, a render pass,
-// a second shadow map or a render target. Both backends use Three's own light
+// Existing solar illumination plus the bounded admitted exterior practical
+// descriptions. Never create a light, a render pass, a second shadow map
+// or a render target. Both backends use Three's own light
 // matrix/Y convention and comparison sampler, including reversed depth.
 const sceneSuns=new WeakMap<Object3D,DirectionalLight>();
 export function registerAirSun(root:Object3D|null,sun:DirectionalLight){if(root)sceneSuns.set(root,sun)}
@@ -18,6 +21,7 @@ export function createAirVolume(scene:Scene,base:Node){
   const direction=uniform(new Vector3(0,1,0)).setGroup(renderGroup);
   const beam=uniform(new Color(0,0,0)).setGroup(renderGroup),sky=uniform(new Color()).setGroup(renderGroup);
   let bound:DepthTexture|undefined,light:DirectionalLight|undefined,node:Node|undefined,mode="off";
+  const practical=createPracticalAirNode();
   function graph(sun:DirectionalLight,map?:DepthTexture){
     const matrix=map?lightShadowMatrix(sun):undefined;
     return Fn(()=>{
@@ -27,7 +31,7 @@ export function createAirVolume(scene:Scene,base:Node){
         const ray=delta.div(distance.max(.0001)).toVar();
         const length=distance.min(A.reach).sub(A.eyeClear).max(0).toVar();
         const phase=float(1-A.g*A.g).div(float(1+A.g*A.g).sub(ray.dot(direction).clamp(-1,1).mul(2*A.g)).pow(1.5)).min(2.8).toVar();
-        const trans=float(1).toVar(),inscatter=vec3(0).toVar();
+        const trans=float(1).toVar(),inscatter=vec3(0).toVar(),practicalScatter=vec3(0).toVar();
         // Quadratic bins resolve nearby curtain and railing shadows more
         // finely than uniform bins. Fixed world sampling has no frame jitter.
         Loop(A.steps,({i})=>{
@@ -59,19 +63,28 @@ export function createAirVolume(scene:Scene,base:Node){
           const a=step.mul(sigma).mul(density).negate().exp().oneMinus().toVar();
           const ambient=sky.mul(float(.47).sub(inside.mul(.38)));
           const source=ambient.add(beam.mul(visibility).mul(phase)).toVar();
-          inscatter.addAssign(source.mul(trans).mul(a));trans.mulAssign(a.oneMinus());
+          inscatter.addAssign(source.mul(trans).mul(a));
+          // This is a local incident cone, not an extra ambient source.
+          // Suppress within the sealed core, use the existing ray segment,
+          // aerosol and transmittance. No fictitious spot shadow is claimed.
+          If(inside.lessThan(.995),()=>{
+            practicalScatter.addAssign(practical.sample(p,ray).mul(inside.oneMinus()).mul(trans).mul(a));
+          });
+          trans.mulAssign(a.oneMinus());
         });
         const opacity=trans.oneMinus().toVar();
         // A numerical radiance/opacity cap protects cinema-adjacent black
         // levels and avoids layering an opaque veil over long Manhattan rays.
         const capped=opacity.min(limit).toVar();
-        pixel.rgb.assign(pixel.rgb.mul(capped.oneMinus()).add(inscatter.mul(capped.div(max(opacity,.00001)))));
+        const scale=capped.div(max(opacity,.00001));
+        const local=practicalScatter.min(vec3(PRACTICAL_AIR.maxVisibleRadiance));
+        pixel.rgb.assign(pixel.rgb.mul(capped.oneMinus()).add(inscatter.mul(scale)).add(local.mul(scale)));
       });
       return pixel;
     })();
   }
   return {
-    update(s:Options,skyColor:Color){
+    update(s:Options,skyColor:Color,sources?:readonly PracticalAirSource[],eye?:PracticalAirPoint){
       const sun=sceneSuns.get(scene),area=airZone(s.zone);
       let map=sun?.castShadow?sun.shadow.map?.depthTexture??undefined:undefined;
       // No valid compare binding until the first shadow capture. A shader
@@ -82,7 +95,8 @@ export function createAirVolume(scene:Scene,base:Node){
         if(scene.fogNode===node)scene.fogNode=base;
         node=undefined;bound=undefined;light=undefined;
       }
-      if(!enabled){sigma.value=0;mode="off";return}
+      if(!enabled){sigma.value=0;practical.clear();mode="off";return}
+      practical.update(sources,eye,area==="exterior");
       if(!node){light=sun!;bound=map;node=graph(light,bound);scene.fogNode=node}
       const inside=area==="glazed",p=airMedium(s.rain,s.haze,s.wet,inside);
       sigma.value=p.sigma;limit.value=p.maxAlpha;gradeY.value=s.ground;
@@ -94,7 +108,7 @@ export function createAirVolume(scene:Scene,base:Node){
       sky.value.copy(skyColor);
       mode=bound?"shadowed-single-scattering":"weather-single-scattering";
     },
-    status:()=>mode,
-    dispose(){if(scene.fogNode===node)scene.fogNode=base;sigma.value=0;node=undefined;bound=undefined;light=undefined;mode="off"},
+    status:()=>mode,practicalCount:()=>practical.count(),
+    dispose(){if(scene.fogNode===node)scene.fogNode=base;sigma.value=0;practical.clear();node=undefined;bound=undefined;light=undefined;mode="off"},
   };
 }

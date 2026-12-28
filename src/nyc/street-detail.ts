@@ -1,3 +1,4 @@
+import {registerStreetLampGroup,streetLampPhotometry,type StreetLampEmitter} from "./street-lamp-lighting.ts";
 import * as THREE from "three";
 import type {LocalClearance} from "./clearance.ts";
 import {dressTreeBases,groundSampler} from "./street-dressing.ts";
@@ -14,6 +15,8 @@ import {supportedCurb,supportedStamp} from "./street-surface-support.ts";
 import type {VehicleBox} from "./streetscape-vehicles/collision.ts";
 import {furnitureRecipe,type FurnitureKind,type FurnitureLOD} from "./street-furniture/recipes.ts";
 import {createFurniturePlacement,placementBounds,recipePlacement,worldPoint,type Pose,type FurniturePlacement} from "./street-furniture/placement.ts";
+import {admitOctagonalLamps,octagonalNeighborCheck} from "./street-furniture/octagonal-lamp.ts";
+import {replaceStreetLamps,lampMaterialsReady,type LampSpan} from "./street-furniture/lamp-replacement.ts";
 import {emitFurniture,type LampGlow} from "./street-furniture/adapter.ts";
 
 type P=[number,number,number];
@@ -288,6 +291,7 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
   const reserveProp=(p:Pose,f:FurniturePlacement)=>space?.reserve("prop",p.x,p.z,propRadius(f))!==false;
   type PlacedFurniture={kind:FurnitureKind|"street-name";lod:FurnitureLOD|"label";pose:Pose;placement:FurniturePlacement;triangles:number};
   const records:PlacedFurniture[]=[];
+  const lampSpans:LampSpan[]=[],lampNeighbors=space&&lampMaterialsReady(m)?octagonalNeighborCheck(space):undefined;
   function originFor(c:Candidate,f: FurniturePlacement){
     // Shift only toward the road by a few centimetres if needed to keep the
     // actual pedestrian lane behind the prop clear. The strict transformed
@@ -316,8 +320,11 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
       if(pose)for(const recipe of lods){
         if(!b.room(recipe.triangles+reserve))continue;
         const y=ground("walk",pose.x,pose.z)+.02;
-        if(!Number.isFinite(y)||!reserveProp(pose,f))break;
-        const result=emitFurniture(b,recipe,pose,y,reserve);if(!result)continue;
+        if(!Number.isFinite(y))break;
+        const admitted=selected==="streetlight"&&lampNeighbors?admitOctagonalLamps([{kind:selected,pose}],{site:validPlacement,neighbors:lampNeighbors,groundAt:()=>y})[0]:undefined;
+        if(!reserveProp(pose,f))break;
+        const start=b.positions.length,result=emitFurniture(b,recipe,pose,y,reserve);if(!result)continue;
+        if(result.glow&&admitted)lampSpans.push({recordIndex:records.length,lampIndex:glow.length,start,end:b.positions.length,legacyLOD:recipe.lod,admitted});
         records.push({kind:selected,lod:recipe.lod,pose,placement:f,triangles:result.triangles});if(result.glow){glow.push(result.glow);lamps++}
         placed.push(pose);success=true;break;
       }
@@ -357,16 +364,34 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
   group.userData.treeBases=dressTreeBases({tile,mobile,focus,pen:b,space,ground,eligible,footprint});
   group.userData.surfaceClearance={footprintRejected,curbs,stoneBlocks,curbUnsupported,surveyedCurbs,surveyedFallbacks};
   group.userData.crossings=crossings;
+  const upgraded=replaceStreetLamps(b,lampSpans,records,glow,m);
   const mesh=b.finish(m);if(mesh)group.add(mesh);
+  if(upgraded.plans.length){group.add(upgraded.lamps);group.userData.octagonalStreetlights=upgraded.plans}
   const iron=ironBatch(covers,m.streetIron,mobile);if(iron)group.add(iron);if(grass)group.add(grass);
   if(glow.length){
-    const light=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),m.streetLampGlow,glow.length);
+    const light=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),m.streetLampGlow,upgraded.glows.length);
     const pool=new THREE.InstancedMesh(new THREE.PlaneGeometry(5.4,5.4),m.streetLightPool,glow.length);
     const o=new THREE.Object3D();
-    for(let i=0;i<glow.length;i++){const l=glow[i];o.position.set(l.x,l.y,l.z);o.rotation.set(0,l.angle,0);o.scale.set(l.width,.006,l.length);o.updateMatrix();light.setMatrixAt(i,o.matrix);
-      o.position.set(l.x,height(l.x,l.z)+.27,l.z);o.rotation.set(-Math.PI/2,0,0);o.scale.set(1,1,1);o.updateMatrix();pool.setMatrixAt(i,o.matrix);}
+    for(const [i,l] of upgraded.glows.entries()){o.position.set(l.x,l.y,l.z);o.rotation.set(0,l.angle,0);o.scale.set(l.width,.006,l.length);o.updateMatrix();light.setMatrixAt(i,o.matrix)}
+    for(const [i,l] of upgraded.pools.entries()){o.position.set(l.x,height(l.x,l.z)+.27,l.z);o.rotation.set(-Math.PI/2,0,0);o.scale.set(1,1,1);o.updateMatrix();pool.setMatrixAt(i,o.matrix)}
     light.instanceMatrix.needsUpdate=true;pool.instanceMatrix.needsUpdate=true;light.computeBoundingSphere();pool.computeBoundingSphere();
     light.name="Illustrative street lamp glow";pool.name="Illustrative near-street lamp pools";group.add(light,pool);
+    // One actual admitted lamp head per pool, regardless of whether the
+    // upgraded fixture has many individual visible LED cells.
+    const replacements=new Map(upgraded.plans.map(p=>[p.lampIndex,p]));
+    const emitters:StreetLampEmitter[]=upgraded.pools.map((l,i)=>({
+      key:`${tile.id}:${Math.round(l.x*100)},${Math.round(l.z*100)}`,source:[l.x,l.y,l.z],target:[l.x,height(l.x,l.z),l.z],upgraded:replacements.has(i),poolIndex:i,
+    }));
+    // Match each visible legacy lens or upgraded LED-cell cluster's color
+    // to its actual original CCT. Preserve the existing weather visibility
+    // and shared glow material, and do not create extra light objects.
+    let cell=0;for(const e of emitters){
+      const p=streetLampPhotometry(e),n=replacements.get(e.poolIndex)?.nightCells??1;
+      if(p){const max=Math.max(...p.color),base=m.streetLampGlow.color,tint=new THREE.Color().setRGB(p.color[0]/(max*Math.max(.01,base.r)),p.color[1]/(max*Math.max(.01,base.g)),p.color[2]/(max*Math.max(.01,base.b)));
+        for(let k=0;k<n&&cell+k<light.count;k++)light.setColorAt(cell+k,tint);
+      }cell+=n;
+    }if(light.instanceColor)light.instanceColor.needsUpdate=true;
+    registerStreetLampGroup(group,pool,emitters);
   }
   return group;
 }

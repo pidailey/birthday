@@ -1,4 +1,4 @@
-# the gng house
+# House
 
 Instructions for any coding agent. This file is the single source of truth. Chat setups do not load it automatically, so read it, then README.md, at the start of every task.
 

@@ -1,6 +1,10 @@
+import {prepareCarnegieIdentity} from "./landmarks/carnegie-identity.ts";
+import {prepareTimesSquareDisplays} from "./times-square-displays.ts";
+import {prepareMerchantIdentity} from "./merchant-identity.ts";
 import type { Manifest, Tile } from "./model.ts";
 import { GRID,TILE,tileID } from "./model.ts";
 import {prepareRoofPatches} from "./roof-patches.ts";
+import {prepareHistoricalCrown} from "./historical-crown.ts";
 import {download, PackCache, readLimited} from "./pack-cache.ts";
 const BASE=()=>import.meta.env.BASE_URL+"nyc-data/";
 export async function decompressData(bytes:ArrayBuffer):Promise<unknown>{
@@ -40,6 +44,10 @@ export function getTile(m:Manifest,id:string):Promise<Tile>{
       const t=await decompressData(bytes) as Tile;
       if(t.v!==1||t.id!==id||t.grid.length!==(TILE/GRID+1)**2||!Array.isArray(t.b)||!Array.isArray(t.coast)||!Array.isArray(t.roads))throw Error("Invalid city chunk.");
       await prepareRoofPatches(t,bytes,m);
+      await prepareHistoricalCrown(t,bytes,m);
+      await prepareMerchantIdentity(t,bytes);
+      await prepareCarnegieIdentity(t,bytes,m);
+      await prepareTimesSquareDisplays(t,bytes,m);
       return t
     }).catch(e=>{
       if(tilePromises.get(id)===p){

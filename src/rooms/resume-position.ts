@@ -1,7 +1,7 @@
 // Validate a saved standing pose before moving the camera. Preserve old
 // coordinate migrations and existing world collision; never treat a finite
 // value alone as a safe place to restore.
-import {AUDITORIUM,TIER_Y} from "./auditorium/layout.ts";
+import {AUDITORIUM,TIER_Y,GALLERY,GALLERY_Z,floorAt,isBlocked} from "./auditorium/layout.ts";
 import {BASEMENT_Y,LIFT,cinemaLocal,convertOldCinemaSave} from "./mansion/basement.ts";
 import {MANSION_LOT} from "../nyc/site.ts";
 import {UPPER,estateFloor,estateZone,within} from "./mansion/layout.ts";
@@ -52,6 +52,26 @@ export function decodeResume(saved:unknown):ResumePose|null{
 function surfaceMatches(expected:number,actual:number|null){
  return actual!==null&&Number.isFinite(actual)&&Math.abs(actual-expected)<=RESUME_FLOOR_TOLERANCE;
 }
+// The live walking collision can admit an open service-door threshold. A
+// cold standing save must instead satisfy the same native restart margin.
+function cinemaStandingPoint(pose:Pick<ResumePose,"x"|"z"|"floor">){
+ if(![pose.x,pose.z,pose.floor].every(Number.isFinite)||pose.floor>=-.05||
+    pose.floor>BASEMENT_Y+TIER_Y+.3||within(LIFT,pose.x,pose.z))return null;
+ const q=cinemaLocal({x:pose.x,y:pose.floor,z:pose.z});
+ return within(AUDITORIUM,q.x,q.z,RESUME_MARGIN)?q:null;
+}
+export function canSaveCinemaStanding(pose:Pick<ResumePose,"x"|"z"|"floor">){
+ const q=cinemaStandingPoint(pose);
+ if(!q)return false;
+ // Called after native floorHeight has already established the walking
+ // tier; floorAt and isBlocked use the matching native collision level.
+ const floor=BASEMENT_Y+floorAt(q.x,q.z,q.y);
+ if(!surfaceMatches(pose.floor,floor))return false;
+ // The separate lower gallery slider also starts closed on cold restore.
+ // Retain the previous valid B pose rather than save within that doorway.
+ if(floor-BASEMENT_Y<.6&&Math.abs(q.z-GALLERY_Z)<RESUME_MARGIN&&Math.abs(q.x-GALLERY.doorX)<.85)return false;
+ return !isBlocked(q.x,q.z,RESUME_MARGIN);
+}
 export async function resolveSavedPosition(saved:unknown,geometry:ResumeGeometry):Promise<ResumeTarget|null>{
  const pose=decodeResume(saved);
  if(pose){
@@ -69,10 +89,9 @@ export async function resolveSavedPosition(saved:unknown,geometry:ResumeGeometry
    const landing={...LEGACY_LANDING_RESUME,yaw:pose.yaw};
    if(await geometry.legacy(landing,false))return {...landing,zone:"legacy",recovered:true};
   }else if(pose.floor<-.05){
-   const q=cinemaLocal({x:pose.x,y:pose.floor,z:pose.z});
    // Service-gallery positions are intentionally not saved by the native
    // game. Do not load a stale pose behind its closed service entrance.
-   if(pose.floor<=BASEMENT_Y+TIER_Y+.3&&within(AUDITORIUM,q.x,q.z,RESUME_MARGIN)){
+   if(cinemaStandingPoint(pose)){
     const actual=geometry.cinema(pose);
     if(actual!==null&&surfaceMatches(pose.floor,actual))
       return {...pose,floor:actual,wing:false,zone:"cinema",recovered:false};

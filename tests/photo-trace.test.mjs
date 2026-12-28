@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {AmbientLight,BoxGeometry,Color,DataTexture,DirectionalLight,Group,InstancedMesh,Matrix4,Mesh,MeshBasicMaterial,MeshPhysicalMaterial,MeshStandardMaterial,PerspectiveCamera,Scene,Texture} from "three";
+import {AmbientLight,BoxGeometry,CanvasTexture,Color,DataTexture,DirectionalLight,Group,InstancedMesh,Matrix4,Mesh,MeshBasicMaterial,MeshPhysicalMaterial,MeshStandardMaterial,PerspectiveCamera,Scene,SpotLight,Texture} from "three";
 import {traceProfile} from "../src/rooms/photo-trace-policy.ts";
 import {snapshotTraceScene,traceSafeTexture} from "../src/rooms/photo-trace-scene.ts";
 test("ray and path capture use true separate sample and bounce budgets",()=>{
@@ -99,3 +99,128 @@ test("tracing budget covers every transferred PBR map and deduplicates shared ma
  assert.throws(()=>snapshotTraceScene(scene,new PerspectiveCamera(),limits),/exceeds/);
  g.dispose();material.dispose();one.dispose();two.dispose();
 });
+
+test("geometry admission rejects byte, active-instance and posed-copy overflow before any source buffers are cloned",()=>{
+ const scene=new Scene(),g=new BoxGeometry(),mat=new MeshStandardMaterial(),camera=new PerspectiveCamera();
+ const first=new Mesh(g,mat),second=new Mesh(g,mat);
+ scene.add(first,second);g.morphAttributes.position=[g.attributes.position.clone()];second.updateMorphTargets();
+ second.morphTargetInfluences[0]=.25;
+ let copies=0;const clone=g.clone.bind(g);g.clone=()=>{copies++;return clone()};
+ try{
+  assert.throws(()=>snapshotTraceScene(scene,camera,{maxBytes:100000,maxTriangles:12,maxInstances:100}),/exceeds/);
+  assert.equal(copies,0,"posed copies must not miscount as shared immutable geometry");
+  assert.throws(()=>snapshotTraceScene(scene,camera,{maxBytes:100,maxTriangles:100,maxInstances:100}),/exceeds/);
+  assert.equal(copies,0);
+  second.morphTargetInfluences[0]=0;
+  const pool=new InstancedMesh(g,mat,40);pool.count=3;scene.add(pool);
+  assert.throws(()=>snapshotTraceScene(scene,camera,{maxBytes:100000,maxTriangles:12,maxInstances:4}),/exceeds/);
+  assert.equal(copies,0,"the active prefix counts toward admission even after other meshes");
+  pool.dispose();scene.remove(pool);
+  // Other layers and hidden geometry are still excluded exactly as before,
+  // and ordinary immutable shared geometry is budgeted only once.
+  const excluded=new Mesh(new BoxGeometry(1,1,1,8,8,8),mat);excluded.layers.set(2);scene.add(excluded);
+  const shot=snapshotTraceScene(scene,camera,{maxBytes:100000,maxTriangles:12,maxInstances:2});
+  try{assert.equal(shot.meshCount,2);assert.equal(shot.triangles,12);assert.equal(copies,1)}
+  finally{shot.dispose();excluded.geometry.dispose();}
+ }finally{g.dispose();mat.dispose();}
+});
+
+test("city-receiver-only raster spots cannot become unrestricted lights in a frozen photo trace",()=>{
+ const scene=new Scene(),g=new BoxGeometry(),m=new MeshStandardMaterial(),parent=new Group(),camera=new PerspectiveCamera();
+ scene.add(new Mesh(g,m),parent);parent.position.set(5,2,-3);
+ const scoped=new SpotLight(0xffffff,7),ordinary=new SpotLight(0xff9944,2),explicitOrdinary=new SpotLight(0xffffff,3),sun=new DirectionalLight(0xffffff,1);
+ scoped.name="city-scoped";ordinary.name="ordinary";explicitOrdinary.name="ordinary-marked-false";
+ scoped.userData.cityStreetReceiverOnly=true;explicitOrdinary.userData.cityStreetReceiverOnly=false;
+ scoped.position.set(0,9,0);ordinary.position.set(2,4,1);ordinary.target.position.set(3,0,2);
+ parent.add(scoped,scoped.target,ordinary,ordinary.target,explicitOrdinary,explicitOrdinary.target,sun,sun.target);
+ const shot=snapshotTraceScene(scene,camera,traceProfile("ray",320,200));
+ try{
+  const spots=shot.world.children.filter(o=>o.isSpotLight);
+  assert.deepEqual(spots.map(s=>s.name),["ordinary","ordinary-marked-false"]);
+  assert.notEqual(spots[0],ordinary);assert.equal(spots[0].intensity,2);
+  assert.deepEqual(spots[0].matrixWorld.elements.slice(12,15),[7,6,-2]);
+  assert.deepEqual(spots[0].target.matrixWorld.elements.slice(12,15),[8,2,-1]);
+  assert.ok(shot.world.children.some(o=>o.isDirectionalLight));
+  assert.equal(scoped.parent,parent);assert.equal(scoped.intensity,7);
+ }finally{shot.dispose();g.dispose();m.dispose();for(const light of [scoped,ordinary,explicitOrdinary,sun])light.dispose()}
+});
+
+// Actual Three CanvasTexture and material ownership, with a controlled local
+// 2D canvas stand-in for DOM-less native unit tests. The drawImage fixture
+// writes exact RGBA bytes synchronously; no external media/browser needed.
+class TraceFixtureCanvas{
+ constructor(w=32,h=32){this._w=w;this._h=h;this.rgba=new Uint8ClampedArray(w*h*4)}
+ get width(){return this._w}set width(v){this._w=v;this.rgba=new Uint8ClampedArray(this._w*this._h*4)}
+ get height(){return this._h}set height(v){this._h=v;this.rgba=new Uint8ClampedArray(this._w*this._h*4)}
+ getContext(kind){assert.equal(kind,"2d");return {drawImage:source=>{if(this.failDraw)throw Error("local LED copy failed");assert.notEqual(source,this);this.rgba.set(source.rgba)}}}
+}
+function withTraceCanvases(fn,failDraw=false){
+ const oldDocument=globalThis.document,oldCanvas=globalThis.HTMLCanvasElement,created=[];
+ globalThis.HTMLCanvasElement=TraceFixtureCanvas;
+ globalThis.document={createElement(tag){assert.equal(tag,"canvas");const c=new TraceFixtureCanvas();c.failDraw=failDraw;created.push(c);return c}};
+ try{return fn(created)}finally{if(oldDocument===undefined)delete globalThis.document;else globalThis.document=oldDocument;if(oldCanvas===undefined)delete globalThis.HTMLCanvasElement;else globalThis.HTMLCanvasElement=oldCanvas}
+}
+function authoredLED(w=32,h=32){
+ const canvas=new TraceFixtureCanvas(w,h);
+ for(let i=0;i<canvas.rgba.length;i++)canvas.rgba[i]=(i*47+9)%256;
+ const texture=new CanvasTexture(canvas);
+ texture.userData.traceFreezeCanvas=true;texture.colorSpace="srgb";texture.flipY=false;texture.anisotropy=4;
+ texture.offset.set(.07,.08);texture.repeat.set(.8,.9);texture.rotation=.1;texture.updateMatrix();
+ return {canvas,texture};
+}
+test("a dominant authored LED plate is copied exactly once, detached from live repaint and eviction, and owned through trace retirement",()=>withTraceCanvases(created=>{
+ const led=authoredLED(),before=led.canvas.rgba.slice(),ordinary=new DataTexture(new Uint8Array([1,2,3,4]),1,1),g=new BoxGeometry(),scene=new Scene();
+ // Even a mistakenly double-tagged LIVE mutable plate is not safe to borrow.
+ led.texture.userData.traceSafeProcedural=true;
+ assert.equal(traceSafeTexture(led.texture),false);
+ const a=new MeshStandardMaterial({map:led.texture,emissiveMap:led.texture,emissive:0xffffff,emissiveIntensity:4.2,normalMap:ordinary,userData:{cityOriginalLed:true}});
+ const b=new MeshStandardMaterial({map:led.texture,userData:{cityOriginalLed:true}});scene.add(new Mesh(g,a),new Mesh(g,b));
+ const shot=snapshotTraceScene(scene,new PerspectiveCamera(),{maxBytes:100000,maxTriangles:12,maxInstances:2});
+ try{
+  const [one,two]=shot.world.children.map(mesh=>mesh.material),frozen=one.map;
+  assert.equal(created.length,1);assert.ok(frozen.isCanvasTexture);assert.notEqual(frozen,led.texture);
+  assert.notEqual(frozen.source,led.texture.source);assert.notEqual(frozen.image,led.canvas);assert.equal(frozen.image,created[0]);
+  assert.equal(frozen,one.emissiveMap);assert.equal(frozen,two.map);assert.equal(one.normalMap,ordinary);
+  assert.equal(one.emissiveIntensity,4.2);assert.equal(frozen.colorSpace,led.texture.colorSpace);assert.equal(frozen.flipY,false);assert.equal(frozen.anisotropy,4);
+  assert.deepEqual(frozen.matrix.elements,led.texture.matrix.elements);assert.deepEqual(frozen.image.rgba,before);
+  assert.equal(traceSafeTexture(frozen),true);assert.equal(frozen.userData.traceFreezeCanvas,undefined);
+  led.canvas.rgba.fill(222);led.texture.needsUpdate=true;led.canvas.width=led.canvas.height=1;led.texture.dispose();
+  assert.equal(frozen.image.width,32);assert.equal(frozen.image.height,32);assert.deepEqual(frozen.image.rgba,before);
+  let cloneRetired=0,ordinaryRetired=0;frozen.addEventListener("dispose",()=>cloneRetired++);ordinary.addEventListener("dispose",()=>ordinaryRetired++);
+  shot.dispose();shot.dispose();assert.equal(cloneRetired,1);assert.equal(ordinaryRetired,0);assert.equal(frozen.image.width,1);assert.equal(frozen.image.height,1);
+ }finally{shot.dispose();g.dispose();a.dispose();b.dispose();ordinary.dispose()}
+}));
+test("authored LED budget is checked before each unique canvas allocation and failed admission retires earlier detached backing",()=>withTraceCanvases(created=>{
+ const one=authoredLED(64,64),two=authoredLED(64,64),g=new BoxGeometry(),a=new MeshStandardMaterial({map:one.texture,emissiveMap:one.texture,userData:{cityOriginalLed:true}}),b=new MeshStandardMaterial({map:two.texture,userData:{cityOriginalLed:true}}),scene=new Scene();
+ scene.add(new Mesh(g,a),new Mesh(g,b));
+ const limits={maxBytes:12000,maxTriangles:12,maxInstances:2};
+ try{
+  assert.throws(()=>snapshotTraceScene(scene,new PerspectiveCamera(),{...limits,maxBytes:4000}),/exceeds/);
+  assert.equal(created.length,0);
+  assert.throws(()=>snapshotTraceScene(scene,new PerspectiveCamera(),limits),/exceeds/);
+  assert.equal(created.length,1);assert.equal(created[0].width,1);assert.equal(created[0].height,1);
+  assert.equal(one.canvas.width,64);assert.equal(two.canvas.width,64);
+ }finally{g.dispose();a.dispose();b.dispose();one.texture.dispose();two.texture.dispose()}
+}));
+test("a failing local LED canvas copy retires detached backing and never falls through to tainted/live source",()=>withTraceCanvases(created=>{
+ const led=authoredLED(),before=led.canvas.rgba.slice(),g=new BoxGeometry(),m=new MeshStandardMaterial({map:led.texture,userData:{cityOriginalLed:true}}),scene=new Scene();scene.add(new Mesh(g,m));
+ try{
+  assert.throws(()=>snapshotTraceScene(scene,new PerspectiveCamera(),{maxBytes:100000,maxTriangles:12,maxInstances:1}),/local LED copy failed/);
+  assert.equal(created.length,1);assert.equal(created[0].width,1);assert.equal(created[0].height,1);assert.deepEqual(led.canvas.rgba,before);
+ }finally{g.dispose();m.dispose();led.texture.dispose()}
+},true));
+
+test("an unmarked material cannot opt a mutable canvas into LED freeze; multiple admitted copies retire independently on a native disposal error",()=>withTraceCanvases(created=>{
+ const one=authoredLED(),two=authoredLED(),g=new BoxGeometry(),scene=new Scene();
+ const unknown=new MeshStandardMaterial({map:one.texture}),a=new MeshStandardMaterial({map:one.texture,userData:{cityOriginalLed:true}}),b=new MeshStandardMaterial({map:two.texture,userData:{cityOriginalLed:true}});
+ scene.add(new Mesh(g,unknown),new Mesh(g,a),new Mesh(g,b));
+ const shot=snapshotTraceScene(scene,new PerspectiveCamera(),{maxBytes:100000,maxTriangles:12,maxInstances:3});
+ try{
+  const [non,first,second]=shot.world.children.map(mesh=>mesh.material);assert.equal(non.map,null);assert.equal(created.length,2);
+  const fault=Error("native frozen LED retire failure"),retired=[];
+  first.map.addEventListener("dispose",()=>{retired.push("first");shot.dispose();throw fault});
+  second.map.addEventListener("dispose",()=>retired.push("second"));
+  assert.throws(()=>shot.dispose(),e=>e===fault);assert.deepEqual(retired,["first","second"]);assert.ok(created.every(c=>c.width===1&&c.height===1));
+  shot.dispose();assert.deepEqual(retired,["first","second"]);
+ }finally{shot.dispose();g.dispose();unknown.dispose();a.dispose();b.dispose();one.texture.dispose();two.texture.dispose()}
+}));

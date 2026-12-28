@@ -29,6 +29,3 @@ export function ringEdges(r:readonly XZ[],visit:(a:XZ,b:XZ)=>boolean){
   for(let i=0,j=r.length-1;i<r.length;j=i++)if(visit(r[j],r[i]))return true;
   return false;
 }
-export function ringTouchesRing(a:readonly XZ[],b:readonly XZ[]){
-  return ringEdges(a,(u,v)=>ringEdges(b,(x,z)=>segmentsTouch(u,v,x,z)));
-}

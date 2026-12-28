@@ -6,7 +6,7 @@ import { REFLECTION_ROOMS, DETAILED_REFLECTION_ROOMS, detailParent, chooseDetail
 import { staticCubemapCameras } from "../scripts/bake-cube-camera.ts";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { loadGraphics, presetForDevice, wantsRoomPostFX, wantsSunShadows, wantsExteriorSunShadows, wantsFineTreeDetail, displayToneProfile } from "../src/graphics-settings.ts";
+import { loadGraphics, presetForDevice, wantsRoomPostFX, wantsSunShadows, wantsExteriorSunShadows, displayToneProfile } from "../src/graphics-settings.ts";
 import { GALLERY_FORMAT, TRACK_SAMPLES, readGalleryBake, galleryBake } from "../src/rooms/auditorium/gallery-light.ts";
 import { createResolution, pixelRatio } from "../src/rooms/resolution.ts";
 
@@ -282,12 +282,6 @@ test("SDR uses the calibrated AgX filmic curve while HDR keeps its extended expo
   assert.deepEqual(displayToneProfile(true),{curve:"extended-filmic",exposure:.7});
 });
 
-test("fine landscape geometry follows desktop High/Ultra presets",()=>{
-  for(const q of ["low","med","high","ultra"]){
-    assert.equal(wantsFineTreeDetail(q,false),q==="high"||q==="ultra");
-    assert.equal(wantsFineTreeDetail(q,true),false);
-  }
-});
 
 
 test("a pending room reflection does not replace a valid previous capture",()=>{

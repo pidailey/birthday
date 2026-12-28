@@ -79,6 +79,7 @@ export class Pedestrians{
   this.mobile=mobile;this.clear=clear;this.swept=swept;this.capacity=mobile?5:12;
   this.rig=new PedestrianRig(parent,this.capacity,mobile);
  }
+ landmarkConflict(hit:(x:number,z:number,r:number)=>boolean){return this.active.some(p=>p.members.some(m=>{const q=along(p.run,p.travel+m.offset);return hit(q.x,q.z,.45)}))}
  private index(entry:Entry){
   let routes=this.indices.get(entry);
   if(!routes){

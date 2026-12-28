@@ -1,5 +1,34 @@
 # Manhattan near-façade architecture review
 
+> Historical and legacy near-relief path. Four- and twelve-band limits below describe the retained fallback and earlier evidence, not a cap on [complete full-height façade ownership](nyc-regenerated-facade-ownership.md). Original profiles and individually admitted source models take precedence.
+
+## Qualified vertical continuation (full desktop near detail)
+
+The four original bands, all street-level openings, ornaments and geometry
+budgets below remain the core path. After that complete work, the nearest
+full-desktop detail path may extend an already accepted four-band frontage
+through additional complete rows. It uses only a qualified administrative
+floor-count hint whose exact metric floor spacing agrees with the mapped
+height and original plan without clamping; the existing recipe's band count
+and a twelve-band limit both apply. Unknown or inconsistent counts never
+create extra rows. Compact/mobile, coarse and Performance remain unchanged.
+
+The additional geometry reuses the same walls, aperture shells, inset glass,
+framing, stone sills and architectural material batches. It is original
+procedural geometry on measured footprint/height, not surveyed elevation,
+window position, tenant or full physical interior. Full-height completion is
+possible for qualified smaller blocks; tall buildings still use their
+existing mapped massing and atlas above the admitted detail. A separate
+96-cell/12,000-triangle cap per full-detail tile and atomic whole-row
+admission protect the original frontage and its ornament budget. It does not
+affect map/collision, city streaming, new assets or actual model admission.
+
+Historical tests and browser evidence below describe the earlier four-band
+release. The vertical regression separately checks byte-exact original mesh
+prefixes, real height-bounded new aperture depth, compact/unknown fallback,
+source-qualified West Village rows and the independent budget.
+
+
 > Retained isolated façade review and original evidence. The current geometry and optical additions are described in [metric surfaces](nyc-metric-surfaces.md).
 
 Isolated task `nyc-architectural-facade-pbr`, base `827e850bfaccb6c4fd9e2ed23842f40ce4331a7b`. Only `src/nyc/near-facade.ts`, the new `src/nyc/facade-architecture/` module and evidence, `tests/nyc-facade-architecture.test.mjs` and this note are changed. All 27 assigned read pins matched their immutable Git blobs/trees, including both data directory trees and their descendants. Primary integration and all shared street, pavement, tree, sky, weather, material, source-map, roof and gate code remain separate.

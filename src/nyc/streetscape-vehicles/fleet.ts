@@ -140,6 +140,7 @@ export class VehicleFleet{
   }
   this.parent.add(group);this.release(this.group);this.group=group;this.mounted=next;this.rejectedIdentity=null;
  }
+ landmarkConflict(hit:(box:VehicleBox)=>boolean){return this.mounted.some(v=>hit(v.box))}
  walkable(p:Point,r=.32){return !this.mounted.some(v=>capsuleHitsBox(v.box,p,r))}
  sweep(from:Point,to:Point,r?:number){return !this.mounted.some(v=>sweepCapsule(v.box,from,to,r))}
  stats(){let triangles=0;this.group.traverse(o=>{if(o instanceof THREE.Mesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3});

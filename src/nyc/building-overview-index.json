@@ -1,0 +1,97 @@
+{
+  "version": 2,
+  "sourceManifestSha256": "cba5acb832ffc7ed3826a598fdaac962e4527f60b9186d97e6fc9dfa79d3bea2",
+  "canonicalSha256": "ee4909a584b38e17501c9769bb8d7606d06766f52bb01438deec43f812bb83fc",
+  "packs": {
+    "row-+00-00.bin": {
+      "file": "row-+00-00-e1b5ffecea45a542.bin",
+      "bytes": 247305,
+      "raw": 391595,
+      "sha256": "e1b5ffecea45a542e4468524b635521c348c92f8fcfacec22ed929d8e0a835fe"
+    },
+    "row-+01-00.bin": {
+      "file": "row-+01-00-a8a4f1a00cfbde89.bin",
+      "bytes": 278090,
+      "raw": 439388,
+      "sha256": "a8a4f1a00cfbde89ea75ae0dcf61a2ee8c01e973748b07cc3f3915e7f30bc022"
+    },
+    "row-+01-01.bin": {
+      "file": "row-+01-01-1eacf30357bb79ce.bin",
+      "bytes": 46215,
+      "raw": 70992,
+      "sha256": "1eacf30357bb79ce5de7d79a4873eedd561ac0dc82af98b9a1d62f1393bd536f"
+    },
+    "row-+02-00.bin": {
+      "file": "row-+02-00-6867531952f4ff45.bin",
+      "bytes": 106811,
+      "raw": 163304,
+      "sha256": "6867531952f4ff456f4713d3095baadf2d7e53cd781ee02045be86d269a3a288"
+    },
+    "row-+03-00.bin": {
+      "file": "row-+03-00-3e4a6295e290282e.bin",
+      "bytes": 11044,
+      "raw": 14497,
+      "sha256": "3e4a6295e290282e4a9adb6b2beca4c20571d4c22286599dc4d00b4b40fd8bf7"
+    },
+    "row--01-00.bin": {
+      "file": "row--01-00-792dbc2f7b549c59.bin",
+      "bytes": 269462,
+      "raw": 417251,
+      "sha256": "792dbc2f7b549c59609f7375528f26c4de3bfe2fcbd688cd52b860913ae097c3"
+    },
+    "row--01-01.bin": {
+      "file": "row--01-01-c584ff019ac1cfda.bin",
+      "bytes": 16446,
+      "raw": 21227,
+      "sha256": "c584ff019ac1cfdaa528a81de8098060eee7365af942b2a2e0f5ee376d03d6d8"
+    },
+    "row--02-00.bin": {
+      "file": "row--02-00-8c98118bb9c1b9c3.bin",
+      "bytes": 260811,
+      "raw": 403081,
+      "sha256": "8c98118bb9c1b9c39d1917fdfe1e5592eb1967779c0b6e6ba5e184b267226b1c"
+    },
+    "row--02-01.bin": {
+      "file": "row--02-01-33a790977c7aa765.bin",
+      "bytes": 65005,
+      "raw": 98462,
+      "sha256": "33a790977c7aa765b9c44bd29e2b10743292a02664bdce1710762ac694b4dc6e"
+    },
+    "row--03-00.bin": {
+      "file": "row--03-00-7c9afc48eb2a65da.bin",
+      "bytes": 270351,
+      "raw": 407774,
+      "sha256": "7c9afc48eb2a65da5922d28a5eeb4b01c11b28b3ba90838753989e5b141acb87"
+    },
+    "row--03-01.bin": {
+      "file": "row--03-01-ad43e3fea5821189.bin",
+      "bytes": 36551,
+      "raw": 55882,
+      "sha256": "ad43e3fea5821189b99cf51fd2364a5fe656eb85067707730c44b800aaa0bd32"
+    },
+    "row--04-00.bin": {
+      "file": "row--04-00-9f0ddaaed822378d.bin",
+      "bytes": 208703,
+      "raw": 319122,
+      "sha256": "9f0ddaaed822378d78e4b537e71d44a4197c0ffd35122e58072ba8b320243873"
+    },
+    "row--05-00.bin": {
+      "file": "row--05-00-8f0b6ccbbca87e6e.bin",
+      "bytes": 104043,
+      "raw": 149688,
+      "sha256": "8f0b6ccbbca87e6e0646e66db170a3cfb84d216795639dd778c187684b2f899f"
+    },
+    "row--06-00.bin": {
+      "file": "row--06-00-5d45e043f5c85c28.bin",
+      "bytes": 103216,
+      "raw": 144934,
+      "sha256": "5d45e043f5c85c2803a86c4b8c8ef5338ccc16b08fe60666d7e074dd63193f34"
+    },
+    "row--07-00.bin": {
+      "file": "row--07-00-8d9cb57f27ba96c6.bin",
+      "bytes": 46062,
+      "raw": 65078,
+      "sha256": "8d9cb57f27ba96c63f4506064443fdc10d061f12b65e28d205727639c0d8cb74"
+    }
+  }
+}

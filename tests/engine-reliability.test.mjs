@@ -100,7 +100,7 @@ test('Auto ignores isolated stalls, idle recovery and cooldown, recovers after s
 
 
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { trackBatch } from '../src/nyc/retire.ts';
 
@@ -121,8 +121,7 @@ test('shipping inventory fits both response and inflated data budgets',()=>{
     assert.ok(json.length<=1000000);
     assert.equal(JSON.parse(json).id,id);
   }
-  const overview=read('map.json.gz');
-  assert.ok(overview.length<=500000 && gunzipSync(overview).length<=1000000);
+  assert.equal(existsSync(new URL('../public/nyc-data/map.json.gz',import.meta.url)),false, 'retired map overview must not ship');
 });
 
 test('shared shader handoff retains one detached binding and drains on replacement or shutdown',async()=>{

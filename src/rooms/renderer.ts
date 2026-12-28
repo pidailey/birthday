@@ -4,6 +4,8 @@ import type { Camera, Object3D, Mesh, MeshStandardMaterial, Scene, Texture } fro
 import { RenderPipeline, WebGPURenderer, type Node } from "three/webgpu";
 import { Fn, dot, mat3, pass, vec3, vec4, vec2, uv, float, smoothstep, screenSize, perspectiveDepthToViewZ, mix, mrt, normalView, output, emissive, renderOutput, rtt, agxToneMapping, uniform, renderGroup } from "three/tsl";
 import { opticalBloom } from "./optical-bloom.ts";
+import {createPhotoDepthNode} from "./photo-depth-node.ts";
+import {validPhotoDepthOfField,type PhotoDepthOfField} from "./photo-depth-of-field.ts";
 import { ssao } from "three/addons/tsl/display/SSAONode.js";
 import { fxaa } from "three/addons/tsl/display/FXAANode.js";
 import { createRenderBacklog, isAppleTouchDevice, isMobileScreen } from "../video-render";
@@ -186,12 +188,14 @@ async function createRoomRenderer(canvas: HTMLCanvasElement, display: Display) {
   // renderer. Leave back/forward-cache pages intact.
   let retiring: Promise<void> | undefined;
   const detach = () => {
+    if (retired) return;
     retired = true;
     status.lost = true;
     status.backlog.retire();
     gpuTiming.retire();
     drawMetrics.retire();
     window.removeEventListener("pagehide", release);
+    window.removeEventListener("mansion:room-ready", orderReleaseAfterRoom);
   };
   const retire = () => {
     detach();
@@ -200,8 +204,18 @@ async function createRoomRenderer(canvas: HTMLCanvasElement, display: Display) {
   const release = (event: PageTransitionEvent) => {
     if (!event.persisted) void retire();
   };
+  function orderReleaseAfterRoom() {
+    if (retired) return;
+    // The first backend is opened before buildRoom registers its last-save
+    // handler. Once room-ready fires (before startSaver), move this listener
+    // after that handler so a healthy final pose can be flushed synchronously.
+    // Keep immediate teardown for startup unloads and all replacement paths.
+    window.removeEventListener("pagehide", release);
+    window.addEventListener("pagehide", release);
+  }
   window.addEventListener("pagehide", release);
-  return Object.assign(status, { detach, retire });
+  window.addEventListener("mansion:room-ready", orderReleaseAfterRoom, { once: true });
+  return Object.assign(status, { retire });
 }
 
 // Three can fall back internally before binding a context. After a partial
@@ -240,11 +254,27 @@ export function applyTextureFiltering(scene: Object3D, renderer: WebGPURenderer,
   }
 }
 
-export function createRoomPostFX(renderer: WebGPURenderer, scene: Scene, camera: Camera, mobile: boolean, advanced = false, compact = false) {
+export function createRoomPostFX(renderer: WebGPURenderer, scene: Scene, camera: Camera, mobile: boolean, advanced = false, compact = false, photoFocus?:PhotoDepthOfField) {
+  // Completed native resources have an owner before constructing the next
+  // graph node. A fault during construction cannot strand earlier targets.
+  const resources:{dispose():void}[]=[];
+  function own<T extends {dispose():void}>(resource:T):T {
+    resources.push(resource);return resource;
+  }
+  function retireGraph(){
+    const failures:unknown[]=[];
+    // Reverse exact construction order matches the existing retirement order.
+    // Detach ownership before callbacks so a reentrant cleanup is idempotent.
+    for(const resource of resources.splice(0).reverse()){
+      try{resource.dispose();}catch(error){failures.push(error);}
+    }
+    return failures;
+  }
+  try {
   // Desktop AO needs normals as well as depth. Resolve edges with FXAA
   // after tone mapping instead of multisampling every MRT attachment.
   const samples = advanced ? 0 : renderer.samples;
-  const main = pass(scene, camera, { samples });
+  const main = own(pass(scene, camera, { samples }));
   main.renderTarget.samples = samples;
   if (advanced) {
     // SSAO reads only XYZ. Keeping emissive strength in W avoids a third
@@ -253,12 +283,20 @@ export function createRoomPostFX(renderer: WebGPURenderer, scene: Scene, camera:
     main.setMRT(mrt({output,normal:vec4(normalView,peak.add(PHOTO.bloomTagBase))}));
   }
   const color=main.getTextureNode();
-  const highlights=opticalBloom(color,renderer.toneMappingExposure,mobile,compact,
-    advanced?main.getTextureNode("normal").a:undefined);
+  const highlights=own(opticalBloom(color,renderer.toneMappingExposure,mobile,compact,
+    advanced?main.getTextureNode("normal").a:undefined));
   // Opposed depth taps cancel the slope of a flat surface. Reject large
   // discontinuities so distant walls do not halo silhouettes in the foreground.
   const depth = main.getTextureNode("depth");
   const { near, far } = camera as Camera & {near:number; far:number};
+  // Only the explicitly requested photo graph pays for the gather. It borrows
+  // these existing pass textures and owns no render target.
+  const focus=createPhotoDepthNodeIfRequested();
+  function createPhotoDepthNodeIfRequested(){
+    if(!photoFocus)return;
+    const node=createPhotoDepthNode(color,depth,near,far);
+    node.update(photoFocus,(camera as Camera & {aspect:number}).aspect);return node;
+  }
   const shade = Fn(() => {
     const z = main.getViewZNode().negate().toVar();
     const radius = screenSize.y.mul(.045).div(z.max(.3)).clamp(2,14);
@@ -276,7 +314,7 @@ export function createRoomPostFX(renderer: WebGPURenderer, scene: Scene, camera:
     }
     return obscured.mul(.38/axes.length).oneMinus();
   })();
-  const ambient = advanced ? ssao(depth, main.getTextureNode("normal"), camera) : undefined;
+  const ambient = advanced ? own(ssao(depth, main.getTextureNode("normal"), camera)) : undefined;
   if (ambient) {
     // The built-in depth-aware blur retains wall edges at half resolution.
     ambient.resolutionScale = .5;
@@ -288,15 +326,18 @@ export function createRoomPostFX(renderer: WebGPURenderer, scene: Scene, camera:
   // Emissive displays and brilliant fixtures shouldn't be dimmed by contact shadows.
   const lit = smoothstep(.85,2,dot(color.rgb,vec3(.2126,.7152,.0722))).oneMinus().mul(.78);
   const ambientShade = ambient ? ambient.getTextureNode().r.clamp(.35,1).sub(1).mul(lit).add(1) : shade;
-  const composition = (compact?color:color.mul(ambientShade)).add(highlights);
+  const image=focus?focus.node:color;
+  const composition = (compact?image:image.mul(ambientShade)).add(highlights);
   // FXAA expects display-encoded input. The existing custom output transform
   // (including the room's filmic curve) must happen before it, exactly once.
-  const display = advanced ? rtt(renderOutput(composition)) : undefined;
-  const pipeline = new RenderPipeline(renderer, display ? fxaa(display) : composition);
+  const display = advanced ? own(rtt(renderOutput(composition))) : undefined;
+  const pipeline = own(new RenderPipeline(renderer, display ? fxaa(display) : composition));
   pipeline.outputColorTransform = !display;
-  let bloomExposure=renderer.toneMappingExposure;
+  let bloomExposure=renderer.toneMappingExposure, retired=false;
   return {
-    render(){
+    render(settings?:PhotoDepthOfField){
+      if(retired)throw Error("Room post-processing graph retired");
+      if(focus&&settings)focus.update(settings,(camera as Camera & {aspect:number}).aspect);
       const exposure=renderer.toneMappingExposure;
       if(bloomExposure!==exposure){
         bloomExposure=exposure;
@@ -307,14 +348,24 @@ export function createRoomPostFX(renderer: WebGPURenderer, scene: Scene, camera:
       pipeline.render();
     },
     dispose() {
-      pipeline.dispose();
-      display?.dispose();
-      ambient?.dispose();
-      highlights.dispose();
-      main.dispose();
+      if(retired)return;
+      retired=true;
+      // Native material/target disposal can throw on a failed backend.
+      // Detach this graph first and attempt every independent owner exactly
+      // once; preserve failures so renderer recovery can retire the device.
+      const failures=retireGraph();
+      if(failures.length===1)throw failures[0];
+      if(failures.length>1)throw new AggregateError(failures,"Room post-processing retirement failed");
     },
   };
+  }catch(error){
+    const failures=retireGraph();
+    if(failures.length)throw new RoomPostFXConstructionRetirementError([error,...failures],"Room post-processing construction and retirement failed");
+    throw error;
+  }
 }
+
+class RoomPostFXConstructionRetirementError extends AggregateError {}
 
 export function roomEffects(renderer: WebGPURenderer, scene: Scene, camera: Camera, mobile: boolean) {
   let effect: ReturnType<typeof createRoomPostFX> | undefined;
@@ -323,42 +374,76 @@ export function roomEffects(renderer: WebGPURenderer, scene: Scene, camera: Came
   const advancedAvailable = !mobile && renderer.domElement.dataset.dynamicRange !== "hdr";
   type Mode = "ssao-fxaa" | "contact" | "bloom";
   const failed = new Set<Mode>();
-  let active:Mode|undefined;
+  let focusFailed=false,activeFocus=false;
+  let active:Mode|undefined, retiring=false, constructing=false;
+  let retirementFailure:{error:unknown}|undefined;
+  function reportPhotoFocus(status:string){
+    if(renderer.domElement.dataset.photoFocus!==status)renderer.domElement.dataset.photoFocus=status;
+  }
   function reportMode(mode:string) {
     if(renderer.domElement.dataset.postEffects!==mode)renderer.domElement.dataset.postEffects=mode;
   }
   function dispose() {
-    effect?.dispose(); effect=undefined; active=undefined;
+    const old=effect;
+    effect=undefined;active=undefined;activeFocus=false;
+    if(!old)return; // Reentrant disposal cannot retire the same graph twice.
+    retiring=true;
+    try{old.dispose();}
+    catch(error){retirementFailure={error};throw error;}
+    finally{retiring=false;}
   }
-  function draw(enabled:boolean, ultra=false, compact=false){
+  function draw(enabled:boolean, ultra=false, compact=false, photoFocus?:PhotoDepthOfField){
+    // Do not allocate on a backend while its old graph is being retired,
+    // or after retirement failed. A new renderer gets a fresh owner.
+    if(retiring||constructing)throw Error("Room post-processing graph retiring or constructing");
+    if(retirementFailure)throw retirementFailure.error;
+    const eligible=!!photoFocus&&validPhotoDepthOfField(photoFocus)&&advancedAvailable&&
+      renderer.coordinateSystem===WebGPUCoordinateSystem&&!mobile;
     if(enabled){
       let mode:Mode|undefined=ultra&&advancedAvailable?"ssao-fxaa":compact?"bloom":"contact";
       while(mode){
         if(!failed.has(mode)){
-          if(active!==mode)dispose();
+          const focusWanted=eligible&&!focusFailed;
+          if(active!==mode||activeFocus!==focusWanted)dispose();
           const tone=renderer.toneMapping,space=renderer.outputColorSpace,auto=renderer.autoClear;
           const target=renderer.getRenderTarget(),mrtState=renderer.getMRT();
           const xr=renderer.xr.enabled;
           try{
             if(!effect){
-              effect=createRoomPostFX(renderer,scene,camera,mobile,mode==="ssao-fxaa",mode==="bloom");
-              active=mode;
+              active=mode;activeFocus=focusWanted;
+              constructing=true;
+              try{effect=createRoomPostFX(renderer,scene,camera,mobile,mode==="ssao-fxaa",mode==="bloom",focusWanted?photoFocus:undefined);}
+              finally{constructing=false;}
             }
-            effect.render(); reportMode(mode); return;
+            effect.render(focusWanted?photoFocus:undefined);
+            reportPhotoFocus(focusWanted?"active":photoFocus?"unavailable":"off");
+            reportMode(mode); return;
           }catch(error){
             // A failing nested pass may leave the output in raw linear mode.
             // Restore the caller's state before attempting a cheaper graph.
             renderer.toneMapping=tone;renderer.outputColorSpace=space;
             renderer.autoClear=auto;renderer.xr.enabled=xr;
             renderer.setRenderTarget(target);renderer.setMRT(mrtState);
-            dispose();failed.add(mode);
-            console.warn("Room effect unavailable:",mode,error);
+            // A failed partial-construction retirement is a backend failure,
+            // not merely an unsupported optional shader. No retries on it.
+            if(error instanceof RoomPostFXConstructionRetirementError){
+              retirementFailure={error};dispose();throw error;
+            }
+            // A DOF-only fault must not mark the ordinary Ultra/Contact graph
+            // unavailable. Retry the identical sharp graph on this owner.
+            if(focusWanted)focusFailed=true;else failed.add(mode);
+            try{dispose();}
+            catch(retirementError){
+              throw new AggregateError([error,retirementError],"Room effect draw and retirement failed");
+            }
+            console.warn("Room effect unavailable:",focusWanted?"photo-focus":mode,error);
+            if(focusWanted)continue;
           }
         }
         mode=mode==="ssao-fxaa"?"contact":mode==="contact"?"bloom":undefined;
       }
     }
-    dispose();renderer.render(scene,camera);reportMode("off");
+    dispose();renderer.render(scene,camera);reportPhotoFocus(photoFocus?"unavailable":"off");reportMode("off");
   }
   return {draw,dispose};
 }

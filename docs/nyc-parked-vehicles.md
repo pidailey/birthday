@@ -1,6 +1,6 @@
 # Parked vehicles
 
-The game uses five original vehicle templates with fixed dimensions and wheel anchors. Occupancy is illustrative. No live parking data is required.
+The game uses five original vehicle templates with fixed dimensions and wheel anchors. Occupancy is illustrative. No live parking data is required. This is a static fleet, not a driving simulation. The BMW M4 Competition GLB, vehicle controls, multiplayer seats and dashboard navigation/House waypoint are deferred pending a licensed model and separate implementation.
 
 ## Placement and movement
 

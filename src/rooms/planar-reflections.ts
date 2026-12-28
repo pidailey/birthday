@@ -90,10 +90,28 @@ export function createPlanarReflections(renderer:WebGPURenderer,scene:Scene,came
    equation.set(plane.normal.x,plane.normal.y,plane.normal.z,plane.constant);
    return true;
  }
- function releaseTargets(){clearPlanarSurface();front=-1;for(const t of targets)t.dispose();targets=[]}
+ function ensureTargets(budget:ReturnType<typeof planarBudget>){
+   if(failed||targets.length)return;
+   // Own each successful allocation before initializing the next. A partly
+   // created pair must remain reachable for the same failure cleanup as a
+   // fully rendered pair.
+   for(let i=0;i<2;i++){
+     const t=new RenderTarget(budget.width,budget.height,{type:HalfFloatType,depthBuffer:true,samples:0,minFilter:LinearFilter,magFilter:LinearFilter});
+     targets.push(t);
+     t.texture.name="Local planar radiance "+i;t.texture.colorSpace=LinearSRGBColorSpace;t.texture.generateMipmaps=false;
+   }
+ }
+ function releaseTargets(){
+   const retiring=targets;targets=[];front=-1;
+   // Clear live ownership first. A backend listener may throw or reenter
+   // while being disposed, particularly when a WebGPU device was lost.
+   // Never keep/reuse its old target, and always retire the second buffer.
+   try{clearPlanarSurface()}catch(error){failed=true;console.warn("Detaching planar surface after renderer loss",error)}
+   for(const t of retiring)try{t.dispose()}catch(error){failed=true;console.warn("Disposing planar target after renderer loss",error)}
+ }
  function reset(){
    active=false;kind=chosen=undefined;nextPick=nextDraw=keepUntil=0;
-   releaseTargets();report("off");
+   releaseTargets();report(failed?"unavailable":"off");
  }
  function update(now:number,enabled:boolean){
    if(inside||failed)return;
@@ -106,7 +124,7 @@ export function createPlanarReflections(renderer:WebGPURenderer,scene:Scene,came
    if(scale!==pe[5]||offsetX!==pe[8]||offsetY!==pe[9]||eye.distanceToSquared(lastEye)>4||look.dot(lastDir)<.76){nextPick=nextDraw=0}
    if(now>=nextPick){nextPick=now+PLANAR.pickMs;scale=pe[5];offsetX=pe[8];offsetY=pe[9];lastEye.copy(eye);lastDir.copy(look);const last=chosen;pick();if(chosen!==last)nextDraw=0;}
    if(!on()||!kind){
-     clearPlanarSurface();if(targets.length&&now>=keepUntil)releaseTargets();report("probe");return;
+     clearPlanarSurface();if(targets.length&&now>=keepUntil)releaseTargets();report(failed?"unavailable":"probe");return;
    }
    keepUntil=now+4500;
    if(now<nextDraw)return;
@@ -116,10 +134,7 @@ export function createPlanarReflections(renderer:WebGPURenderer,scene:Scene,came
    const face=renderer.getActiveCubeFace(),level=renderer.getActiveMipmapLevel();
    inside=true;clearPlanarSurface();
    try{
-     if(!targets.length)targets=[0,1].map(i=>{
-       const t=new RenderTarget(budget.width,budget.height,{type:HalfFloatType,depthBuffer:true,samples:0,minFilter:LinearFilter,magFilter:LinearFilter});
-       t.texture.name="Local planar radiance "+i;t.texture.colorSpace=LinearSRGBColorSpace;t.texture.generateMipmaps=false;return t;
-     });
+     ensureTargets(budget);
      const index=front===0?1:0,t=targets[index];t.setSize(budget.width,budget.height);
      renderer.setMRT(null);renderer.setRenderTarget(t);renderer.autoClear=true;
      renderer.render(scene,mirror);

@@ -4,6 +4,25 @@ import {facadeRandom} from "./plan.ts";
 export type SkinKind="brick"|"stone"|"glass";
 export const ATLAS_BAYS=4;
 export const ATLAS_LOGICAL=256;
+// Periodic coarse atlas spans four complete bays and floor bands. Photo
+// textures must also close their phase at each complete atlas repeat;
+// fractional source tiles cut through the mortar and normal/AO features.
+// Brick classified by the renderer uses the older mapped-bay convention,
+// while stone spans both older and newer original facade archetypes.
+export function coarseMasonryTiling(kind:SkinKind,sourceSpan:number){
+  if(!Number.isFinite(sourceSpan)||sourceSpan<=0)throw Error("Invalid masonry source span");
+  const width=ATLAS_BAYS*(kind==="brick"?2.23:2.3),height=ATLAS_BAYS*(kind==="brick"?3.25:3.3);
+  const repeats=(metres:number)=>{
+    const lo=Math.max(1,Math.floor(metres/sourceSpan)),hi=Math.max(lo,Math.ceil(metres/sourceSpan));
+    return Math.abs(metres/lo-sourceSpan)<=Math.abs(metres/hi-sourceSpan)?lo:hi;
+  };
+  const columns=repeats(width),rows=repeats(height);
+  if(columns>128||rows>128)throw Error("Masonry source span exceeds atlas density");
+  // A shared near-quarter origin, checked against the four shipped photos,
+  // avoids the source file's own edge at the larger atlas seam. Every
+  // material channel uses the exact same repeat count and phase.
+  return {columns,rows,phase:.27,spanX:width/columns,spanY:height/rows};
+}
 // Fixed logical windows shared by the albedo, relief, light and optical mask
 // maps. Bay geometry is original, independent of any surveyed window count.
 export function coarseOpenings(kind:SkinKind,variant:number){

@@ -1,0 +1,11 @@
+# Preserve the original publisher's bytes and line endings for pinned source assets.
+offline/flatiron-crown/source.gltf binary
+offline/flatiron-crown/source.kml binary
+offline/jefferson-market-crown/source.gltf binary
+offline/jefferson-market-crown/source.kml binary
+offline/empire-state-source/source.gltf binary
+offline/empire-state-source/source.kml binary
+offline/grace-source/source.gltf binary
+offline/grace-source/source.kml binary
+# Preserve both exact binary source segments for runtime checksum validation.
+public/nyc-landmarks/carnegie-exterior-part-*.bin binary

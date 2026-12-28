@@ -29,8 +29,13 @@ export function meanLayerDensity(y0:number,y1:number,ground:number){
   return unit((Math.min(0,hi)-Math.min(0,lo)+H*(density(lo)-density(hi)))/span);
 }
 export function urbanLayerFactor(distance:number,y0:number,y1:number,ground:number,density:number){
-  const p=URBAN_LAYER,d=Math.max(0,Math.min(p.maxDistance,finite(distance)));
-  const optical=Math.max(0,d-p.start)*Math.max(0,Math.min(p.maxDensity,finite(density)))*meanLayerDensity(y0,y1,ground);
-  return Math.min(p.cap,1-Math.exp(-optical))*smooth(p.fadeStart,p.fadeEnd,d);
+  const p=URBAN_LAYER,length=Math.max(0,finite(distance)),end=Math.min(length,p.maxDistance);
+  if(end<=p.start)return 0;
+  // Integrate the active segment, not the clear air before it or the geometry
+  // behind its far cap. Both distances and heights use the same world metres.
+  const eye=finite(y0)-finite(ground),risePerMetre=(finite(y1)-finite(y0))/length;
+  const first=eye+risePerMetre*p.start,last=eye+risePerMetre*end;
+  const optical=(end-p.start)*Math.max(0,Math.min(p.maxDensity,finite(density)))*meanLayerDensity(first,last,0);
+  return Math.min(p.cap,-Math.expm1(-optical))*smooth(p.fadeStart,p.fadeEnd,end);
 }
 export function combinedFogFactor(base:number,layer:number){return 1-(1-unit(base))*(1-unit(layer))}

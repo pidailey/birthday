@@ -73,6 +73,36 @@ export class StreetSpace{
         {this.revisions.set(other,rev);this.tokens.set(other,{})}
     }
   }
+  // Optional exterior obstructions are published only alongside their visible
+  // landmark. Never mutate original tile polygons or collision ownership.
+  private landmarkObstructions=new Map<string,readonly VehicleBox[]>();
+  private landmarkPolygons=new Map<string,{pieces:number;blocked:(x:number,z:number,r:number)=>boolean;sweep:(a:XZ,b:XZ,r:number)=>boolean;box:(box:VehicleBox)=>boolean}>();
+  setLandmarkPolygonObstructions(id:string,scope:{pieces:number;blocked:(x:number,z:number,r:number)=>boolean;sweep:(a:XZ,b:XZ,r:number)=>boolean;box:(box:VehicleBox)=>boolean}){
+    if(!this.owners.has(id)||!Number.isSafeInteger(scope.pieces)||scope.pieces<1||scope.pieces>64)throw Error("Invalid landmark polygon obstruction.");
+    this.landmarkPolygons.set(id,scope);this.revisions.set(id,++this.version);this.tokens.set(id,{});
+  }
+  setLandmarkObstructions(id:string,boxes:readonly VehicleBox[]){
+    if(!this.owners.has(id)||!boxes.length||boxes.length>32||boxes.some(b=>![b.x,b.z,b.dx,b.dz,b.halfWidth,b.halfLength].every(Number.isFinite)||
+      Math.abs(Math.hypot(b.dx,b.dz)-1)>1e-6||b.halfWidth<=0||b.halfLength<=0))throw Error("Invalid landmark obstruction.");
+    this.landmarkObstructions.set(id,boxes.map(b=>Object.freeze({...b})));
+    this.revisions.set(id,++this.version);this.tokens.set(id,{});
+  }
+  clearLandmarkObstructions(id:string){
+    const deleted=this.landmarkObstructions.delete(id),polygons=this.landmarkPolygons.delete(id);
+    if((deleted||polygons)&&this.owners.has(id)){this.revisions.set(id,++this.version);this.tokens.set(id,{})}
+  }
+  landmarkBlocked(x:number,z:number,r=.32){for(const p of this.landmarkPolygons.values())if(p.blocked(x,z,r))return true;for(const boxes of this.landmarkObstructions.values())if(boxes.some(b=>capsuleHitsBox(b,{x,z},r)))return true;return false}
+  landmarkSweep(a:XZ,b:XZ,r=.32){for(const p of this.landmarkPolygons.values())if(p.sweep(a,b,r))return true;for(const boxes of this.landmarkObstructions.values())if(boxes.some(box=>sweepCapsule(box,a,b,r)))return true;return false}
+  private landmarkBoxConflict(box:VehicleBox){
+    for(const p of this.landmarkPolygons.values())if(p.box(box))return true;
+    const corners=boxCorners(box);
+    for(const boxes of this.landmarkObstructions.values())for(const b of boxes){
+      const bc=boxCorners(b);
+      if(corners.some(p=>capsuleHitsBox(b,p,0))||bc.some(p=>capsuleHitsBox(box,p,0))||
+        bc.some((p,i)=>segmentHitsRect(toLocal(box,p),toLocal(box,bc[(i+1)%4]),box.halfWidth,box.halfLength)))return true;
+    }
+    return false;
+  }
   private sites=new Map<string,{grid:Map<string,Disc[]>;reject:Record<string,number>;samples:Disc[]}>();
   private index<T>(grid:Map<string,T[]>,item:T,x1:number,z1:number,x2:number,z2:number,keys?:Set<string>){
     cells(x1,z1,x2,z2,key=>{
@@ -92,7 +122,7 @@ export class StreetSpace{
   }
   clear(id:string){this.sites.delete(id)}
   drop(id:string){
-    this.clear(id);
+    this.clear(id);this.clearLandmarkObstructions(id);
     if(this.owners.has(id))this.invalidateNeighbors(id);
     for(const k of this.owners.get(id)??[]){
       const rest=this.structures.get(k)!.filter(s=>s.id!==id);
@@ -114,7 +144,7 @@ export class StreetSpace{
     return false;
   }
   blocked(x:number,z:number,r:number){
-    return cells(x-r,z-r,x+r,z+r,key=>!!this.structures.get(key)?.some(b=>intersectsBuilding(b,x-b.origin.x,z-b.origin.z,r)));
+    return this.landmarkBlocked(x,z,r)||cells(x-r,z-r,x+r,z+r,key=>!!this.structures.get(key)?.some(b=>intersectsBuilding(b,x-b.origin.x,z-b.origin.z,r)));
   }
   free(x:number,z:number,r:number){
     if(!Number.isFinite(x+z+r)||r<=0||this.protected(x,z,r)||this.blocked(x,z,r))return false;
@@ -126,7 +156,7 @@ export class StreetSpace{
   // Exact swept horizontal disk, not a sequence of sample points: this catches
   // even narrow walls and reservations between pedestrian route waypoints.
   segmentFree(from:XZ,to:XZ,r:number){
-    if(![from.x,from.z,to.x,to.z,r].every(Number.isFinite)||r<=0||protectedSweep(from,to,r))return false;
+    if(![from.x,from.z,to.x,to.z,r].every(Number.isFinite)||r<=0||protectedSweep(from,to,r)||this.landmarkSweep(from,to,r))return false;
     const x1=Math.min(from.x,to.x)-r,x2=Math.max(from.x,to.x)+r,z1=Math.min(from.z,to.z)-r,z2=Math.max(from.z,to.z)+r;
     const seen=new Set<Structure>();
     if(cells(x1,z1,x2,z2,key=>!!this.structures.get(key)?.some(b=>{
@@ -145,7 +175,7 @@ export class StreetSpace{
   // including a narrow wall entirely enclosed by the rectangle.
   private boxClear(box:VehicleBox){
     if(![box.x,box.z,box.dx,box.dz,box.halfWidth,box.halfLength].every(Number.isFinite)||
-       Math.abs(Math.hypot(box.dx,box.dz)-1)>1e-6||box.halfWidth<=0||box.halfLength<=0)return false;
+       Math.abs(Math.hypot(box.dx,box.dz)-1)>1e-6||box.halfWidth<=0||box.halfLength<=0||this.landmarkBoxConflict(box))return false;
     const corners=boxCorners(box),x=corners.map(p=>p.x),z=corners.map(p=>p.z);
     if(Math.min(...x)<=CITY_SITE.x+45&&Math.max(...x)>=CITY_SITE.x-45&&Math.min(...z)<=CITY_SITE.z+45&&Math.max(...z)>=CITY_SITE.z-45){
     const a=cityToEstate(box.x,box.z),d=cityToEstate(box.x+box.dx,box.z+box.dz);

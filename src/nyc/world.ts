@@ -1,3 +1,12 @@
+import {CARNEGIE_TILE,carnegiePart,carnegieFallbackVisible} from "./landmarks/carnegie-identity.ts";
+import {CarnegieLandmark} from "./landmarks/carnegie-owner.ts";
+import type {CarnegieGPUContext} from "./landmarks/carnegie-stage.ts";
+import {TimesSquareDisplays} from "./times-square-displays.ts";
+import {originalRoofWallTop} from "./facade-architecture/original-roof-owner.ts";
+import {RegeneratedFacadeOwner} from "./regenerated-facade-owner.ts";
+import {MerchantLandmark} from "./merchant-model.ts";
+import {MERCHANT_TILE,MERCHANT_OBSTRUCTIONS,merchantFallbackVisible,merchantPart} from "./merchant-identity.ts";
+import {capsuleHitsBox,toWorld} from "./streetscape-vehicles/collision.ts";
 import {markCityExterior} from "./lighting-scope.ts";
 import {nearestStreetSegment} from "./street-query.ts";
 import {buildResidentCollision,residentCollisionHit,type ResidentCollision} from "./resident-collision.ts";
@@ -5,6 +14,7 @@ import {markEstateSunCasterMoved} from "../rooms/mansion/sun-shadows.ts";
 import {ConflictView} from "./conflict-view.ts";
 import * as THREE from "three";
 import {VehicleFleet} from "./streetscape-vehicles/fleet.ts";
+import {BuildingOverview} from "./building-overview.ts";
 import {SkylineResidency} from "./skyline.ts";
 import { getManifest,getTile,evictTile,mapCacheStats } from "./data.ts";
 import { buildTileGeometry,disposeGroup } from "./mesh.ts";
@@ -57,14 +67,20 @@ export class CityWorld {
   private tileLoads=0;
   private tileRetires=0;
   private skyline:THREE.InstancedMesh|null=null;
+  private buildingOverview?:BuildingOverview;
   private skylineResidency:SkylineResidency|null=null;
   readonly property;
   private readonly debug?:ConflictView;
   private readonly space=new StreetSpace();
+  private readonly merchantLandmark=new MerchantLandmark();
+  private readonly carnegieLandmark=new CarnegieLandmark(this.materials);
+  private carnegieGPU?:CarnegieGPUContext;
+  private readonly regenerated=new RegeneratedFacadeOwner(this.materials,{changed:()=>markEstateSunCasterMoved(),wallTop:(_,b)=>originalRoofWallTop(b),excludeWhole:(entry,b)=>(this.merchantLandmark.active(entry)&&merchantPart(entry.projected,b))||(this.carnegieLandmark.active(entry)&&carnegiePart(entry.projected,b))});
   private readonly people:Pedestrians;
   private view:View={x:0,z:-1,scale:1};
   private readonly calm=typeof matchMedia!=="undefined"&&matchMedia("(prefers-reduced-motion: reduce)").matches;
   private readonly vehicles:VehicleFleet;
+  private readonly timesSquare:TimesSquareDisplays;
   private water:THREE.Mesh|null=null;
   error="";
   constructor(parent:THREE.Object3D,readonly mobile:boolean){
@@ -72,6 +88,7 @@ export class CityWorld {
     parent.add(this.root);this.vehicles=new VehicleFleet(this.root,this.mobile);this.root.name="Manhattan geographic scene";
     if(import.meta.env?.DEV&&new URLSearchParams(location.search).has("cityClearance"))this.debug=new ConflictView(this.root);
     this.people=new Pedestrians(this.root,mobile,(x,z,r)=>this.space.free(x,z,r)&&this.vehicles.walkable({x,z},r),(from,to,r)=>this.space.segmentFree(from,to,r)&&this.vehicles.sweep(from,to,r));
+    this.timesSquare=new TimesSquareDisplays(this.root,this.calm,undefined,undefined,this.mobile?2:3);
     this.property=createPropertyGround(this.materials);this.root.add(this.property);
   }
   async initialize(){
@@ -87,7 +104,18 @@ export class CityWorld {
     const [x1,z1,x2,z2]=m.bounds;
     const sea=new THREE.Mesh(new THREE.PlaneGeometry(x2-x1+9000,z2-z1+9000),this.materials.water);
     sea.position.set((x1+x2)/2,-.14,(z1+z2)/2);sea.rotation.x=-Math.PI/2;sea.name="Water around the mapped Manhattan coastline";this.root.add(sea);this.water=sea;
-    this.buildSkyline(m);this.update(this.position.x,this.position.z,true);return m;
+    this.buildSkyline(m);this.update(this.position.x,this.position.z,true);
+    // One background lane hydrates a whole-city coarse layer. The collision
+    // owner's full-resolution request has already started and never waits.
+    let uncoveredSkyline=Object.values(m.skyline).filter(rows=>rows.length).length;
+    this.buildingOverview=new BuildingOverview(this.root,this.materials.far,{
+      position:()=>this.position,view:()=>this.view,resident:id=>this.entries.has(id),
+      cover:id=>{
+        this.skylineResidency?.setLoaded(id,true);
+        if(m.skyline[id]?.length&&--uncoveredSkyline===0&&this.skyline)this.skyline.visible=false;
+      }
+    });
+    void this.buildingOverview.start(m);return m;
   }
   private buildSkyline(m:Manifest){
     const count=Object.values(m.skyline).reduce((n,a)=>n+a.length,0);
@@ -104,7 +132,11 @@ export class CityWorld {
   }
   private remove(id:string){
     const e=this.entries.get(id);if(!e)return;
-    this.tileRetires++;if(e.detail||e.coarseShadows)markEstateSunCasterMoved();this.space.drop(id);disposeGroup(e.mesh);this.entries.delete(id);this.residentProjection=undefined;this.tiles.delete(id);evictTile(id);this.skylineResidency?.setLoaded(id,false)
+    this.timesSquare.forget(id);
+    this.regenerated.evict(e);
+    this.carnegieLandmark.evict(e);
+    this.merchantLandmark.evict(e,()=>{this.space.clearLandmarkObstructions(id);markEstateSunCasterMoved()});
+    this.tileRetires++;if(e.detail||e.coarseShadows)markEstateSunCasterMoved();this.space.drop(id);disposeGroup(e.mesh);this.entries.delete(id);this.residentProjection=undefined;this.tiles.delete(id);evictTile(id);this.buildingOverview?.setLoaded(id,false);this.skylineResidency?.setLoaded(id,this.buildingOverview?.has(id)??false)
   }
   private baseTrees(e:Entry,visible:boolean){
     for(const child of e.mesh.children)if(child.name==="Surveyed street tree trunks"||child.name==="Original approximated tree crowns")child.visible=visible;
@@ -117,7 +149,7 @@ export class CityWorld {
     for(const child of e.mesh.children){
       const mesh=child as THREE.Mesh;if(!mesh.isMesh)continue;
       mesh.receiveShadow=enabled;
-      mesh.castShadow=enabled&&/building (facades|massing|cornice)/i.test(mesh.name);
+      mesh.castShadow=enabled&&(/building (facades|massing|cornice)/i.test(mesh.name)||mesh.name==="Historical source landmark roof"||mesh.name==="Historical source landmark crown stone"||mesh.name==="Historical source landmark body facade"||mesh.name==="Historical source landmark antenna"||mesh.name.startsWith("Original generated roof"));
     }
     markEstateSunCasterMoved();
   }
@@ -173,14 +205,16 @@ export class CityWorld {
     // not starve later desired tiles. If data arrives before a queued build
     // it can generate qualified detail directly rather than rebuilding twice.
     if(this.realismDetail)for(const {id,e} of wanted)this.requestSidecar(id,e);
+    this.regenerated.reconcile(wanted.map(({e})=>e),{x,z},compact,this.realismDetail&&this.nearDetailsEnabled);
     const work=orderedDetailWork(wanted.map(v=>{
       const {e,focus,d,id}=v,revision=this.space.revision(id);
       const light=detailLight(this.mobile,compact,d,e.detailLight);
-      const key=[light,compact,this.realismDetail,!!e.sidecar,revision].join(":");
+      const key=[light,compact,this.realismDetail,!!e.sidecar,revision,this.regenerated.revision(e)].join(":");
       const drift=e.focus?Math.hypot(focus.x-e.focus.x,focus.z-e.focus.z):Infinity;
       return {...v,light,revision,key,missing:!e.detail,
         dirty:e.detailKey!==key,drift,refreshAt:detailRefreshDistance(compact,d)};
     }).filter(({e})=>now>=(e.detailRetryAt??0)));
+    work.sort((a,b)=>Number(this.regenerated.hasPrepared(b.e))-Number(this.regenerated.hasPrepared(a.e)));
     this.detailPendingBuilds=work.length;
     if(!work.length||!this.detailWork.take(now,compact))return;
     const {id,e,focus,light,key,revision}=work[0];
@@ -190,7 +224,8 @@ export class CityWorld {
     try{
       const height=(u:number,v:number)=>tileHeight(e.tile,u,v);
       const space=this.space.local(id,(x,z,r)=>this.vehicles.walkable({x,z},r));
-      const facade=this.realismDetail?buildNearFacade(e.projected,this.materials,light,focus,e.sidecar,space):buildFacadeDetail(e.projected,this.materials,compact,focus,space);
+      const merchantActive=this.merchantLandmark.active(e),carnegieActive=this.carnegieLandmark.active(e),prospective=this.regenerated.prospective(e);
+      const facade=this.realismDetail?buildNearFacade(e.projected,this.materials,light,focus,e.sidecar,space,merchantActive,prospective,carnegieActive):buildFacadeDetail(e.projected,this.materials,compact,focus,space,merchantActive,prospective,carnegieActive);
       detail.add(facade);
       // Preserve desktop street-level fidelity on the nearest tile, even
       // when Auto reduces distant residency. The same distance hysteresis
@@ -198,7 +233,10 @@ export class CityWorld {
       detail.add(buildTreeDetail(e.projected,this.materials,light,height,focus,this.realismDetail,space));
       detail.add(buildStreetDetail(e.projected,this.materials,light,height,focus,space,e.mesh));
       e.mesh.add(detail);
+      if(merchantActive)merchantFallbackVisible(detail,false);
+      if(carnegieActive)carnegieFallbackVisible(detail,false);
       detail.traverse(o=>{const mesh=o as THREE.Mesh;if(mesh.isMesh){mesh.receiveShadow=true;mesh.castShadow=/facade|massing|trim|crown|branches|street props|foliage|leaf|bark/i.test(mesh.name)}});
+      this.regenerated.commitPrepared(e);
       e.detail=detail;e.detailKey=key;e.detailLight=light;e.detailSpatialRevision=revision;e.focus=focus;
       e.detailRetryAt=undefined;this.detailBuildLastError="";this.baseTrees(e,false);this.detailBuilds++;markEstateSunCasterMoved();
       if(replacing)this.detailRebuilds++;
@@ -218,14 +256,53 @@ export class CityWorld {
 
   sheltered(x:number,y:number,z:number){return this.space.sheltered(x,y,z)}
   setView(view:View){this.view=view}
+  carnegieRendererLost(){this.carnegieLandmark.rendererRetired(true);this.carnegieGPU=undefined}
+  setCarnegieGPU(ctx:CarnegieGPUContext|undefined){
+    if(this.carnegieGPU&&this.carnegieGPU.key!==ctx?.key)this.carnegieLandmark.rendererRetired();
+    this.carnegieGPU=ctx;
+  }
   update(x:number,z:number,force=false){
     this.position.x=x;this.position.z=z;if(!this.manifest||this.disposed)return;
     const t=performance.now();if(!force&&t-this.lastUpdate<180)return;this.lastUpdate=t;
     const max=this.lowDetail?(this.mobile?5:7):this.mobile?9:16,r=this.lowDetail||this.mobile?1:2;
-    const ids=stableTileResidency(this.manifest,x,z,r,max,this.wanted);
+    const ids=stableTileResidency(this.manifest,x,z,r,max,this.wanted,this.view);
     this.wanted=new Set(ids);
     // Stable small residency, no unbounded GPU or network cache.
     for(const id of this.entries.keys())if(!this.wanted.has(id))this.remove(id);
+    const landmarkEntry=this.entries.get(MERCHANT_TILE);
+    const safeLandmark=()=>MERCHANT_OBSTRUCTIONS.every(box=>{
+      // Do not materialize a stoop or fence on top of the player or any
+      // resident parked car. Test a conservative capsule covering each OBB.
+      if(capsuleHitsBox(box,{x,z},.8))return false;
+      const across=box.halfWidth>box.halfLength;
+      const a=toWorld(box,across?{x:-box.halfWidth,z:0}:{x:0,z:-box.halfLength});
+      const b=toWorld(box,across?{x:box.halfWidth,z:0}:{x:0,z:box.halfLength});
+      return this.vehicles.sweep(a,b,across?box.halfLength:box.halfWidth);
+    });
+    this.merchantLandmark.sync(landmarkEntry,{x,z},safeLandmark,
+      ()=>{
+        if(landmarkEntry){
+          const target=landmarkEntry.projected.b.find(b=>merchantPart(landmarkEntry.projected,b));
+          if(target)this.regenerated.withdraw(landmarkEntry,target);
+          // Restoring a previously masked exact coarse carrier can briefly
+          // set child.visible. The actual owner is already attached; re-hide
+          // its tags synchronously before committing physical obstruction.
+          merchantFallbackVisible(landmarkEntry.mesh,false);
+        }
+        this.space.setLandmarkObstructions(MERCHANT_TILE,MERCHANT_OBSTRUCTIONS);markEstateSunCasterMoved()
+      },
+      ()=>{this.space.clearLandmarkObstructions(MERCHANT_TILE);markEstateSunCasterMoved()});
+    const carnegieEntry=this.entries.get(CARNEGIE_TILE);
+    this.carnegieLandmark.sync(carnegieEntry,{x,z},this.carnegieGPU,{
+      safe:p=>!p.obstruction.blocked(x,z,.8)&&!this.vehicles.landmarkConflict(p.obstruction.box)&&!this.people.landmarkConflict(p.obstruction.blocked),
+      commit:p=>{
+        if(!carnegieEntry)throw Error("Carnegie resident owner missing.");
+        this.regenerated.withdraw(carnegieEntry,p.source);
+        carnegieFallbackVisible(carnegieEntry.mesh,false);
+        this.space.setLandmarkPolygonObstructions(CARNEGIE_TILE,p.obstruction);markEstateSunCasterMoved();
+      },
+      rollback:()=>{this.space.clearLandmarkObstructions(CARNEGIE_TILE);markEstateSunCasterMoved()}
+    });
     this.vehicles.sync(this.entries,{x,z},this.nearDetailsEnabled,this.realismDetail,b=>{
       for(let sign=-1;sign<=1;sign++){
         const t=sign*(b.halfLength-b.halfWidth);
@@ -262,8 +339,9 @@ export class CityWorld {
       this.space.add(projected);
       const resident=buildResidentCollision(projected,o);
       this.root.add(mesh);this.entries.set(id,{tile,projected,mesh,...resident});this.residentProjection=undefined;this.tiles.set(id,tile);this.tileLoads++;
+      this.timesSquare.observe(tile);
       if(id==="7,4")shapeGateApproach(this.property,(x,z)=>this.height(x,z));
-      this.skylineResidency?.setLoaded(id,true);this.failed.delete(id);this.error="";
+      this.buildingOverview?.setLoaded(id,true);this.skylineResidency?.setLoaded(id,true);this.failed.delete(id);this.error="";
     }catch(e){
       this.error=e instanceof Error?e.message:"Could not prepare city chunk.";
       this.failed.set(id,performance.now()+3500);evictTile(id);
@@ -282,11 +360,11 @@ export class CityWorld {
   }
   height(x:number,z:number){return seamSurfaceAt(this.tiles,x,z)}
   walkable(x:number,z:number,ground=this.height(x,z)){
-    if(ground===null||insideMansionShell(x,z)||!this.vehicles.walkable({x,z}))return false;
+    if(ground===null||insideMansionShell(x,z)||!this.vehicles.walkable({x,z})||this.space.landmarkBlocked(x,z))return false;
     for(const e of this.entries.values())if(residentCollisionHit(e,x,z))return false;
     return true;
   }
-  vehicleSweep(from:{x:number;z:number},to:{x:number;z:number}){return this.vehicles.sweep(from,to)}
+  vehicleSweep(from:{x:number;z:number},to:{x:number;z:number}){return this.vehicles.sweep(from,to)&&!this.space.landmarkSweep(from,to)}
   footstepSurface(x:number,z:number){
     const id=tileID(x,z),tile=this.tiles.get(id);
     if(!tile)return "gravel" as const;
@@ -319,17 +397,21 @@ export class CityWorld {
     }
     return {surfaceClearance,treeCensus};
   }
-  status(){const entries=[...this.entries.values()];const close=entries.filter(e=>e.detail);return {...this.placementDiagnostics(entries),detailBuilds:this.detailBuilds,detailRebuilds:this.detailRebuilds,detailBuildFailures:this.detailBuildFailures,detailBuildLastError:this.detailBuildLastError,detailBuildCpuMs:Math.round(this.detailBuildCpuMs),detailBuildMaxMs:Math.round(this.detailBuildMaxMs),detailPendingBuilds:this.detailPendingBuilds,tileLoads:this.tileLoads,tileRetires:this.tileRetires,coarseShadowTiles:entries.filter(e=>e.coarseShadows).length,sidecarRetained:entries.filter(e=>!e.detail&&!!e.sidecar).length,streetMaps:Object.values(this.materials).filter(m=>m.userData.cc0Source).length,materialFailures:Object.values(this.materials).filter(m=>m.userData.surfaceFailed).length,mapCache:mapCacheStats(),...this.vehicles.stats(),...this.people.stats(),declined:this.space.report(),sidecarReady:close.filter(e=>e.sidecarState==="ready").length,sidecarTiles:close.filter(e=>!!e.sidecar).length,sidecarPending:this.sidecarPending.size,sidecarFailed:close.filter(e=>e.sidecarState==="failed").length,sidecarFallbacks:close.reduce((n,e)=>n+(e.sidecar?.fallbacks??0),0),sidecarRecipeEdges:close.reduce((n,e)=>n+Number(e.detail?.children[0]?.userData.sidecarRecipeEdges??0),0),sidecarQualifiedEdges:close.reduce((n,e)=>n+Number(e.detail?.children[0]?.userData.sidecarQualifiedEdges??0),0),...this.sidecars.stats(),loaded:this.entries.size,closePBR:[this.materials.closeBrick,this.materials.closeBrick2].filter(m=>!!m.userData.cc0Source).length,realism:this.realismDetail,facadeCells:[...this.entries.values()].reduce((n,e)=>n+Number(e.detail?.children[0]?.userData.cells??0),0),detailTiles:[...this.entries.values()].filter(e=>e.detail).length,pending:this.pending.size,total:Object.keys(this.manifest?.tiles??{}).length}}
+  status(){const entries=[...this.entries.values()];const close=entries.filter(e=>e.detail);return {...this.placementDiagnostics(entries),...this.buildingOverview?.status(),merchantLandmark:this.merchantLandmark.status(),carnegieLandmark:this.carnegieLandmark.status(),timesSquare:this.timesSquare.status(),...this.regenerated.status(),detailBuilds:this.detailBuilds,detailRebuilds:this.detailRebuilds,detailBuildFailures:this.detailBuildFailures,detailBuildLastError:this.detailBuildLastError,detailBuildCpuMs:Math.round(this.detailBuildCpuMs),detailBuildMaxMs:Math.round(this.detailBuildMaxMs),detailPendingBuilds:this.detailPendingBuilds,tileLoads:this.tileLoads,tileRetires:this.tileRetires,coarseShadowTiles:entries.filter(e=>e.coarseShadows).length,sidecarRetained:entries.filter(e=>!e.detail&&!!e.sidecar).length,streetMaps:Object.values(this.materials).filter(m=>m.userData.cc0Source).length,materialFailures:Object.values(this.materials).filter(m=>m.userData.surfaceFailed).length,mapCache:mapCacheStats(),...this.vehicles.stats(),...this.people.stats(),declined:this.space.report(),sidecarReady:close.filter(e=>e.sidecarState==="ready").length,sidecarTiles:close.filter(e=>!!e.sidecar).length,sidecarPending:this.sidecarPending.size,sidecarFailed:close.filter(e=>e.sidecarState==="failed").length,sidecarFallbacks:close.reduce((n,e)=>n+(e.sidecar?.fallbacks??0),0),sidecarRecipeEdges:close.reduce((n,e)=>n+Number(e.detail?.children[0]?.userData.sidecarRecipeEdges??0),0),sidecarQualifiedEdges:close.reduce((n,e)=>n+Number(e.detail?.children[0]?.userData.sidecarQualifiedEdges??0),0),...this.sidecars.stats(),loaded:this.entries.size,closePBR:[this.materials.closeBrick,this.materials.closeBrick2].filter(m=>!!m.userData.cc0Source).length,realism:this.realismDetail,facadeCells:[...this.entries.values()].reduce((n,e)=>n+Number(e.detail?.children[0]?.userData.cells??0),0),detailTiles:[...this.entries.values()].filter(e=>e.detail).length,pending:this.pending.size,total:Object.keys(this.manifest?.tiles??{}).length}}
   animate(seconds:number,rain=0,day=1){
+    this.regenerated.pump();
     const glass=this.materials.closeGlass;
     this.vehicles.reflect(glass.envMap,glass.envMapIntensity,glass.envMapRotation.y);
     this.people.animate(seconds,this.position,rain,day);
+    this.timesSquare.animate(seconds,this.position,day);
     for(const e of this.entries.values())if(e.detail)animateCanopy(e.detail.children[1],seconds,rain,this.calm);
     if(this.materials.water.map){this.materials.water.map.offset.x=(seconds*.002)%1;this.materials.water.map.offset.y=(seconds*.0008)%1}}
   dispose(){
-    if(this.disposed)return;this.disposed=true;this.debug?.dispose();this.people.dispose();this.vehicles.dispose();this.sidecars.dispose();this.detailWanted.clear();
+    if(this.disposed)return;this.disposed=true;this.debug?.dispose();this.timesSquare.dispose();this.people.dispose();this.vehicles.dispose();this.sidecars.dispose();this.detailWanted.clear();
     for(const id of this.entries.keys())this.remove(id);
-    if(this.skyline)this.skyline.geometry.dispose();if(this.water)this.water.geometry.dispose();
+    this.carnegieLandmark.dispose();this.merchantLandmark.dispose(()=>this.space.clearLandmarkObstructions(MERCHANT_TILE));this.regenerated.dispose();
+    this.buildingOverview?.dispose();
+    if(this.skyline){this.skyline.geometry.dispose();this.skyline.dispose();}if(this.water)this.water.geometry.dispose();
     this.property.traverse(o=>{const m=o as THREE.Mesh;if(m.isMesh)m.geometry.dispose()});
     this.root.removeFromParent();disposeMaterials(this.materials);
   }

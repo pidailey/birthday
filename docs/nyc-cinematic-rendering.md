@@ -24,12 +24,28 @@ the appropriate effects rather than raining or fogging every scene.
 - **Wet surfaces:** coherent shallow film, stable basin puddles, flat
   reflectance normals, spatially bounded rainfall ripples and progressive
   drying, with protected building/interior and steep surfaces excluded. Compatible desktop Auto/Detail uses the existing bounded 880-streak precipitation budget even when distant detail is reduced; mobile/Performance keep their lower caps.
-  See [wet paving](nyc-wet-pavement.md).
+  Original exterior brick, stone, concrete and roof materials also retain
+  their source maps while bounded, vertically elongated rain exposure adds
+  nonuniform porous darkening and roughness response. Coarse pane masks keep
+  masonry darkening off glass. Opaque original projected city rooms use
+  a water/glass thin-film optical model with bounded parallel-slab displacement
+  of their illustrative projection. This is not a real refracted scene or
+  a survey of window interiors; dry material responses remain, signage and
+  House interiors are unaffected, and no new scene pass, map or render
+  target is allocated. See [wet paving](nyc-wet-pavement.md).
 - **Atmosphere:** compatible desktop integrates 12 view-ray intervals over
   at most 96 m of participating air, using native solar shadow depth or the
   bounded massing fallback. Distant linear fog remains; sealed rooms retain
   their authored lighting. Protected/mobile/recovery paths use linear fog.
   The cached solar filter uses bounded contact-hardening penumbra samples.
+  Native desktop exterior night air also integrates the actual current
+  streetlamp cone, linear fixture color, scene candela and physical falloff
+  for up to three nearest admitted active sources. Bounded Henyey–Greenstein
+  forward scattering uses the existing air steps and transmittance: no
+  billboard halo, global night fog, new light or render target. Protected,
+  low, compatibility and all interior zones admit no practical air sources.
+  Local spot volume shadows are not simulated; this is localized unshadowed
+  participating air, not a second shadow map or universal bounced GI.
 - **Grading:** bounded scene-linear weather-sensitive color response in the
   existing tone-mapping path before the SDR/HDR output transform. It is
   neutral in default daylight and inside the Mansion, and more cinematic in

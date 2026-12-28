@@ -1,9 +1,10 @@
 import type {PerspectiveCamera,Scene} from "three";
 import type {WebGPURenderer} from "three/webgpu";
-import type {TraceMode} from "./photo-trace-policy.ts";
+import {TRACE_BUDGET_MESSAGE,type TraceMode} from "./photo-trace-policy.ts";
 import {PhotoPose,PHOTO_FOCALS,photoFocalForFov,photoVerticalFov} from "./photo-pose.ts";
 import type {GroundPoint} from "./navigation-model.ts";
 import {createPhotoView} from "./photo-view.ts";
+import {PHOTO_DOF,photoFocusForZone,photoPresentFocus,type PhotoDepthOfField} from "./photo-depth-of-field.ts";
 import {capturePhoto,snapshotPhotoCanvas} from "./photo-capture.ts";
 import {createPhotoAlbum,makeLocalPhoto,photoFilename,type LocalPhoto} from "../photo-album.ts";
 import {nativeView,saveView} from "../exploration.ts";
@@ -15,6 +16,7 @@ type Hooks={
  signal:AbortSignal;camera:()=>PerspectiveCamera;floor:()=>number;zone:()=>string|null;
  canEnter:()=>boolean;canTravel:(zone:string|null,floor:number,from:GroundPoint,to:GroundPoint)=>boolean;
  tracing?:()=>{renderer:WebGPURenderer;scene:Scene;mobile:boolean}|null;
+ focusEligible?:()=>boolean;
  request:()=>void;onEnter:()=>void;onExit:()=>void;
 };
 type Direction="forward"|"back"|"left"|"right"|"up"|"down";
@@ -28,6 +30,7 @@ export function createPhotoMode(hooks:Hooks){
  let album:ReturnType<typeof createPhotoAlbum>|undefined,photos:LocalPhoto[]=[],lastPhoto:LocalPhoto|undefined,unsaved:LocalPhoto|undefined;
  let selected:string|undefined,previewUrl:string|undefined,previousFocus:HTMLElement|null=null;
  let statusText="",traceMode:TraceMode|"frame"="frame",traceQuality:"standard"|"maximum"="standard",traceAbort:AbortController|undefined;
+ let focusM=3.5,fNumber=0;
  const keys=new Set<string>(),held=new Map<number,Direction>();
  let look:{id:number;x:number;y:number}|undefined;
  const view=createPhotoView();
@@ -132,13 +135,24 @@ export function createPhotoMode(hooks:Hooks){
   }catch(error){
    if(current()&&token===version){
     const message=error instanceof Error?error.message:"";
-    const safe=["Tracing requires WebGPU.","No visible geometry to trace.","Trace did not converge.","This scene exceeds the device’s tracing budget. Use Capture PNG.","Trace timed out. Use Ray trace or Capture PNG."];
+    const safe=["Tracing requires WebGPU.","No visible geometry to trace.","Trace did not converge.",TRACE_BUDGET_MESSAGE,"Trace timed out. Use Ray trace or Capture PNG."];
     setStatus(traced?(safe.includes(message)?message:"Traced capture unavailable. Select Rendered to capture the game view."):"Screenshot export unavailable. Try SDR display or lower render quality.");
    }
   }finally{
    busy=false;
    if(root&&pose)$<HTMLButtonElement>("#photo-shutter").disabled=false;
   }
+ }
+ function photoFocus(){
+  if(!pose||!fNumber||traceMode!=="frame")return;
+  return {focusM,focalMm:pose.value.focal,fNumber};
+ }
+ function updateFocusControls(){
+  if(!root)return;
+  const eligible=!!hooks.focusEligible?.()&&traceMode==="frame";
+  const picker=$<HTMLSelectElement>("#photo-aperture"),input=$<HTMLInputElement>("#photo-focus");
+  picker.disabled=!eligible;input.disabled=!eligible||!fNumber;
+  $("#photo-focus-status").textContent=eligible?(fNumber?"Depth focus · Rendered":"Depth focus off"):"Depth focus unavailable in this capture mode";
  }
  function createUI(){
   if(root)return;
@@ -148,7 +162,11 @@ export function createPhotoMode(hooks:Hooks){
    <div id="photo-look" aria-hidden="true"></div>
    <div class="photo-top"><div><strong>Photo mode</strong><small>Drag to look · WASD/QE or buttons</small></div><button type="button" id="photo-exit" aria-label="Exit photo mode">Exit</button></div>
    <div class="photo-settings"><label>Renderer <select id="photo-renderer" aria-label="Capture renderer"><option value="frame">Rendered</option><option value="ray">Ray trace</option><option value="path">Path trace</option><option value="maximum">Path trace · Maximum</option></select></label><label>Lens <select id="photo-focal" aria-label="Photo focal length"></select></label>
-   <label>Exposure <input id="photo-exposure" type="range" min="-2" max="2" step=".25" value="0"><output id="photo-ev">0.0 EV</output></label></div>
+   <label>Exposure <input id="photo-exposure" type="range" min="-2" max="2" step=".25" value="0"><output id="photo-ev">0.0 EV</output></label>
+   <label>Aperture <select id="photo-aperture" aria-label="Photo aperture"><option value="0">Off</option>
+   ${PHOTO_DOF.apertures.map(n=>`<option value="${n}">ƒ/${n}</option>`).join("")}</select></label>
+   <label>Focus (m) <input type="number" id="photo-focus" aria-label="Focus distance in metres" min="0.3" max="300" step="0.1" value="3.5"></label>
+   <small id="photo-focus-status">Depth focus off</small></div>
    <div class="photo-movement" aria-label="Photo camera movement">
     <button type="button" data-photo-move="forward" aria-label="Move camera forward">↑</button><button type="button" data-photo-move="up" aria-label="Raise camera">Rise</button>
     <button type="button" data-photo-move="left" aria-label="Move camera left">←</button><button type="button" data-photo-move="back" aria-label="Move camera backward">↓</button>
@@ -167,6 +185,7 @@ export function createPhotoMode(hooks:Hooks){
    const value=(e.target as HTMLSelectElement).value;
    traceQuality=value==="maximum"?"maximum":"standard";
    traceMode=hooks.tracing?.()?(value==="ray"?"ray":value==="path"||value==="maximum"?"path":"frame"):"frame";
+   updateFocusControls();
    setStatus(traceMode==="frame"?"Rendered game view.":"Traces the visible scene locally. Exit to cancel.");
   };
   $("#photo-bookmark").onclick=()=>{
@@ -177,6 +196,16 @@ export function createPhotoMode(hooks:Hooks){
    const saved=saveView("photo",{room,x:p.x,y:p.y,z:p.z,floor:anchorFloor,yaw:p.yaw,pitch:p.pitch,fov:photoVerticalFov(p.focal,hooks.camera().aspect)});
    setStatus(saved?"Viewpoint saved in House Map → My mansion. No player movement.":"This viewpoint could not be saved.");
   };
+   $<HTMLSelectElement>("#photo-aperture").onchange=e=>{
+   const n=Number((e.target as HTMLSelectElement).value);
+   fNumber=PHOTO_DOF.apertures.some(v=>v===n)?n:0;updateFocusControls();
+  };
+  const setFocus=(e:Event)=>{
+   const input=e.target as HTMLInputElement,n=input.valueAsNumber;
+   if(Number.isFinite(n))focusM=Math.min(PHOTO_DOF.maxFocusM,Math.max(PHOTO_DOF.minFocusM,n));
+   input.value=String(focusM);
+  };
+  $<HTMLInputElement>("#photo-focus").onchange=setFocus;
   $("#photo-count").onclick=toggleAlbum;
   $("#photo-album-back").onclick=toggleAlbum;
   $<HTMLSelectElement>("#photo-focal").onchange=event=>pose?.setFocal(Number((event.target as HTMLSelectElement).value));
@@ -238,6 +267,9 @@ export function createPhotoMode(hooks:Hooks){
   lens.add(new Option("Current view",String(pose.value.focal)));
   for(const value of PHOTO_FOCALS)lens.add(new Option(`${value} mm`,String(value)));
   lens.selectedIndex=0;
+  focusM=photoFocusForZone(anchorZone);fNumber=0;
+  $<HTMLSelectElement>("#photo-aperture").value="0";
+  $<HTMLInputElement>("#photo-focus").value=String(focusM);updateFocusControls();
   $<HTMLInputElement>("#photo-exposure").value="0";$("#photo-ev").textContent="0.0 EV";
   $("#photo-album").hidden=true;$("#photo-count").setAttribute("aria-expanded","false");
   $<HTMLButtonElement>("#photo-shutter").disabled=busy;
@@ -280,7 +312,7 @@ export function createPhotoMode(hooks:Hooks){
  hooks.signal.addEventListener("abort",()=>{close();album?.close();root?.remove();root=undefined;},{once:true});
  return {
   get active(){return !!pose;},
-  state:()=>({active:!!pose,pose:pose?{...pose.value}:null,requested,busy,status:statusText,albumOpen,localCount:photos.length}),
+  state:()=>({active:!!pose,pose:pose?{...pose.value}:null,focus:pose?photoFocus()??null:null,requested,busy,status:statusText,albumOpen,localCount:photos.length}),
   open,close,
   step(dt:number){
    if(!pose)return;
@@ -290,11 +322,18 @@ export function createPhotoMode(hooks:Hooks){
    const tilt=Number(keys.has("ArrowDown"))-Number(keys.has("ArrowUp"));
    if(turn||tilt)pose.aim(turn*dt*280,tilt*dt*280);
   },
-  render<T>(renderer:{toneMappingExposure:number},canvas:HTMLCanvasElement,draw:()=>T):T{
+  render<T>(renderer:{toneMappingExposure:number},canvas:HTMLCanvasElement,draw:(focus?:PhotoDepthOfField)=>T):T{
    if(!pose)return draw();
    return view(hooks.camera(),renderer,pose.value,()=>{
-    const result=draw();
+    const requestedFocus=photoFocus(),focus=photoPresentFocus(requestedFocus,!!hooks.focusEligible?.(),traceMode==="frame");
+    const result=draw(focus);
+    const state=$("#photo-focus-status"),message=requestedFocus?(canvas.dataset.photoFocus==="active"?"Depth focus active":"Depth focus unavailable · set Aperture Off"):hooks.focusEligible?.()&&traceMode==="frame"?"Depth focus off":"Depth focus unavailable in this capture mode";
+    if(state.textContent!==message)state.textContent=message;
     if(requested&&!busy){
+     if(requestedFocus&&canvas.dataset.photoFocus!=="active"){
+      requested=false;setStatus("Depth focus unavailable. Set Aperture Off to capture a sharp view.");
+      $<HTMLButtonElement>("#photo-shutter").disabled=false;return result;
+     }
      requested=false;busy=true;
      const token=version;
      if(traceMode!=="frame"){

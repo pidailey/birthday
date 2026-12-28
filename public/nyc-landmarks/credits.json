@@ -1,0 +1,65 @@
+{
+  "historical_building_models": [
+    {
+      "building": "Flatiron Building",
+      "bin": 1016278,
+      "source": "TUM Chair of Geoinformatics and NYC Open Data; historic LoD2 glTF export published 2017",
+      "source_url": "https://www.asg.ed.tum.de/en/gis/projects/3d-city-model-of-new-york-city/",
+      "source_sha256": "112c9dc6aab2a26b6a3c42e615c55ac1f8de53ee6c3da826017523bf6c3aa644",
+      "terms": "Free usage under original NYC Open Data provider conditions; not CC0",
+      "modified": "Approximate rigid crown alignment and original transition; existing map height and lower facade preserved."
+    },
+    {
+      "building": "Jefferson Market Library",
+      "bin": 1082668,
+      "source": "TUM Chair of Geoinformatics and NYC Open Data; historic LoD2 glTF export published 2017",
+      "source_url": "https://www.asg.ed.tum.de/en/gis/projects/3d-city-model-of-new-york-city/",
+      "source_sha256": "220b404cacfac012b5aa0ce18ce28f83655ed7efc4233d68dcd9682d1de8c630",
+      "terms": "Free usage under original NYC Open Data provider conditions; not CC0",
+      "modified": "Original source T-junction repairs, rigid approximate crown alignment and regenerated transition; existing map height and lower facade preserved."
+    },
+    {
+      "building": "Merchant's House Museum",
+      "bin": 1008785,
+      "source": "Historic American Buildings Survey NY-440 (1936 NPS measured drawings, public domain); original measured interpretation",
+      "source_url": "https://www.loc.gov/item/ny0591/",
+      "asset_sha256": "b872eb99dbb1f166d64df4d55c3782b2ecbbb6600090866d0498e160882ca244",
+      "terms": "Original model based on public-domain HABS; embedded Poly Haven red brick maps CC0",
+      "modified": "Measured exterior reconstructed for recorded footprint and height; local stoop obstruction paired with actual rendered model."
+    },
+    {
+      "building": "Empire State Building",
+      "bin": 1015862,
+      "source": "TUM Chair of Geoinformatics and NYC Open Data; historic LoD2 glTF export published 2017",
+      "source_url": "https://www.asg.ed.tum.de/en/gis/projects/3d-city-model-of-new-york-city/",
+      "source_sha256": "29f1328c2d2ab82314b16bb10471e8f6d1f277afb6624da5087c036e03cf5333",
+      "terms": "Free usage under original NYC Open Data provider conditions; not CC0",
+      "modified": "Source topology repairs and approximate alignment; original lower wall transition; actual source setbacks and antenna rendered, canonical body height and collision retained."
+    },
+    {
+      "building": "Grace Church",
+      "bin": 1008997,
+      "source": "TUM Chair of Geoinformatics and NYC Open Data; historic LoD2 glTF export published 2017; historical spire height documented by Village Preservation",
+      "source_url": "https://www.asg.ed.tum.de/en/gis/projects/3d-city-model-of-new-york-city/",
+      "source_sha256": "e8d78a68e5529ce7c0c068410495fccd5bf9dd8b6f6e816203841617121bc910",
+      "terms": "Free usage under original NYC Open Data provider conditions; not CC0",
+      "modified": "Exact source shell topology repairs and approximate rigid alignment; replace original incomplete flat tower cap with original octagonal Gothic spire to documented 230 ft; canonical footprint and collision unchanged."
+    },
+    {
+      "building": "Carnegie Mansion, Cooper Hewitt Smithsonian Design Museum",
+      "bin": 1046980,
+      "source": "2014 Cooper Hewitt Smithsonian Design Museum and 3D Systems exterior scan; CC0",
+      "source_url": "https://3d.si.edu/object/3d/carnegie-mansion-exterior:5010a19c-2f7f-4325-b43c-bebe6711b473",
+      "license_evidence": "https://www.cooperhewitt.org/open-source-at-cooper-hewitt/mansionmodel/",
+      "source_sha256": "bcabb3a9ce2702d683acbaa6ec57b71f10d7becd4b6e2128218f1eb1beb53960",
+      "asset_sha256": "61d08d274e128f679c72c9167ea125bbbf7cdd2ebc77daab711b680d857a6ef7",
+      "asset_bytes": 21835108,
+      "asset_parts": [
+        {"file": "carnegie-exterior-part-01-294ffe76cbf7c9f9.bin", "offset": 0, "bytes": 10917554, "sha256": "294ffe76cbf7c9f9abd3d22c03cd4d41e2846b9c8776cf052667b815a2afca8b"},
+        {"file": "carnegie-exterior-part-02-ff6695601da2a33e.bin", "offset": 10917554, "bytes": 10917554, "sha256": "ff6695601da2a33eccd3dc1863d15c20fae71cb0a45f35c5cbc7ea512631deed"}
+      ],
+      "terms": "CC0 original exterior model; creators credited, no affiliation implied",
+      "modified": "Lossless offline Draco decoding of exact source positions, normals, UVs, indices and original JPEGs; no visual resampling; two exact runtime byte segments reassemble the original lossless derivative. Approximate unit-scale placement, original townhouse and low residual family and original collider retained."
+    }
+  ]
+}

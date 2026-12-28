@@ -9,6 +9,7 @@ import {ClimateTrack,illumination} from "./solar.ts";
 import {readWeather,writeWeather,type WeatherProfile,type WeatherDay} from "./weather-state.ts";
 import {urbanEnvironment,urbanSkyCapture,clearSkyProbeYaw,releaseProbes} from "./sky.ts";
 import {setWetness} from "./pavement.ts";
+import {setFacadeWeather} from "./city-wet-material-node.ts";
 import type {CityMaterials} from "./materials.ts";
 import {setCitySkyTint} from "./city-sun-light.ts";
 const white=new THREE.Color(0xffffff),pavingTint=new THREE.Color(0xe0ded8),asphalt=new THREE.Color(0x586e87);
@@ -20,7 +21,7 @@ function rng(seed:number){let x=seed>>>0;return()=>{x=(Math.imul(x,1664525)+1013
 // curtain-wall glass. Existing per-pixel roughness keeps rough masonry rough;
 // no extra image, reflection pass, material instance or transparent surface.
 export function reflectCitySurfaces(m:CityMaterials,env:THREE.Texture|null,intensity:number,yaw:number,wet:number){
-  const apply=(material:CityMaterials["brick"]|CityMaterials["water"],factor:number)=>{
+  const apply=(material:Pick<THREE.MeshStandardMaterial,"envMap"|"envMapRotation"|"envMapIntensity"|"needsUpdate">,factor:number)=>{
     // A failed or delayed on-demand probe must not erase the last good map.
     if(env&&material.envMap!==env){material.envMap=env;material.needsUpdate=true}
     material.envMapRotation.set(0,yaw,0);
@@ -30,7 +31,12 @@ export function reflectCitySurfaces(m:CityMaterials,env:THREE.Texture|null,inten
   // Actual city probe on near dry brick, with a subdued diffuse ceramic
   // response and unchanged zero metalness. Normal and roughness maps stay active.
   for(const material of [m.closeBrick,m.closeBrick2,m.closeFactory,m.closeBuff])if(material)apply(material,.38);
+  // Roughness-driven gloss uses the same real sky, not increased emission or
+  // a fabricated painted reflection. No texture or capture allocation here.
+  for(const material of [m.closeStone,m.closeAshlar,m.closeConcrete,m.roof])if(material)apply(material,.33);
   for(const material of [m.glass,m.glass2,m.closeGlass,m.closeLit,m.water])apply(material,.75);
+  // Same city sky probe and orientation, no per-lamp reflection capture.
+  for(const material of [m.streetLampGalvanized,m.streetLampHousing,m.streetLampOptic])if(material)apply(material,.75);
   for(const material of [m.road,m.walkway,m.driveway])apply(material,.23+1.12*wet);
 }
 export function applyCityAtmosphere(m:CityMaterials,profile:WeatherProfile,day:WeatherDay,wet:number,direction?:THREE.Vector3,rainfall=profile.condition==="rain"?(profile.rainfall??1):0){
@@ -41,6 +47,9 @@ export function applyCityAtmosphere(m:CityMaterials,profile:WeatherProfile,day:W
   for(const material of [m.brick,m.brick2,m.stone,m.stone2,m.glass,m.glass2,m.closeLit])material.emissiveIntensity=night*.53;
   m.streetLampGlow.visible=night>.25;m.streetLightPool.visible=night>.25;m.streetLightPool.opacity=.62*night;
   reflectCitySurfaces(m,env,intensity,direction&&profile.time!=="night"&&profile.condition==="clear"?yaw:0,wet);
+  // This shared per-world uniform follows the same drying track. It owns only
+  // the explicitly registered exterior wall, glass and roof node materials.
+  setFacadeWeather(m.brick,wet,rainfall);
   for(const material of [m.road,m.walkway,m.driveway]){
     // The spatial wet-film/puddle shader owns local darkness/roughness;
     // retain measured dry albedo and never uniformly double-darken it.

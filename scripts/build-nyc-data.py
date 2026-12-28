@@ -146,7 +146,7 @@ def main():
         for tz in range(math.floor(b[1]/TILE)-1,math.floor(b[3]/TILE)+2):
             sq=box(tx*TILE,tz*TILE,(tx+1)*TILE,(tz+1)*TILE)
             if land.intersects(sq) or any(street_data[int(i)][2]==3 for i in streets_index.query(sq,predicate="intersects")):candidates.add((tx,tz))
-    packages=defaultdict(bytearray); pack_part=defaultdict(int); tile_index={}; overview=[];streetnames=set()
+    packages=defaultdict(bytearray); pack_part=defaultdict(int); tile_index={}; streetnames=set()
     for k in sorted(candidates):
         tx,tz=k;ax=tx*TILE;az=tz*TILE;sq=box(ax,az,ax+TILE,az+TILE)
         clipped=terrain_land.intersection(sq)
@@ -168,7 +168,6 @@ def main():
                 flat=encode_line(seg,ax,az)
                 if len(flat)>=4:
                     centers.append([name,kind,round(width*10),flat]);streetnames.add(name)
-                    if kind==1 and name:overview.append([round(ax/5),round(az/5),[round(v/50) for v in flat]])
             if kind==3 or (kind in {2,9} and max(lo,hi)>13 and max(lo,hi)<17):
                 # Grade class is ordinal; deck elevations are illustrative only.
                 for seg in lines(l):
@@ -201,9 +200,7 @@ def main():
         if len(tile_index)%40==0:print("compiled tiles",len(tile_index),flush=True)
     for old in a.out.glob("row-*.bin"):old.unlink()
     for name,data in packages.items():(a.out/name).write_bytes(data)
-    # Lightweight world overview and real-height coarse far skyline.
-    mapdata={"land":encode_shape(land,0,0,4),"roads":overview}
-    (a.out/"map.json.gz").write_bytes(gzip.compress(packed(mapdata),mtime=0))
+    # Actual-height skyline is retained independently in the manifest.
     manifest={"version":1,"tileSize":TILE,"gridStep":STEP,"unit":"decimetres","bounds":[round(v) for v in b],
               "site":{"x":SITE_X,"z":SITE_Z,"y":SITE_Y,"theta":THETA,"lot":[0,36,-14,28],"note":"Fictional custom glass residence inserted into real Charles Street block"},
               "tiles":tile_index,"skyline":{f"{k[0]},{k[1]}":v for k,v in tall.items()},

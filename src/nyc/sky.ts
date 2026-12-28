@@ -5,6 +5,16 @@ type Key="clear"|"cloudy"|"rain"|"night";
 type Asset={photo:THREE.Texture|null;cube:THREE.CubeTexture|null;hdr:THREE.Texture|null;hdrLoading:boolean};
 const assets=new Map<Key,Asset>();
 export const graphicsNative=()=>typeof document!=="undefined"&&document.querySelector<HTMLCanvasElement>("canvas[data-renderer]")?.dataset.renderer==="webgpu";
+// The raw cube face coordinates below are in hardware sampling space.
+// Three r187's CubeTextureNode negates X for uploaded (non-render-target)
+// cube maps on both backends, including the PMREM source conversion. Encode
+// that inverse convention here: otherwise LDR reflections mirror the
+// equirectangular HDR source and the aligned sun's horizontal direction.
+export function skyCubeSourceUV(face:number,u:number,v:number):[number,number]{
+  const d=face===0?[1,-v,-u]:face===1?[-1,-v,u]:face===2?[u,1,v]:face===3?[u,-1,-v]:face===4?[u,-v,1]:[-u,-v,-1];
+  const n=Math.hypot(...d);
+  return [(Math.atan2(d[2],-d[0])/(Math.PI*2)+.5+1)%1,.5-Math.asin(d[1]/n)/Math.PI];
+}
 function toCube(source:HTMLImageElement|HTMLCanvasElement){
   // Bounded six-face conversion of the genuine CC0 pure-sky image. This
   // follows Three's cube-face directions and is the robust WebGL2 fallback
@@ -16,8 +26,7 @@ function toCube(source:HTMLImageElement|HTMLCanvasElement){
     const f=document.createElement("canvas");f.width=f.height=size;const ctx=f.getContext("2d")!,image=ctx.createImageData(size,size);
     for(let j=0;j<size;j++)for(let i=0;i<size;i++){
       const u=(i+.5)/size*2-1,v=(j+.5)/size*2-1;
-      const d=face===0?[1,-v,-u]:face===1?[-1,-v,u]:face===2?[u,1,v]:face===3?[u,-1,-v]:face===4?[u,-v,1]:[-u,-v,-1];
-      const n=Math.hypot(...d),a=(Math.atan2(d[2],d[0])/(Math.PI*2)+.5+1)%1,b=.5-Math.asin(d[1]/n)/Math.PI;
+      const [a,b]=skyCubeSourceUV(face,u,v);
       const k=(Math.min(255,Math.max(0,Math.floor(b*256)))*512+Math.min(511,Math.floor(a*512)))*4,at=(j*size+i)*4;
       image.data[at]=input[k];image.data[at+1]=input[k+1];image.data[at+2]=input[k+2];image.data[at+3]=255;
     }

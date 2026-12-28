@@ -21,10 +21,6 @@ export function wantsRoomPostFX(q: keyof typeof GRAPHICS_PRESETS, reflections: R
   return !apple && (reflections === "high" || (!mobile && q !== "low"));
 }
 
-export function wantsFineTreeDetail(q:keyof typeof GRAPHICS_PRESETS,mobile:boolean) {
-  return !mobile&&(q==="high"||q==="ultra");
-}
-
 export function wantsSunShadows(q: keyof typeof GRAPHICS_PRESETS, mobile: boolean, apple: boolean) {
   return q === "ultra" && !mobile && !apple;
 }

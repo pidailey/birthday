@@ -78,7 +78,7 @@ test('runtime gates detail work across every forced update and preserves spatial
   const s=readFileSync(new URL('../src/nyc/world.ts',import.meta.url),'utf8');
   assert.match(s,/this\.detailWork\.take\(now,compact\)/);
   assert.match(s,/e\.detailSpatialRevision!==this\.space\.revision\(id\)/);
-  assert.match(s,/const ids=stableTileResidency\(this\.manifest,x,z,r,max,this\.wanted\)/);
+  assert.match(s,/const ids=stableTileResidency\(this\.manifest,x,z,r,max,this\.wanted,this\.view\)/);
   assert.match(s,/disposeGroup\(detail\);this\.space\.clear\(id\)/);
   assert.match(s,/detailPendingBuilds:/);
   assert.match(s,/this\.syncBaseShadows\(e,!compact/);

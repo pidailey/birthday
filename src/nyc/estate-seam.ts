@@ -9,6 +9,13 @@ import {GATE_APPROACH} from "./approach.ts";
 // derived rendering/collision projection. Raw map tuples, source hashes,
 // other fragment, measured roofs and accepted recipes are not modified.
 const ORIGINAL="[240,52,1896,1011845,0,[[2074,2163,2069,2138,1988,2155,2010,2150,2015,2174]]]";
+const REPAIRED="[240,52,1896,1011845,0,[[2074,2163,2069,2138,2010,2150,2015,2174]]]";
+export function isRawEstateSeamPart(tile:Tile,b:Building){return tile.id==="7,4"&&b[3]===1011845&&JSON.stringify(b)===ORIGINAL}
+/** The visual owner can use only the exact existing collision projection,
+ * with no administrative recipe borrowed from the malformed raw tuple. */
+export function isRepairedEstateSeamPart(tile:Tile,b:Building){
+  return tile.id==="7,4"&&b[3]===1011845&&JSON.stringify(b)===REPAIRED&&tile.b.filter(v=>JSON.stringify(v)===ORIGINAL).length===1;
+}
 export function projectEstateSeam(tile:Tile):Tile{
   if(tile.id!=="7,4")return tile;
   const matches=tile.b.filter(b=>JSON.stringify(b)===ORIGINAL);

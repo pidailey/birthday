@@ -1,3 +1,4 @@
+import {StreetLampLighting} from "./street-lamp-lighting.ts";
 import * as THREE from "three";
 import {CITY_SITE,estateToCity} from "./site.ts";
 import {CityWorld} from "./world.ts";
@@ -23,6 +24,7 @@ export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE
   const mobile=matchMedia("(pointer:coarse)").matches||navigator.maxTouchPoints>0;
   const world=new CityWorld(frame,mobile),weather=createCityWeather(scene,world.materials,sun,sky,mobile,world);
   bindCitySunReceivers(world.materials);
+  const streetLamps=new StreetLampLighting(world.root,mobile);
   const directionalFallback=new CitySunOcclusion(mobile);
   const look=new THREE.Vector3();
   const startupDetail=new CityStartupDetail(),pressure=new FramePressure();
@@ -61,6 +63,7 @@ export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE
   labels();(document.getElementById("wake")??document.body).append(controls);
   return {
     world,weather,
+    streetLampSources:()=>streetLamps.activePhysicalSources(),
     get quality(){return quality},get reduced(){return low},
     updateSunOcclusion(camera:THREE.Camera,now:number,realShadows:boolean,visible:boolean){
       const point=estateToCity(camera.position.x,camera.position.z),ground=world.height(point.x,point.z);
@@ -110,10 +113,11 @@ export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE
         }
       }
       weather.update(now,Math.min(.1,dt),camera,low,visible,!mobile&&quality!=="Performance"&&graphics.q!=="low");
+      streetLamps.update(Array.from(world.entries.values(),e=>e.detail),estateToCity(camera.position.x,camera.position.z),weather.day.strength,now,dt,visible&&backendReady);
     },
     dispose(){
       if(disposed)return;
-      disposed=true;controls.remove();directionalFallback.dispose();world.dispose();weather.dispose();frame.removeFromParent();
+      disposed=true;controls.remove();directionalFallback.dispose();streetLamps.dispose();world.dispose();weather.dispose();frame.removeFromParent();
     }
   };
 }

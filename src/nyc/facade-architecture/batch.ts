@@ -14,9 +14,11 @@ export class Batch{
   tri(a:V,b:V,c:V,ta:[number,number],tb:[number,number],tc:[number,number],tint=white){
     this.pos.push(...a,...b,...c);this.uv.push(...ta,...tb,...tc);for(let k=0;k<3;k++)this.colors.push(tint.r,tint.g,tint.b);
   }
-  quad(a:V,b:V,c:V,d:V,u:number,v:number,w:number,h:number,tint=white){
+  quad(a:V,b:V,c:V,d:V,u:number,v:number,w:number,h:number,tint=white,flip=false){
     const s=this.scale,uvA:[number,number]=[u/s,v/s],uvB:[number,number]=[(u+w)/s,v/s],uvC:[number,number]=[(u+w)/s,(v+h)/s],uvD:[number,number]=[u/s,(v+h)/s];
-    this.tri(a,b,c,uvA,uvB,uvC,tint);this.tri(a,c,d,uvA,uvC,uvD,tint);
+    // Reverse the triangles without swapping any corner's metric UV.
+    if(flip){this.tri(a,c,b,uvA,uvC,uvB,tint);this.tri(a,d,c,uvA,uvD,uvC,tint)}
+    else{this.tri(a,b,c,uvA,uvB,uvC,tint);this.tri(a,c,d,uvA,uvC,uvD,tint)}
   }
   mesh(material:THREE.Material,name:string){
     if(!this.pos.length)return null;
@@ -43,10 +45,12 @@ export function box(b:Batch,e:Edge,u:number,y:number,w:number,h:number,depth:num
   if(front)b.quad(a,bb,c,d,u,y,w,h,tint);else b.quad(bb,a,d,c,u,y,w,h,tint);
   if(depth-back<.008)return;
   const aa=p(u,y,back),bbb=p(u+w,y,back),cc=p(u+w,y+h,back),dd=p(u,y+h,back);
-  b.quad(aa,a,d,dd,back,y,depth-back,h,tint);
-  b.quad(bb,bbb,cc,c,back,y,depth-back,h,tint);
-  b.quad(d,c,cc,dd,u,back,w,depth-back,tint);
-  b.quad(aa,bbb,bb,a,u,back,w,depth-back,tint);
+  // Extruded caps also need outward normals. Their historical order was
+  // correct only when the source footprint ran clockwise in X/Z.
+  b.quad(aa,a,d,dd,back,y,depth-back,h,tint,!front);
+  b.quad(bb,bbb,cc,c,back,y,depth-back,h,tint,!front);
+  b.quad(d,c,cc,dd,u,back,w,depth-back,tint,!front);
+  b.quad(aa,bbb,bb,a,u,back,w,depth-back,tint,!front);
 }
 // An aperture is a shell, not four overlapping closed boxes. Render only
 // the visible wall face, reveal and outside edge caps. This eliminates hidden
@@ -59,13 +63,16 @@ export function apertureShell(b:Batch,e:Edge,u:number,y:number,w:number,h:number
   face(b,e,wx,y,ww,sill,depth,tint);
   face(b,e,wx,wy+wh,ww,lintel,depth,tint);
   const pt=(x:number,z:number,d:number):V=>[e.ax+e.tx*x+e.nx*d,z,e.az+e.tz*x+e.nz*d];
+  // The void-facing returns have the opposite facing convention to a
+  // solid box. The rare clockwise source rings require a winding flip.
+  const flip=e.tx*e.nz-e.tz*e.nx>0;
   const side=(x:number,z:number,height:number,reverse=false)=>{
     const a=pt(x,z,back),c=pt(x,z+height,depth),bb=pt(x,z,depth),d=pt(x,z+height,back);
-    if(reverse)b.quad(bb,a,d,c,back,z,depth-back,height,tint);else b.quad(a,bb,c,d,back,z,depth-back,height,tint);
+    if(reverse)b.quad(bb,a,d,c,back,z,depth-back,height,tint,flip);else b.quad(a,bb,c,d,back,z,depth-back,height,tint,flip);
   };
   const horizontal=(x:number,z:number,width:number,reverse=false)=>{
     const a=pt(x,z,back),bb=pt(x+width,z,back),c=pt(x+width,z,depth),d=pt(x,z,depth);
-    if(reverse)b.quad(d,c,bb,a,x,back,width,depth-back,tint);else b.quad(a,bb,c,d,x,back,width,depth-back,tint);
+    if(reverse)b.quad(d,c,bb,a,x,back,width,depth-back,tint,flip);else b.quad(a,bb,c,d,x,back,width,depth-back,tint,flip);
   };
   side(wx,wy,wh);side(wx+ww,wy,wh,true);horizontal(wx,wy,ww);horizontal(wx,wy+wh,ww,true);
   if(caps.left)side(u,y,h,true);if(caps.right)side(u+w,y,h);

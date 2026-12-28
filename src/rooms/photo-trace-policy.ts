@@ -1,4 +1,5 @@
 export type TraceMode="ray"|"path";
+export const TRACE_BUDGET_MESSAGE="This scene exceeds the device’s tracing budget. Select Rendered, then Capture PNG.";
 export function traceProfile(mode:TraceMode,width:number,height:number,mobile=false,quality:"standard"|"maximum"="standard"){
  if(![width,height].every(v=>Number.isSafeInteger(v)&&v>0))throw Error("Invalid capture size.");
  const maximum=mode==="path"&&quality==="maximum";

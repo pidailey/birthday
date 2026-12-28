@@ -13,6 +13,14 @@ phone's House Map. Close it with Escape or Exit.
   quality setting. The shutter can also request a ray-traced still.
 - **Renderer** offers Rendered and [ray-traced stills](#ray-traced-stills).
   Captures are local and leave shared gameplay unchanged.
+- Rendered mode on native desktop WebGPU SDR with room effects enabled supports
+  optional aperture (ƒ/1.4–16) and focus distance (0.3–300 m). Aperture defaults
+  to Off; initial distance follows the active zone. The bounded thin-lens
+  depth-aware sampling borrows the existing color/depth pass without another
+  render target. This is raster depth of field, not multi-layer optical bokeh
+  or ray/path-traced focus. Gameplay, the HUD, pose and saves are unchanged.
+  Protected/unsupported modes stay sharp; if a requested focus fails, the
+  photo explicitly requires turning Aperture Off before sharp capture.
 - The player, seat, real camera pose, party pose, listener and saved location
   remain unchanged. The presentation pose is applied to the existing render,
   then restored even if a draw throws.
@@ -31,7 +39,7 @@ phone's House Map. Close it with Escape or Exit.
 
 On supported WebGPU devices, choose a capture renderer before pressing the shutter. The game view remains rasterized while composing. **Ray trace** takes 8 samples per pixel with 2 bounces. **Path trace** takes 96 samples with 8 bounces on desktop. **Path trace · Maximum** takes 1,024 samples with 12 bounces, up to the current buffer size or 4K. Mobile has lower allocation and sample limits; protected Apple and WebGL paths keep ordinary PNG capture.
 
-Rays intersect the current loaded, visible meshes and instances. Camera, geometry and light transforms are frozen per shutter, not reused from a previous room. Supported authored PBR maps, tagged optical glass, metal, emissive lighting and visibility affect the sampled paths. The snapshot copies only active instanced-pool prefixes, excludes empty pools and budgets all transferred PBR maps; inactive transforms are not copied. Shader-only sky, live raster reflections, animated media and unmarked canvas textures are not reconstructed. No private screens or media are fetched for tracing. This is WebGPU compute, not a claim of hardware ray cores. A scene exceeding safe limits is rejected rather than silently dropping geometry. Exit to cancel.
+Rays intersect the current loaded, visible meshes and instances. Camera, geometry and light transforms are frozen per shutter, not reused from a previous room. Supported authored PBR maps, tagged optical glass, metal, emissive lighting and visibility affect the sampled paths. The snapshot copies only active instanced-pool prefixes, excludes empty pools and budgets all transferred PBR maps; inactive transforms are not copied. Shader-only sky, live raster reflections, animated media and unmarked canvas textures are not reconstructed. The city-only streetlamp receiver lights are also omitted from ray/path stills because the tracer cannot retain their raster receiver scope; use Rendered for that lighting. Original Times Square LED artwork uses the dominant high-resolution still plate at capture time: a detached, budgeted canvas copy cannot be changed by later animation or streaming eviction. Rendered captures the full live motion and crossfade. No private screens or media are fetched for tracing. This is WebGPU compute, not a claim of hardware ray cores. A scene exceeding safe geometry limits is rejected before cloning the mesh buffers or building a ray index, rather than silently dropping geometry. In the full Manhattan scene, distant building geometry also matters to reflections and occlusion outside the camera view. On a device whose trace budget cannot hold that complete scene, choose **Rendered**, then **Capture PNG** for the unchanged composed raster view. Changing the traced image resolution or choosing fewer samples does not reduce its geometry requirement. Exit to cancel.
 
 ## Verification
 

@@ -5,6 +5,8 @@ import {Fn,If,attribute,cameraPosition,cameraViewMatrix,float,materialEmissive,m
 import {installPlanarSurface} from "../rooms/planar-surface.ts";
 import {CORE_BOUNDS} from "../rooms/mansion/core-bounds.ts";
 import {WET_PAVEMENT as P,unit} from "./wet-pavement-model.ts";
+import {installExteriorFilm,type FacadeWeather} from "./city-wet-material-node.ts";
+import type {WetCladding} from "./city-wet-material-model.ts";
 
 // A single seamless height field per world. Sample it again at a different
 // scale to break up repeated aggregate and to collect water in local lows.
@@ -124,7 +126,7 @@ export function paving(){
 
 // Mid-distance walls share four bays/floors per atlas. Per-cell optical
 // variation uses a tiny aligned mask, not new draw calls or transparency.
-export function buildingSkin(map:Texture,glass:boolean,mask?:Texture):MeshStandardNodeMaterial{
+export function buildingSkin(map:Texture,glass:boolean,mask?:Texture,weather?:FacadeWeather,kind:WetCladding=glass?"glass":"masonry"):MeshStandardNodeMaterial{
   const m=new MeshPhysicalNodeMaterial({map,side:DoubleSide,vertexColors:true,roughness:glass?.44:.83,metalness:0});
   const cell=uv().mul(4).floor(),tint=attribute("color","vec3");
   const seed=cell.x.mul(.75488).add(cell.y.mul(.56984)).add(tint.r.mul(13)).fract();
@@ -146,5 +148,6 @@ export function buildingSkin(map:Texture,glass:boolean,mask?:Texture):MeshStanda
   m.roughnessNode=mix(materialRoughness.clamp(.45,.99),light.mul(.068).add(glass?.048:.068),pane);
   m.emissiveNode=materialEmissive.mul(smoothstep(.35,.6,light));
   if(glass)installPlanarSurface(m,"glass",pane);
+  if(weather)installExteriorFilm(m,weather,kind,pane);
   return m;
 }

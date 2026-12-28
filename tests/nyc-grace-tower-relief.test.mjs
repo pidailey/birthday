@@ -1,0 +1,44 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {gunzipSync} from 'node:zlib';import {createHash} from 'node:crypto';import * as T from 'three';
+import {graceFarSource,prepareHistoricalCrown,historicalCrownFor} from '../src/nyc/historical-crown.ts';
+import {graceTowerRelief,graceDetailMaterials,buildGraceDetailMeshes} from '../src/nyc/landmarks/grace-tower-relief.ts';
+import {buildTileGeometry,disposeGroup} from '../src/nyc/mesh.ts';
+const source=graceFarSource(),detail=graceTowerRelief(source),hash=b=>createHash('sha256').update(b).digest('hex');
+const faceGroups=[[223,224],[117,118,271,272,438,459],[50,51],[203,204,243,244,449,454]],expectedReplaced=faceGroups.flat();
+const vkey=v=>v.map(x=>Math.round(x*1e8)).join(','),trikey=vs=>vs.map(vkey).sort().join('|');
+function manifold(tris){const e=new Map,d=new Set,f=new Set;for(const t of tris){const k=trikey(t);assert.ok(!f.has(k),'duplicate actual triangle');f.add(k);const [a,b,c]=t.map(v=>new T.Vector3(...v));assert.ok(b.sub(a).cross(c.sub(a)).length()>1e-10,'degenerate actual triangle');for(let i=0;i<3;i++){const a=vkey(t[i]),b=vkey(t[(i+1)%3]),k=[a,b].sort().join('|'),di=a+'|'+b;assert.ok(!d.has(di),'repeated directed edge');d.add(di);e.set(k,(e.get(k)||0)+1)}}assert.ok([...e.values()].every(n=>n===2),'source shell / separate decor not manifold');for(const di of d)assert.ok(d.has(di.split('|').reverse().join('|')),'inconsistent winding');return e.size}
+test('pinned original Gothic tower complete shell: exact unchanged 498 faces plus all ten closed recesses preserve global opposite edge incidence',()=>{
+ assert.ok(detail);assert.deepEqual([...detail.replaced],expectedReplaced);assert.equal(detail.faces.length,8210);assert.equal(detail.shellTriangles,3266);assert.equal(detail.ornamentTriangles,4944);assert.equal(detail.maxDepth,.231);
+ assert.deepEqual(detail.openings.map(o=>[o.side,o.feature]),[[0,'portal'],[0,'rose'],[0,'belfry lancet'],[0,'belfry lancet'],[1,'belfry lancet'],[1,'belfry lancet'],[2,'belfry lancet'],[2,'belfry lancet'],[3,'belfry lancet'],[3,'belfry lancet']]);
+ const untouched=source.triangles.filter((f,i)=>!detail.replaced.has(i)).map(f=>f.map(i=>source.vertices[i])),shell=untouched.concat(detail.faces.filter(f=>f.shell).map(f=>f.vertices));assert.equal(shell.length,3764);assert.equal(manifold(shell),5646);assert.equal(manifold(detail.faces.filter(f=>!f.shell).map(f=>f.vertices)),7416);
+ const oldVerts=new Set(source.vertices.map(vkey)),newVerts=new Set(shell.flat().map(vkey));assert.ok([...oldVerts].every(v=>newVerts.has(v)),'lost original historical boundary/source vertex');
+ const bounds=rows=>[0,1,2].flatMap(k=>[Math.min(...rows.map(v=>v[k])),Math.max(...rows.map(v=>v[k]))]);assert.deepEqual(bounds(shell.flat()).map(v=>Math.round(v*1e6)),bounds(source.vertices).map(v=>Math.round(v*1e6)));assert.equal(Math.max(...source.vertices.map(v=>v[1])),83.504);assert.equal(source.triangles.length,514);
+ const panes=detail.faces.filter(f=>f.role==='pane');assert.ok(panes.length>=64&&new Set(panes.map(f=>f.tint.join(','))).size>=6);assert.ok(detail.faces.some(f=>f.feature.includes('louver'))&&detail.faces.some(f=>f.feature.includes('tracery')));
+});
+test('every unique original detail vertex projects inward to the exact selected source face and no other historical source triangle crosses its cavity',()=>{
+ const originals=source.triangles.map(f=>f.map(i=>new T.Vector3(...source.vertices[i]))),scratch=new T.Vector3(),sideSeen=faceGroups.map(()=>new Set());let count=0,recessed=0,max=0,min=Infinity;
+ const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+ for(const f of detail.faces)for(const v of f.vertices){const k=vkey(v);if(sideSeen[f.side].has(k))continue;sideSeen[f.side].add(k);const selected=new Set(faceGroups[f.side]),[a,b,c]=originals[faceGroups[f.side][0]],normal=b.clone().sub(a).cross(c.clone().sub(a));normal.y=0;normal.normalize();const tangent=new T.Vector3(-normal.z,0,normal.x),project=q=>[q.clone().sub(a).dot(tangent),q.y];
+  // Barycentric projection with tolerance is defined at original exact
+  // source vertices and triangle edges where Ray.intersectTriangle can be
+  // numerically ambiguous. It independently finds the physical face point.
+  const p=new T.Vector3(...v),uv=project(p);let base;
+  for(const idx of selected){const t=originals[idx],q=t.map(project),den=cross(...q),s=cross(q[0],uv,q[2])/den,r=cross(q[0],q[1],uv)/den,z=1-s-r;
+   if(Math.min(s,r,z)>=-1e-7){base=t[0].clone().multiplyScalar(z).addScaledVector(t[1],s).addScaledVector(t[2],r);break}}
+  assert.ok(base,`Selected face projection invalid side ${f.side} ${v}`);const depth=base.clone().sub(p).dot(normal);assert.ok(depth>=-2e-5&&depth<=.23105,`Selected inward depth invalid ${depth}`);max=Math.max(max,depth);min=Math.min(min,depth);
+  if(depth>1e-6){recessed++;const ray=new T.Ray(p.clone().addScaledVector(normal,-.00003),normal);
+   for(let i=0;i<originals.length;i++)if(!selected.has(i)){const result=ray.intersectTriangle(...originals[i],false,scratch);if(result)assert.ok(result.distanceTo(ray.origin)>=depth-.00005,'Crossed different original source surface')}
+  }count++;
+ }
+ console.log('Exact source-inward rays',count,{recessed,maxDepth:max,minDepth:min});assert.ok(count>2000&&recessed>1000&&max>.23);
+});
+test('source pin falls back even on a previously cached mutated descriptor; PBR role materials share owner and dispose without touching borrowed texture',()=>{
+ const clone=structuredClone(source);assert.ok(graceTowerRelief(clone));clone.vertices[0][0]+=.0001;assert.equal(graceTowerRelief(clone),undefined);const tex=new T.Texture(),trim=new T.MeshStandardMaterial({map:tex,bumpMap:tex,vertexColors:true}),mat=new T.MeshStandardMaterial({vertexColors:true}),m={closeTrim:trim,closeStone:mat,closeWood:mat,closeRecess:mat,closeMetal:mat};
+ const p=graceDetailMaterials(trim);assert.equal(graceDetailMaterials(trim),p);assert.equal(p.marble.map,tex);assert.equal(p.marble.bumpMap,tex);assert.equal(p.pane.transmission,0);assert.equal(p.pane.ior,1.52);assert.equal(p.pane.metalness,0);
+ const built=buildGraceDetailMeshes(source,m);assert.ok(built&&built.replaced.size===16);assert.equal(built.meshes.reduce((n,o)=>n+o.geometry.attributes.position.count/3,0),8210);assert.ok(built.meshes.some(o=>o.material===p.pane)&&built.meshes.some(o=>o.material===p.marble));
+ let marble=0,pane=0,texture=0;p.marble.addEventListener('dispose',()=>marble++);p.pane.addEventListener('dispose',()=>pane++);tex.addEventListener('dispose',()=>texture++);for(const o of built.meshes)o.geometry.dispose();assert.equal(marble+pane+texture,0);trim.userData.cityDisposed=true;assert.equal(buildGraceDetailMeshes(source,m),undefined);trim.dispose();assert.deepEqual([marble,pane,texture],[1,1,0]);tex.dispose();mat.dispose();
+});
+test('actual admitted mapped source preserves exact untouched triangle coordinate multiset; incomplete render-owner assembly retains the original 514 source faces',async()=>{
+ const read=n=>readFileSync(new URL('../public/nyc-data/'+n,import.meta.url)),m=JSON.parse(read('manifest.json')),[pack,off,len]=m.tiles['10,4'],member=read(pack).subarray(off,off+len),buf=()=>member.buffer.slice(member.byteOffset,member.byteOffset+member.length),t=JSON.parse(gunzipSync(member)),b=t.b[216],only={...t,b:[b]};assert.equal(hash(JSON.stringify(b)),'81dbbf0e0311dac68a414b430940d586d58bb3a6bae87b412f0ac5026acb1978');await prepareHistoricalCrown(t,buf(),m);assert.equal(historicalCrownFor(t,b),source);const mat=new T.MeshStandardMaterial({vertexColors:true}),trim=new T.MeshStandardMaterial({vertexColors:true}),mats=new Proxy({},{get:(_,k)=>k==='closeTrim'?trim:mat}),g=buildTileGeometry(only,mats,false,t);
+ const rendered=g.children.filter(o=>o.name.startsWith('Historical source landmark')).flatMap(o=>{const p=o.geometry.attributes.position;return Array.from({length:p.count/3},(_,i)=>trikey(Array.from({length:3},(_,j)=>[p.getX(i*3+j),p.getY(i*3+j),p.getZ(i*3+j)])))}).sort(),expected=source.triangles.filter((f,i)=>!detail.replaced.has(i)).map(f=>trikey(f.map(i=>source.vertices[i].map(Math.fround)))).sort();assert.deepEqual(rendered,expected);assert.deepEqual(g.userData.historicalCrown,{sourceTriangles:460,loftTriangles:54,approximate:true});assert.equal(g.userData.graceTowerRelief.openingCount,10);disposeGroup(g);
+ trim.userData.cityDisposed=true;const fallback=buildTileGeometry(only,mats,false,t);assert.equal(fallback.userData.graceTowerRelief,undefined);assert.equal(fallback.children.some(o=>o.name.startsWith('Grace original building facades')),false);assert.equal(fallback.children.filter(o=>o.name.startsWith('Historical source landmark')).reduce((n,o)=>n+o.geometry.attributes.position.count/3,0),514);disposeGroup(fallback);trim.dispose();mat.dispose();
+});
