@@ -1,9 +1,10 @@
-import {BufferGeometry,Color,DoubleSide,InstancedMesh,Light,Mesh,MeshPhysicalMaterial,Scene,Vector3,
+import {BufferGeometry,Color,DoubleSide,InstancedBufferAttribute,InstancedMesh,Light,Mesh,MeshPhysicalMaterial,Scene,Vector3,
  type Camera,type Material,type Object3D,type SkinnedMesh,type Texture} from "three";
 import {traceAmbientSky} from "./photo-trace-sky.ts";
 import type {traceProfile} from "./photo-trace-policy.ts";
 type Limits=Pick<ReturnType<typeof traceProfile>,"maxBytes"|"maxTriangles"|"maxInstances">;
 type Pbr=MeshPhysicalMaterial&{isMeshBasicMaterial?:boolean;isShaderMaterial?:boolean};
+const traceTextureKeys=["map","emissiveMap","normalMap","roughnessMap","metalnessMap","alphaMap","transmissionMap","thicknessMap","clearcoatMap","clearcoatRoughnessMap"] as const;
 // Never sample a live/externally supplied device stream into a traced reflection.
 // Canvas textures enter only when their procedural generator explicitly opts in.
 export function traceSafeTexture(t:Texture|null|undefined){
@@ -26,7 +27,7 @@ function traceMaterial(source:Material){
  for(const key of ["opacity","roughness","metalness","emissiveIntensity","alphaTest","ior","transmission","thickness","attenuationDistance","clearcoat","clearcoatRoughness"] as const){
    if(typeof s[key]==="number"&&!Number.isNaN(s[key]))m[key]=s[key];
  }
- for(const key of ["map","emissiveMap","normalMap","roughnessMap","metalnessMap","alphaMap","transmissionMap","thicknessMap","clearcoatMap","clearcoatRoughnessMap"] as const){
+ for(const key of traceTextureKeys){
    const t=s[key] as (Texture&{isVideoTexture?:boolean})|null;
    // A live decoder or another GPU pass is not a frozen texture. Never fetch
    // device media or try to reconstruct a private screen for a still.
@@ -63,8 +64,10 @@ export function snapshotTraceScene(source:Scene,camera:Camera,limits:Limits){
  const ambient:Parameters<typeof traceAmbientSky>[0]=[];
  const asset=(m:Material)=>{let v=materials.get(m);if(!v){
    v=traceMaterial(m);materials.set(m,v);
-   for(const t of [v.map,v.normalMap,v.roughnessMap,v.metalnessMap,v.emissiveMap,v.alphaMap,v.clearcoatMap,v.transmissionMap]){
-    if(!t||maps.has(t))continue;maps.add(t);
+   // Use the same texture inventory as the transfer. All copied PBR maps,
+   // including thickness and clearcoat roughness, count toward the budget.
+   for(const key of traceTextureKeys){
+    const t=v[key];if(!t||maps.has(t))continue;maps.add(t);
     const data=t.image as {width?:number;height?:number}|null;
     textureBytes+=(data?.width??1)*(data?.height??1)*4;
     if(textureBytes>limits.maxBytes*1.5)fail();
@@ -107,13 +110,22 @@ export function snapshotTraceScene(source:Scene,camera:Camera,limits:Limits){
    const mesh=o as Mesh;if(!mesh.isMesh||!mesh.geometry?.getAttribute("position"))return;
    const src=Array.isArray(mesh.material)?mesh.material:[mesh.material];if(!src.some(traceVisible))return;
    if((mesh as Mesh&{isBatchedMesh?:boolean}).isBatchedMesh)throw Error("This batch format is not supported for still capture.");
-   const inst=mesh as InstancedMesh;count+=inst.isInstancedMesh?inst.count:1;if(count>limits.maxInstances)fail();
+   const inst=mesh as InstancedMesh;
+   if(inst.isInstancedMesh&&inst.count===0)return;
+   count+=inst.isInstancedMesh?inst.count:1;if(count>limits.maxInstances)fail();
    const geometry=geometryOf(mesh),material=Array.isArray(mesh.material)?src.map(asset):asset(src[0]);
    let clone:Mesh;
    if(inst.isInstancedMesh){
-    if(inst.count===0)return;
-    const item=new InstancedMesh(geometry,material,inst.count);item.instanceMatrix.copy(inst.instanceMatrix);
-    item.instanceColor=inst.instanceColor?inst.instanceColor.clone() as NonNullable<InstancedMesh["instanceColor"]>:null;instances.push(item);clone=item;
+    // Instanced meshes may reserve a large mutable pool: only the currently
+    // rendered prefix belongs to this frozen shot. Avoid copying inactive
+    // capacity or allocating geometry/material for an empty pool.
+    const item=new InstancedMesh(geometry,material,inst.count);
+    item.instanceMatrix.array.set(inst.instanceMatrix.array.subarray(0,inst.count*16));
+    if(inst.instanceColor){
+     const a=inst.instanceColor,n=Math.ceil(inst.count/a.meshPerAttribute)*a.itemSize;
+     item.instanceColor=new InstancedBufferAttribute(a.array.slice(0,n),a.itemSize,a.normalized,a.meshPerAttribute);
+    }
+    instances.push(item);clone=item;
    }else clone=new Mesh(geometry,material);
    clone.name=mesh.name;place(mesh,clone);world.add(clone);meshCount++;
   });

@@ -17,8 +17,8 @@ All four tyre contacts use [rendered road triangles](../src/nyc/surface-height.t
 | Resident vehicles | 16 | 9 |
 | Close models | 4 | 2 |
 | Draw calls | 6 | 6 |
-| Triangle budget | 15,552 | 8,624 |
+| Triangle budget (regression cap) | 46,400 | 24,200 |
 
-The largest templates have 1,354 close and 804 mid-distance triangles. Close models enter at 80 m and leave at 100 m. Paint, rubber, metal, glass and trim use five batches. Lamps share the metal batch. The sixth draw contains road contact shadows.
+The largest tested templates emit 8,126 close and 820 mid-distance triangles; the close tier has curved body panels, wheel arches, sculpted tyres/rims, compound glass, lamp optics and mirrors. Close models enter at 80 m and leave at 100 m. Paint, rubber, metal, glass and trim use five batches. Lamps share the metal batch. The sixth draw contains road contact shadows.
 
 Run `node --test tests/nyc-parked-vehicles.test.mjs tests/nyc-street-height.test.mjs tests/nyc-street-clearance.test.mjs` to check geometry, raycast agreement, clearance, the entrance walk and the West 46th Street overpass.

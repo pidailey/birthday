@@ -5,7 +5,7 @@ import type { CityMaterials } from "./materials.ts";
 import { tileOrigin, TILE, distanceToSegment, type Tile } from "./model.ts";
 import { CITY_SITE,withinProperty, onApproach } from "./site.ts";
 import {emitStreetSurfaceDetails,surfacePolygonFits} from "./street-surface-detail.ts";
-import {indexStreetPolygons,surfaceIndexes} from "./street-surface-index.ts";
+import {streetBuildingIndex,surfaceIndexes} from "./street-surface-index.ts";
 import {parkTurf} from "./park-grass.ts";
 import {supportedCover,ironBatch,type CoverPose} from "./street-iron.ts";
 import {dressedCurb} from "./curb-block.ts";
@@ -27,8 +27,7 @@ const C=(hex:number)=>{let c=palette.get(hex);if(!c){c=new THREE.Color(hex);pale
 function hash(s:string){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0}
 function choose(seed:number,values:number[]){return values[seed%values.length]}
 function distance(a:XZ,b:XZ){return Math.hypot(a.x-b.x,a.z-b.z)}
-const indexed=indexStreetPolygons;
-function contained(index:ReturnType<typeof indexed>,x:number,z:number){return index(x,z)}
+function contained(index:ReturnType<typeof streetBuildingIndex>,x:number,z:number){return index(x,z)}
 function nearbySegment(s:Segment,focus:XZ,r:number){return distanceToSegment(focus.x,focus.z,s.ax,s.az,s.bx,s.bz).distance<=r}
 const p=(x:number,y:number,z:number):P=>[x,y,z];
 
@@ -125,7 +124,7 @@ function segments(tile:Tile):Segment[]{
 // CPU-only spatial indices across successive near-detail focus rebuilds;
 // WeakMap ownership follows the retained tile and cannot retain evicted packs.
 const streetIndices=new WeakMap<Tile,ReturnType<typeof makeStreetIndex>>();
-function makeStreetIndex(tile:Tile){return {...surfaceIndexes(tile),buildings:indexed(tile.b.map(x=>x[5])),street:segments(tile),anchors:new Map<boolean,Anchor[]>(),validation:{token:undefined as object|undefined,cache:new Map<string,boolean>()}}}
+function makeStreetIndex(tile:Tile){return {...surfaceIndexes(tile),buildings:streetBuildingIndex(tile),street:segments(tile),anchors:new Map<boolean,Anchor[]>(),validation:{token:undefined as object|undefined,cache:new Map<string,boolean>()}}}
 function junction(c:Pick<Anchor,"segment"|"x"|"z">,street:readonly Segment[]){
  const s=c.segment;if(s.kind!==1)return false;
  const endpoints=[{x:s.ax,z:s.az},{x:s.bx,z:s.bz}];

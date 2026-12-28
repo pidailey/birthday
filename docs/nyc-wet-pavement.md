@@ -12,7 +12,8 @@ During the continuous weather transition, the absorptive damp film darkens
 and lowers roughness first. Coherent shallow depressions fill as wetness
 increases. Asphalt accepts more low-area pooling than sidewalks. Puddles
 flatten detail normals toward the actual pavement geometry, using the shared
-sky/environment reflection with dielectric specular response; wet film
+sky/environment reflection with dielectric specular response and, in High, the
+selected eligible live planar capture; wet film
 and puddles have separate roughness and darkening. The weather controller
 passes continuous wetness and rainfall separately. It keeps base material
 colour and roughness stable rather than darkening the whole pavement on the
@@ -21,9 +22,9 @@ existing weather clock gradually dries the spatial film and puddles.
 
 The physically small, world-anchored ripple normals are analytic. They only
 operate within 18 m of the camera, while raining and on pooled areas; no
-new particle mesh, texture sample, planar mirror, reflection render target
-or citywide post-processing pass is introduced. Both mobile and desktop use
-the same bounded shading graph. Far/dry surfaces skip the ripple calculation.
+new particle mesh or per-puddle geometry is introduced. High reflections share
+one clipped live planar view across compatible fragments; Baked retains the
+environment approximation. Protected devices keep their bounded fallback. Far/dry surfaces skip the ripple calculation.
 Shared field textures are released when the final associated pavement
 material is disposed, and weather uniforms are scoped to that world.
 
@@ -33,9 +34,9 @@ buried parcel slab under the glass residence. The same existing mapped
 road/walk geometry supplies every affected fragment; no puddle meshes,
 survey relocation, terrain edits, or collision changes. This does not
 infer true building overhang shelter, subsurface drainage or all
-surface elevations. It is not a full planar or screen-space reflection
-of surrounding individual façades; it shapes the original physically
-based environment reflection rather than faking a second scene.
+surface elevations. The [planar policy](reflections.md) limits High to one
+compatible visible plane with resident geometry; off-plane or unsupported
+fragments retain the original environment-based response.
 
 Focused deterministic tests evaluate dry/soaking/post-rain timing,
 roof and slope exclusions, wet-world uniform ownership, dry and wet

@@ -66,3 +66,36 @@ test("authored vision glass uses transmission rays; privacy glass remains opaque
  try{assert.equal(shot.meshCount,2);const [v,p]=shot.world.children.map(m=>m.material);assert.ok(v.transmission>.8&&v.thickness>0);assert.equal(v.ior,1.48);assert.equal(p.transmission,0);assert.equal(p.opacity,1);}
  finally{shot.dispose();}
 });
+
+test("trace copies only the active instance prefix and never budgets empty pools",()=>{
+ const g=new BoxGeometry(1,1,1),mat=new MeshStandardMaterial(),scene=new Scene();
+ const active=new InstancedMesh(g,mat,1024);
+ for(let i=0;i<3;i++){active.setMatrixAt(i,new Matrix4().makeTranslation(i,1,-2));active.setColorAt(i,new Color(i/3,.6,.7))}
+ active.count=3;scene.add(active);
+ const empty=new InstancedMesh(new BoxGeometry(1,1,1,20,20,20),mat,128);empty.count=0;scene.add(empty);
+ const shot=snapshotTraceScene(scene,new PerspectiveCamera(),{maxBytes:2000,maxTriangles:12,maxInstances:3});
+ try{
+  assert.equal(shot.meshCount,1);assert.equal(shot.triangles,12);assert.equal(shot.instanceCount,3);
+  const copy=shot.world.children[0];
+  assert.equal(copy.instanceMatrix.array.byteLength,3*16*4);assert.equal(copy.instanceColor.array.byteLength,3*3*4);
+  assert.deepEqual(copy.instanceMatrix.array,active.instanceMatrix.array.slice(0,48));
+  assert.deepEqual(copy.instanceColor.array,active.instanceColor.array.slice(0,9));
+  assert.notEqual(copy.instanceMatrix.array.buffer,active.instanceMatrix.array.buffer);
+  assert.notEqual(copy.instanceColor.array.buffer,active.instanceColor.array.buffer);
+  assert.equal(active.instanceMatrix.array.byteLength,1024*16*4);assert.equal(active.instanceColor.array.byteLength,1024*3*4);
+ }finally{shot.dispose();g.dispose();empty.geometry.dispose();mat.dispose();active.dispose();empty.dispose()}
+});
+test("tracing budget covers every transferred PBR map and deduplicates shared maps",()=>{
+ const one=new DataTexture(new Uint8Array(64*64*4),64,64),two=new DataTexture(new Uint8Array(64*64*4),64,64);
+ const g=new BoxGeometry(1,1,1),material=new MeshPhysicalMaterial({thicknessMap:one,clearcoatRoughnessMap:one}),scene=new Scene();
+ scene.add(new Mesh(g,material));
+ const limits={maxBytes:12000,maxTriangles:12,maxInstances:1};
+ const shot=snapshotTraceScene(scene,new PerspectiveCamera(),limits);
+ try{
+  assert.equal(shot.world.children[0].material.thicknessMap,one);
+  assert.equal(shot.world.children[0].material.clearcoatRoughnessMap,one);
+ }finally{shot.dispose()}
+ material.clearcoatRoughnessMap=two;
+ assert.throws(()=>snapshotTraceScene(scene,new PerspectiveCamera(),limits),/exceeds/);
+ g.dispose();material.dispose();one.dispose();two.dispose();
+});

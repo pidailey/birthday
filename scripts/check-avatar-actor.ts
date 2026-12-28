@@ -29,7 +29,7 @@ export async function checkAvatarActor(){
   if(o instanceof THREE.Mesh){metrics.meshes++;metrics.vertices+=o.geometry.getAttribute("position").count;metrics.triangles+=(o.geometry.index?.count??o.geometry.getAttribute("position").count)/3;}
   else if(o instanceof THREE.Sprite)metrics.tag=(o.material.map?.image as HTMLCanvasElement|undefined)?.width??0;
  });
- const expected=mobile?[23,2160,2936,256]:[23,3278,4894,512];
+ const expected=mobile?[23,5721,8864,256]:[23,14299,24576,512];
  assert(JSON.stringify(Object.values(metrics))===JSON.stringify(expected),"Native avatar LOD geometry differs: "+JSON.stringify(metrics));
  let kneeMin=0,hipMax=0,headTurn=0,blinkMin=1,blinkMax=0;
  try{

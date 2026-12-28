@@ -1,5 +1,7 @@
 # Manhattan living-city refinement
 
+The measured sections below record earlier geometry milestones. Current detailed people, cars and foliage are documented in [maximum-quality rendering](graphics-realism.md) and the current [vehicle budgets](nyc-parked-vehicles.md); do not substitute the historical per-car counts for current limits.
+
 The tree census, vehicle parking envelopes, rendered road/pavement sampling and original pedestrian rig remain authoritative. No geography, Mansion layout, collision behavior, saved positions, external service, licensed vehicle model or private content is added or modified. Trees, generic fictional vehicle shapes and wardrobe are original procedural artwork. The census source remains the NYC Open Data inventory documented in `manhattan-street.md`.
 
 ## Runtime additions

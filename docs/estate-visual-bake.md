@@ -1,5 +1,7 @@
 # Matched estate lighting and decorative optics
 
+> Historical matched bake evidence. Detached outdoor campus rooms are retired in the live game; active indoor rows and the retained offline archive remain separate. See [current reflections](reflections.md).
+
 The quiet garden, faceted dielectric chandelier, hollow wellness
 tumblers, physically scaled kitchen marble and cinema velvet are included
 in one matched bake. Offline fixed light transport uses two bounded

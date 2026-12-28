@@ -1,11 +1,10 @@
 import * as THREE from "three";
-import {surfaceIndexes,indexStreetPolygons} from "./street-surface-index.ts";
+import {surfaceIndexes,streetBuildingIndex} from "./street-surface-index.ts";
 import {renderedRoadHeight} from "./surface-height.ts";
 import {tileOrigin,type Tile} from "./model.ts";
 import {onApproach,withinProperty} from "./site.ts";
 import type {LocalClearance} from "./clearance.ts";
 
-const bounds=new WeakMap<Tile,ReturnType<typeof indexStreetPolygons>>();
 const dot=(x:number,z:number,s:number)=>{let v=Math.imul(x,0x9e3779b1)^Math.imul(z,0x6c8e9cf5)^s;v=Math.imul(v^v>>>15,0x85ebca6b);return ((v^v>>>13)>>>0)/4294967296};
 export function turfMaterial(){const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.89,side:THREE.DoubleSide,vertexColors:true});m.userData.cityTurf=true;return m}
 // Six folded, bent triangular faces per blade. No alpha squares or flat
@@ -28,7 +27,7 @@ export function parkTurf(tile:Tile,base:THREE.Group|undefined,material:THREE.Mes
   const geom=(base?.getObjectByName("Mapped parks") as THREE.Mesh|undefined)?.geometry;
   if(!material?.userData.cityTurf||!geom||!tile.parks.length)return null;
   const exact=renderedRoadHeight(geom),ix=surfaceIndexes(tile),o=tileOrigin(tile.id);
-  let buildings=bounds.get(tile);if(!buildings){buildings=indexStreetPolygons(tile.b.map(b=>b[5]));bounds.set(tile,buildings)}
+  const buildings=streetBuildingIndex(tile);
   const radius=mobile?12:21,spacing=mobile?.84:.64,accepted:{x:number;y:number;z:number;roll:number;scale:number;hue:number;distance:number}[]=[];
   for(let j=Math.floor((o.z+focus.z-radius)/spacing);j<=Math.floor((o.z+focus.z+radius)/spacing);j++)
     for(let i=Math.floor((o.x+focus.x-radius)/spacing);i<=Math.floor((o.x+focus.x+radius)/spacing);i++){

@@ -1,5 +1,7 @@
 # Outdoor cinema terrace: private local or shared party picture
 
+> Historical estate feature: the outdoor terrace is no longer mounted in the live game. Keep this record for the native offline fixture and bake provenance; see [current Manhattan exterior](nyc-exterior.md).
+
 The terrace remains private, local-file playback by default. Nothing is automatically transmitted or selected from a party. Approach the existing rear kiosk and tap its lower panel marked “Tap panel to view active party picture” to opt in, if a connected party is already transmitting an authorized video from the existing Drive auditorium session. Tap the panel again, or the local/leave keys, to return to the previously selected private file. A private video stays paused; the local image is restored without reopening it.
 
 Shared view **mirrors the native decoded picture only**. It is not an additional player or synchronized audio route. The auditorium retains its original playback, sound, transmission, permission, and buffer/recovery authority. The terrace cannot play, pause, seek, load or modify that media element, nor can it share local uploads, use an external URL, or duplicate sound. Audio-only streams, local files, solo/previews, disconnected peers, stale authority, and source changes are excluded. The opaque source capability exposes only frame dimensions/time/paused state and a bounded canvas-copy function; no media title, URL or transport interface is returned.

@@ -92,6 +92,16 @@ export function indexStreetPolygons(polys:readonly Poly[]){
 }
 
 
+// Near street dressing and procedural park ground use the identical immutable
+// tile-local building footprints. Build that index once, lazily, without
+// increasing the ordinary footstep/surface index's residency.
+const buildingIndexes=new WeakMap<Tile,ReturnType<typeof indexStreetPolygons>>();
+export function streetBuildingIndex(tile:Tile){
+  let index=buildingIndexes.get(tile);
+  if(!index){index=indexStreetPolygons(tile.b.map(b=>b[5]));buildingIndexes.set(tile,index)}
+  return index;
+}
+
 // Audio may classify underfoot using the same offline geography. "Gravel"
 // is the generic bare-ground fallback, not a material survey.
 const surfaceCache=new WeakMap<Tile,{walk:ReturnType<typeof indexStreetPolygons>;road:ReturnType<typeof indexStreetPolygons>;parks:ReturnType<typeof indexStreetPolygons>;path:ReturnType<typeof indexStreetPolygons>}>();

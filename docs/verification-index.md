@@ -9,7 +9,7 @@ roadmap items.
 
 | Area | Native source / entry point | Key verification |
 |---|---|---|
-| Maximum-quality rendering | [Graphics](graphics-realism.md), [photo mode](photo-mode.md) | Focused estate, city, foliage, tracing and planar tests; matched browser fixtures; native PC acceptance. |
+| Maximum-quality rendering | [Graphics](graphics-realism.md), [photo mode](photo-mode.md) | Focused estate, city, foliage, tracing and planar tests; `tests/webgpu-first.test.mjs`, `tests/photo-trace.test.mjs`, matched browser fixtures, native PC acceptance. |
 | Renderer startup and recovery | `src/rooms/runtime.ts`, `renderer-recovery.ts`, `canvas-mount.ts`, `annex-visibility.ts`, `interaction-warmup.ts` | `tests/renderer-lifecycle.test.mjs`, `canvas-mount.test.mjs`, `annex-visibility.test.mjs`; `scripts/check-world-regression.py` |
 | Baked light and reflections | `scripts/bake-lighting.mjs`, `compile-light-probes.ts`, `bake-reflections.ts`, `src/rooms/mansion/light-probes.ts`, `reflection-probes.ts` | `node scripts/bake-receipt.mjs --verify`; `node scripts/check-campus-probes.mjs` (also `--mobile`); `docs/resumable-bake.md` |
 | Cinema, gallery and virtual AV | `src/rooms/auditorium`, `src/audio.ts`, `src/net.ts` | `scripts/check-gallery-material-view.mjs`, `check-plant-pbr.mjs`, `check-studio-light.mjs`; `docs/gallery-pbr.md` |
@@ -37,6 +37,7 @@ Inspect subsequent main commits before modifying a module.
 - `16891fd` native procedural observatory chart; `fba78fc` saved-position validation.
 - `8740db5` read-only opt-in terrace party picture; `f4b622d` aperture-aware diffuse daylight.
 - `1ea31bc` local handset haptic preferences; `f062755` quiet garden, decorative glassware, velvet, material-sensitive indirect lighting, and matched 55 output bake.
+- `9210de9f` maximum-quality geometry, native WebGPU-first policy, software WebGPU traced image, planar/volume fixtures and [870/870 CI tests](https://github.com/pidailey/the-gng-house/actions/runs/52304242446). Physical whole-game PC acceptance remains separate.
 
 ## Acceptance and limitations
 

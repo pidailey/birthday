@@ -1,5 +1,7 @@
 # Scoped invalidation of cached estate sunlight
 
+> Retained cache-invalidation benchmark from the former outdoor campus. Those detached rooms are retired in active gameplay. Current shadow policy and participating-air effects are described in [cinematic rendering](nyc-cinematic-rendering.md).
+
 The existing 2048² cached directional shadow map remains unchanged. Before
 this change, movement in four detached rooms incremented the one global
 caster revision even if the shadow camera was focused far across the estate.

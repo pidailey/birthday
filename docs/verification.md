@@ -9,7 +9,7 @@ npm ci
 npm test
 node scripts/source-audit.mjs --assert-safe-textures --graph /tmp/birthday-source-graph.json
 node scripts/bake-receipt.mjs --verify
-npm run build
+npm run build -- --base=./
 node scripts/build-size-report.mjs --dist dist --out /tmp/birthday-build-size.json
 ```
 

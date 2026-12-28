@@ -10,7 +10,7 @@
 | Reflections | [Room-local probes](reflections.md), clipped live planar capture on eligible glass, wet surfaces and water, and evolving water normals. |
 | Ray/path | Local native WebGPU progressive capture of resident scene geometry in [Photo mode](photo-mode.md), not a continuous path-traced game renderer. |
 
-New desktop sessions request Ultra and Detail; saved selections and mobile recovery remain. The parcel foundation and paving no longer cover the mansion's coplanar floor or lift footprint; exterior levels and gate continuity are unchanged. Graphics quality, local decorative crowds and photo capture are not shared game state.
+New desktop sessions request Ultra and Detail; saved selections and mobile recovery remain. The parcel foundation and paving no longer cover the mansion's coplanar floor or lift footprint; exterior levels and gate continuity are unchanged. Street/turf share the retained tile footprint index; planar plane picking reuses transformed bounds; tracing copies only active instances and budgets transferred textures. Graphics quality, local decorative crowds and photo capture are not shared game state.
 
 Geographic footprints and validated measured roofs are unchanged. Façade, street and object detail is illustrative unless supported by mapped source data. Distant LOD, bounded resource residency and protected device modes remain; no claim of a measured 10× improvement, complete surveyed realism or physical hardware FPS.
 

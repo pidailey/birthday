@@ -1,5 +1,7 @@
 # Manhattan photographic PBR surface pass
 
+This preserves the earlier photographic PBR pass and source receipts. [Metric surfaces](nyc-metric-surfaces.md) and [High reflections](reflections.md) document the subsequent geometry, brick relief and bounded live planar additions.
+
 The active coarse and near façade paths use physically scaled original and CC0 finishes. Surveyed massing, structural clearance, material registration, city reflections, navigation and the glass Mansion stay intact.
 
 - Four existing photographic masonry families now use aligned packed AO/roughness data: red and brown brick, sandstone ashlar and weathered concrete. These are independently verified original [Poly Haven CC0](https://polyhaven.com/license) assets; see `public/nyc-data/textures/masonry/sources.json` for exact source URLs, source MD5/SHA-256, authors, metric spans, source metadata hashes, codec and output hashes. Total new static transfer is 235,540 bytes across four lossless 256px RGB WebP maps. There is no external runtime request. The offline acquisition tool is `python scripts/build-nyc-masonry-arm.py`.

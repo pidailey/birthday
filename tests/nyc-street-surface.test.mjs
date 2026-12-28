@@ -5,7 +5,7 @@ import {gunzipSync} from "node:zlib";
 import * as THREE from "three";
 import {pavementWearPixels,PAVEMENT_WEAR_SIZE,PAVEMENT_WEAR_METRES} from "../src/nyc/pavement-field.ts";
 import {paving,setWetness} from "../src/nyc/pavement.ts";
-import {indexStreetPolygons} from "../src/nyc/street-surface-index.ts";
+import {indexStreetPolygons,streetBuildingIndex} from "../src/nyc/street-surface-index.ts";
 import {surfacePolygonFits,surfaceDetailBudget,emitStreetSurfaceDetails,repairOutline,repairTerrainSafe} from "../src/nyc/street-surface-detail.ts";
 import {buildStreetDetail} from "../src/nyc/street-detail.ts";
 import {buildTileGeometry} from "../src/nyc/mesh.ts";
@@ -116,4 +116,21 @@ test("new repair seam vertices are supported by actual emitted road triangles, n
   base.traverse(x=>{if(x.isMesh)x.geometry.dispose()});
  }
  assert.ok(count>=250,"representative actual repaired edge samples");
+});
+
+test("street dressing and turf share one resident tile's exact building footprint index",()=>{
+ const tile=projectEstateSeam(load("7,4"));
+ assert.ok(tile.b.length>0);
+ const shared=streetBuildingIndex(tile),standalone=indexStreetPolygons(tile.b.map(b=>b[5]));
+ assert.equal(streetBuildingIndex(tile),shared);
+ // Weak owner identity, not tile-id string identity, makes a replacement
+ // projected tile get a fresh index while retaining the same footprint rule.
+ assert.notEqual(streetBuildingIndex({...tile}),shared);
+ let seed=13;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
+ for(let i=0;i<1000;i++){
+  const x=rand()*TILE,z=rand()*TILE,footprint=[{x:x-.1,z:z-.1},{x:x+.1,z:z-.1},{x:x+.1,z:z+.1},{x:x-.1,z:z+.1}];
+  assert.equal(shared(x,z),standalone(x,z));
+  assert.equal(shared.touchesPolygon(footprint),standalone.touchesPolygon(footprint));
+  assert.equal(shared.containsPolygon(footprint),standalone.containsPolygon(footprint));
+ }
 });

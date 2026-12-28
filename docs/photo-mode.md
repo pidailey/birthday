@@ -11,13 +11,8 @@ phone's House Map. Close it with Escape or Exit.
 - Select your current lens or 24, 35, 50 or 70 mm equivalent framing. Adjust
   exposure between -2 and +2 EV. This works with the existing renderer and
   quality setting. The shutter can also request a ray-traced still.
-- **Renderer** offers Rendered, Ray trace, Path trace and Path trace · Maximum.
-  Traced captures require native WebGPU and build a private BVH of current
-  visible resident geometry. Ray uses 8 samples/2 bounces, Path up to 96/8,
-  Maximum up to 1024/12 and 4K desktop resolution. Transparent glass uses
-  tagged optical materials; privacy glass and device/media textures are
-  excluded. Protected devices retain Rendered. Exit cancels the local job;
-  there is no upload or change to shared gameplay.
+- **Renderer** offers Rendered and [ray-traced stills](#ray-traced-stills).
+  Captures are local and leave shared gameplay unchanged.
 - The player, seat, real camera pose, party pose, listener and saved location
   remain unchanged. The presentation pose is applied to the existing render,
   then restored even if a draw throws.
@@ -36,12 +31,12 @@ phone's House Map. Close it with Escape or Exit.
 
 On supported WebGPU devices, choose a capture renderer before pressing the shutter. The game view remains rasterized while composing. **Ray trace** takes 8 samples per pixel with 2 bounces. **Path trace** takes 96 samples with 8 bounces on desktop. **Path trace · Maximum** takes 1,024 samples with 12 bounces, up to the current buffer size or 4K. Mobile has lower allocation and sample limits; protected Apple and WebGL paths keep ordinary PNG capture.
 
-Rays intersect the current loaded, visible meshes and instances. Camera, geometry and light transforms are frozen per shutter, not reused from a previous room. Supported PBR maps, glass, metal, emissive lighting and visibility affect the sampled paths. Shader-only sky, live raster reflections, animated media and unmarked canvas textures are not reconstructed. No private screens or media are fetched for tracing. This is WebGPU compute, not a claim of hardware ray cores. A scene exceeding safe limits is rejected rather than silently dropping geometry. Exit to cancel.
+Rays intersect the current loaded, visible meshes and instances. Camera, geometry and light transforms are frozen per shutter, not reused from a previous room. Supported authored PBR maps, tagged optical glass, metal, emissive lighting and visibility affect the sampled paths. The snapshot copies only active instanced-pool prefixes, excludes empty pools and budgets all transferred PBR maps; inactive transforms are not copied. Shader-only sky, live raster reflections, animated media and unmarked canvas textures are not reconstructed. No private screens or media are fetched for tracing. This is WebGPU compute, not a claim of hardware ray cores. A scene exceeding safe limits is rejected rather than silently dropping geometry. Exit to cancel.
 
 ## Verification
 
 Run the focused unit tests using
-`node --experimental-strip-types --test tests/photo-mode.test.mjs`.
+`node --experimental-strip-types --test tests/photo-mode.test.mjs tests/photo-trace.test.mjs`. Native WebGPU compute verification uses `node scripts/check-optical-bloom.mjs --trace`; a passed software fixture is not physical PC performance.
 With the game running on a loopback development server, use
 `python scripts/check-photo-mode.py --help` for the actual browser capture,
 player-pose preservation and local persistence check. Use a separate test

@@ -5,13 +5,14 @@ Instructions for any coding agent. This file is the single source of truth. Chat
 ## Start here
 
 - Read [README.md](README.md), then the [maintenance index](docs/maintenance-index.md). It is the architecture roadmap: source locations, room IDs, interaction anchors, the code map and the GitHub Pages workflow. Use its code map to open the right file directly instead of exploring.
+- Canonical GitHub: `pidailey/the-gng-house`, repository ID 1479137413. Verify the exact main head and authorized scope before publishing.
 - Do not read `package-lock.json`, `src/assets/` (generated bake data and images), `dist/` or `node_modules/` unless the task is about them.
 - There is no changelog file. Use `git log` for history.
 
 ## Commands
 
 - Install with `npm ci` and start locally with `npm run dev`.
-- Run `npm test` (Node's test runner on `tests/*.test.mjs`). It imports `.ts` files directly, so tested modules must not depend on the DOM, three.js or Vite-only imports.
+- Run `npm test` (Node's test runner on `tests/*.test.mjs`). It imports `.ts` files directly; headless Three.js geometry/math is supported. Keep pure logic DOM-free and use the existing browser fixtures for DOM or Vite-only rendering behavior.
 - Verify with `npm run build -- --base=./` and `git diff --check`.
 
 ## Reading and editing

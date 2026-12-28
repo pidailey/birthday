@@ -1,5 +1,7 @@
 # Manhattan near-façade architecture review
 
+> Retained isolated façade review and original evidence. The current geometry and optical additions are described in [metric surfaces](nyc-metric-surfaces.md).
+
 Isolated task `nyc-architectural-facade-pbr`, base `827e850bfaccb6c4fd9e2ed23842f40ce4331a7b`. Only `src/nyc/near-facade.ts`, the new `src/nyc/facade-architecture/` module and evidence, `tests/nyc-facade-architecture.test.mjs` and this note are changed. All 27 assigned read pins matched their immutable Git blobs/trees, including both data directory trees and their descendants. Primary integration and all shared street, pavement, tree, sky, weather, material, source-map, roof and gate code remain separate.
 
 ## Original architecture; measured geography unchanged
