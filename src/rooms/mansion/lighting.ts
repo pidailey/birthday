@@ -1,3 +1,4 @@
+import {isCityExterior} from "../../nyc/lighting-scope.ts";
 import {CHEF} from "./chef-layout.ts";
 import {SPA} from "./spa-layout.ts";
 import {suiteSkylightNode,wellnessSkylightNode,spaPrivacyNode} from "./window-daylight-node";
@@ -94,12 +95,15 @@ export class EstateSun extends DirectionalLight {}
 class EstateSunNode extends DirectionalLightNode {
   setupDirect(builder: NodeBuilder) {
     const light = super.setupDirect(builder);
+    // Retain the surveyed solar mask even when the ground is below
+    // estate zero. Only estate meshes need the room transmission model.
+    if(isCityExterior(builder.object)){
+      if(!light||!citySunReceives((builder.object as Mesh).material))return light;
+      const direct=vec3(light.lightColor as ReturnType<typeof vec3>);
+      return {...light,lightColor:direct.mul(citySunTransmission)};
+    }
     const exposure=builder.renderer.shadowMap.enabled&&builder.object.receiveShadow ? outdoors.add(interiorSun) : outdoors;
-    const direct=light&&vec3(light.lightColor as ReturnType<typeof vec3>).mul(exposure);
-    // A real shadow map disables the conservative fallback before draw.
-    // Private city materials are marked once; the Mansion, cinema and
-    // all existing fixed-light paths never sample this field.
-    return light && direct && { ...light, lightColor: citySunReceives((builder.object as Mesh).material)?direct.mul(citySunTransmission):direct };
+    return light && { ...light, lightColor: vec3(light.lightColor as ReturnType<typeof vec3>).mul(exposure) };
   }
 }
 EstateSun.registerNode(EstateSunNode);
@@ -110,6 +114,14 @@ EstateSun.registerNode(EstateSunNode);
 export class EstateSkyLight extends AmbientLight {}
 class EstateSkyLightNode extends AmbientLightNode {
   override setup(builder: NodeBuilder) {
+    const { colorNode } = this as unknown as { colorNode: ReturnType<typeof vec3> };
+    const context = builder.context as { irradiance: ReturnType<typeof vec3> };
+    const skyWrap=normalWorld.y.mul(.35).add(.65).clamp(.25,1).mul(.58);
+    if(isCityExterior(builder.object)){
+      const sky=citySunReceives((builder.object as Mesh).material)?colorNode.mul(citySkyTint):colorNode;
+      context.irradiance.addAssign(sky.mul(skyWrap));
+      return null;
+    }
     // Approximate the solid angle of each window wall as distance increases.
     // A broad diffuse component keeps indirect bounce on floors and ceilings.
     const aperture = (distance: Node<"float">, direction: Node<"vec3">) => {
@@ -135,15 +147,9 @@ class EstateSkyLightNode extends AmbientLightNode {
     const otherFill=normalWorld.y.max(0).mul(.34).add(.28).mul(atelierIndoors.mul(1.08).max(libraryIndoors.mul(.96)).max(chessIndoors.mul(.98)).max(arcadeIndoors.mul(.98)).max(fitnessIndoors.mul(.96)).max(receptionIndoors.mul(.94)).max(workshopIndoors.mul(.96)));
     const wellnessFill=wellnessSkylightNode(wellnessIndoors);
     const spaFill=spaPrivacyNode(spaIndoors);
-    const exterior = normalWorld.y.mul(.35).add(.65).clamp(.25,1).mul(outdoors).mul(.58);
-    const { colorNode } = this as unknown as { colorNode: ReturnType<typeof vec3> };
-    const context = builder.context as { irradiance: ReturnType<typeof vec3> };
+    const exterior=skyWrap.mul(outdoors);
     const inner=interior.add(otherFill).add(wellnessFill).add(spaFill);
-    // Measured sky-map chromaticity conditions the broad city diffuse
-    // fill only; do not add a second ambient emitter or re-light fixtures.
-    const city=citySunReceives((builder.object as Mesh).material);
-    const total=city?vec3(inner).add(citySkyTint.mul(exterior)):vec3(inner.add(exterior));
-    context.irradiance.addAssign(colorNode.mul(total).mul(legacyView.oneMinus()));
+    context.irradiance.addAssign(colorNode.mul(inner.add(exterior)).mul(legacyView.oneMinus()));
     return null;
   }
 }

@@ -1,3 +1,4 @@
+import {isCityExterior} from "../../nyc/lighting-scope.ts";
 import { readGalleryBake } from "../auditorium/gallery-light";
 import { AmbientLight, Data3DTexture, LinearFilter, type Group, type Scene } from "three";
 import { AmbientLightNode, type NodeBuilder } from "three/webgpu";
@@ -41,6 +42,7 @@ class ProbeLight extends AmbientLight {
 }
 class ProbeLightNode extends AmbientLightNode {
   override setup(builder: NodeBuilder) {
+    if(isCityExterior(builder.object))return null;
     const { field, volume } = this.light as ProbeLight;
     const extent = volume.size.map(n => n * volume.step) as Triple;
     const uv = positionWorld.sub(vec3(...volume.origin)).div(vec3(...extent));

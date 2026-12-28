@@ -1,3 +1,4 @@
+import {markCityExterior} from "./lighting-scope.ts";
 import {nearestStreetSegment} from "./street-query.ts";
 import {buildResidentCollision,residentCollisionHit,type ResidentCollision} from "./resident-collision.ts";
 import {markEstateSunCasterMoved} from "../rooms/mansion/sun-shadows.ts";
@@ -67,6 +68,7 @@ export class CityWorld {
   private water:THREE.Mesh|null=null;
   error="";
   constructor(parent:THREE.Object3D,readonly mobile:boolean){
+    markCityExterior(this.root);
     parent.add(this.root);this.vehicles=new VehicleFleet(this.root,this.mobile);this.root.name="Manhattan geographic scene";
     if(import.meta.env?.DEV&&new URLSearchParams(location.search).has("cityClearance"))this.debug=new ConflictView(this.root);
     this.people=new Pedestrians(this.root,mobile,(x,z,r)=>this.space.free(x,z,r)&&this.vehicles.walkable({x,z},r),(from,to,r)=>this.space.segmentFree(from,to,r)&&this.vehicles.sweep(from,to,r));

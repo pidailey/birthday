@@ -158,3 +158,55 @@ test("actual Charles Street fixed sightline sectors admit validated parked cars 
  assert.ok(enriched.some(v=>{const p=cityToEstate(v.box.x,v.box.z);return p.x< -60&&p.z>30&&p.z<48}));
  e.mesh.traverse(o=>{if(o.isMesh)o.geometry.dispose()});
 });
+
+test('both lamp clusters and bumper faces extend beyond the solid deck on each LOD',()=>{
+ for(const kind of kinds)for(const lod of ['near','mid']){
+  const model=vehicleGeometry(kind,lod),half=spec(kind).length/2;
+  for(const slot of ['lamp','trim'])for(const end of [-1,1]){
+   const {position,normal}=model[slot].attributes;
+   let facing=0;
+   for(let i=0;i<position.count;i++)if(end*position.getZ(i)>half&&end*normal.getZ(i)>.99)facing++;
+   assert.ok(facing>=6,kind+' '+lod+' '+slot+' '+end);
+  }
+  for(const g of Object.values(model))g.dispose();
+ }
+});
+
+test('vehicle contact follows sampled crossfall, fades within the approved bay and omits broken road patches',async()=>{
+ const {roadContact,contactBatch}=await import('../src/nyc/streetscape-vehicles/contact.ts');
+ const b={x:8,z:6,dx:0,dz:1,halfWidth:1.1,halfLength:2.4},o={x:512,z:1024};
+ const road=(x,z)=>3+.025*(x-8)-.04*(z-6),plane={y:3,sx:.025,sz:-.04};
+ const contact=roadContact(b,o,road,plane);
+ const m=new THREE.MeshBasicMaterial(),g=contactBatch([{contact}],m).geometry;
+ const {position,color}=g.attributes;
+ for(let i=0;i<position.count;i++){
+  const x=position.getX(i)-o.x,z=position.getZ(i)-o.z;
+  assert.ok(Math.abs(x-b.x)<=b.halfWidth+.0001&&Math.abs(z-b.z)<=b.halfLength+.0001);
+  assert.ok(Math.abs(position.getY(i)-road(x,z)-.008)<.0001);
+  if(i<5||i>=20||i%5===0||i%5===4)assert.equal(color.getW(i),0);
+ }
+ assert.ok(color.getW(12)>.7);assert.equal(g.index.count,96);
+ assert.equal(roadContact(b,o,(x,z)=>x===8&&z===6?null:road(x,z),plane),undefined);
+ assert.equal(roadContact(b,o,(x,z)=>road(x,z)+.06,plane),undefined);
+ g.dispose();m.dispose();
+});
+
+test('West 56th and Eighth admits nearby bays and preserves the resident fleet on movement',async()=>{
+ const {estateToCity}=await import('../src/nyc/site.ts');
+ const read=f=>readFileSync(new URL('../public/nyc-data/'+f,import.meta.url));
+ const [pack,offset,n]=JSON.parse(read('manifest.json')).tiles['11,-3'];
+ const e=entry(JSON.parse(gunzipSync(read(pack).subarray(offset,offset+n))));
+ const start=estateToCity(2736.33,-3017.93);
+ const parking=chooseVehicles(e,7,undefined,[],start);
+ assert.equal(parking.length,7);
+ const near=parking.filter(v=>Math.hypot(v.box.x-start.x,v.box.z-start.z)<60);
+ assert.ok(near.length>=4);
+ for(const v of parking)assert.ok(parkingFits(e.projected,v.pose.box));
+ const scene=new THREE.Group(),fleet=new VehicleFleet(scene,false),entries=new Map([['11,-3',e]]);
+ fleet.sync(entries,start,true,true,()=>true);
+ assert.equal(fleet.stats().vehicleNear,4);
+ assert.ok(scene.getObjectByName("Parked vehicle ground contact")?.geometry.index.count>=96);
+ fleet.sync(entries,{x:start.x+60,z:start.z},true,false,()=>true);
+ assert.ok(parking.every(v=>!fleet.walkable(v.box)));
+ fleet.dispose();e.mesh.traverse(m=>m.geometry?.dispose());
+});

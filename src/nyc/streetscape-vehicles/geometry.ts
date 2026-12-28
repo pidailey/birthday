@@ -105,8 +105,8 @@ export function vehicleGeometry(kind:Kind,lod:LOD):Parts{
   const tyreProfile=[[-d.tire*.5,d.radius*.57],[-d.tire*.5,d.radius*.92],[-d.tire*.37,d.radius],[d.tire*.37,d.radius],[d.tire*.5,d.radius*.92],[d.tire*.5,d.radius*.57]];
   const tire=near?new THREE.LatheGeometry(tyreProfile.map(([y,r])=>new THREE.Vector2(r,y)),12):new THREE.CylinderGeometry(d.radius,d.radius,d.tire,n,1);
   tire.rotateZ(Math.PI/2);tire.translate(a.x,d.radius,a.z);put("rubber",tire);
-  const sign=Math.sign(a.x),rim=new THREE.CylinderGeometry(d.radius*.60,d.radius*.60,.026,n,1);
-  rim.rotateZ(Math.PI/2);rim.translate(a.x+sign*(d.tire/2+.004),d.radius,a.z);put("metal",rim,near?0x55595a:tones.metal);
+  const sign=Math.sign(a.x),rim=new THREE.CircleGeometry(d.radius*.60,n);
+  rim.rotateY(sign*Math.PI/2);rim.translate(a.x+sign*(d.tire/2+.014),d.radius,a.z);put("metal",rim,near?0x55595a:tones.metal);
   if(near)for(let i=0;i<5;i++){
    const angle=i*Math.PI*2/5,c=Math.cos(angle),s=Math.sin(angle),x=a.x+sign*(d.tire/2+.022);
    const v=(r:number,h:number):V=>[x,d.radius+c*r-s*h,a.z+s*r+c*h];
@@ -116,21 +116,31 @@ export function vehicleGeometry(kind:Kind,lod:LOD):Parts{
   if(near){const hub=new THREE.CylinderGeometry(d.radius*.19,d.radius*.19,.037,8,1);
    hub.rotateZ(Math.PI/2);hub.translate(a.x+sign*(d.tire/2+.02),d.radius,a.z);put("trim",hub)}
  }
- for(const side of [-1,1]){
-  box("lamp",side*w*.70,d.deck-.17,half-.045,w*.28,.105,.075,0xb9c6ce);
-  box("lamp",side*w*.77,d.deck-.16,-half+.045,w*.23,.12,.075,0x983a35);
+ // The former boxes ended inside the solid deck. Place the visible
+ // faces outside the cap and inside the existing clearance envelope.
+ function fascia(slot:Slot,side:number,x:number,y:number,W:number,H:number,offset:number,color:number){
+  const z=side*(half+offset),l=x-W/2,r=x+W/2,b=y-H/2,t=y+H/2;
+  const p:V[]=[[l,b,z],[r,b,z],[r,t,z],[l,t,z]];
+  flat(slot,side>0?p:p.reverse(),color);
  }
- box("trim",0,.39,half-.045,d.width*.83,.13,.075);
- box("trim",0,.39,-half+.045,d.width*.83,.13,.075);
- box("trim",0,d.deck-.23,half-.04,d.width*.39,.12,.072);
+ for(const side of [-1,1]){
+  fascia("trim",1,side*w*.594,d.deck-.177,w*.36,.144,.007,0x20252a);
+  fascia("lamp",1,side*w*.594,d.deck-.165,w*.30,.084,.012,0xe2eaf0);
+  fascia("lamp",1,side*w*.735,d.deck-.165,w*.044,.083,.014,0xea9638);
+  fascia("lamp",-1,side*w*.61,d.deck-.19,w*.325,.134,.008,0xb42c2b);
+  fascia("lamp",-1,side*w*.56,d.deck-.177,w*.15,.036,.012,0xf5cbb6);
+  fascia("trim",side,0,.365,d.width*.79,.135,.006,0x282b2e);
+  fascia("metal",side,0,.442,d.width*.76,.018,.009,0x828c93);
+ }
+ fascia("trim",1,0,d.deck-.237,d.width*.388,.225,.008,0x15191b);
  // Generic embossed registration plate and front intake slats use only
  // planar external faces. No real licence plate data or manufacturer mark.
  for(const side of [-1,1]){
-  const z=side*(half+.003),plate:V[]=[[-.235,.385,z],[.235,.385,z],[.235,.494,z],[-.235,.494,z]];
+  const z=side*(half+.016),plate:V[]=[[-.235,.385,z],[.235,.385,z],[.235,.494,z],[-.235,.494,z]];
   flat("metal",side>0?plate:plate.reverse(),0xb8b8b1);
  }
  if(near)for(let i=0;i<4;i++){
-  const y=d.deck-.27+i*.024,z=half+.004;
+  const y=d.deck-.27+i*.024,z=half+.013;
   flat("metal",[[-w*.19,y,z],[w*.19,y,z],[w*.19,y+.006,z],[-w*.19,y+.006,z]],0x676b6c);
  }
  if(kind==="taxi")box("lamp",0,d.height-.067,0,.31,.134,.19,0xe9dcae);

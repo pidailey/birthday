@@ -14,6 +14,7 @@ parser.add_argument("--browser")
 parser.add_argument("--mobile",action="store_true")
 parser.add_argument("--clock",action="store_true")
 parser.add_argument("--route",action="store_true")
+parser.add_argument("--frames",action="store_true",help="Save streamed browser JPEGs and compositor timestamps for a walking route")
 parser.add_argument("--route-video-only",action="store_true",help="Record the continuous real walking route and stage JSON, without expensive separate still screenshots")
 parser.add_argument("--inbound",action="store_true",help="Separate cold-resume street-to-Mansion route; not a continuous round trip")
 parser.add_argument("--door-return",action="store_true",help="Separately validated close exterior entrance save, manual door tap and physical crossing (requires --inbound; not a street-to-door traverse)")
@@ -38,6 +39,7 @@ parser.add_argument("--tier",choices=["low","high"],default="high")
 parser.add_argument("--views",nargs="+",default=["charles"])
 parser.add_argument("--skies",nargs="+",default=["clear"])
 a=parser.parse_args()
+if a.frames and not a.route:parser.error("--frames requires --route")
 if a.stress and a.route:parser.error("Run stress and route as separate passes")
 if a.route_video_only and (not a.route or a.compare):parser.error("Video-only is for walking routes, not still-image comparison")
 if a.inbound and not a.route:parser.error("Inbound fixture requires --route")
@@ -100,7 +102,7 @@ def run(browser,view,sky):
     viewport=(dict(width=a.width,height=a.height) if a.width else
         dict(width=390,height=844) if a.mobile else dict(width=720,height=405))
     context=browser.new_context(viewport=viewport,has_touch=a.mobile,is_mobile=a.mobile,
-        **({"record_video_dir":str(target),"record_video_size":viewport} if a.route else {}))
+        **({"record_video_dir":str(target),"record_video_size":viewport} if a.route and not a.frames else {}))
     context.route("**/*",lambda r:r.continue_() if r.request.url.startswith((url,"blob:","data:")) else r.abort())
     context.add_init_script(path=Path(__file__).with_name("probe.js"))
     room=dict(version=5,x=x,z=z,yaw=yaw,floor=0,city=not(0<=x<=36 and -14<=z<=28))
@@ -115,6 +117,11 @@ def run(browser,view,sky):
       localStorage.setItem("birthday-save1",JSON.stringify(save));
       localStorage.setItem("birthday-gfx5",JSON.stringify(prefs));
       if(profile!==null)sessionStorage.setItem("manhattan-weather-profile-v1",JSON.stringify(profile));
+      // Suppress headless pointer recentering. Test turns still go through
+      // the same game listeners and sensitivity as physical mouse input.
+      window.addEventListener("mousemove",event=>{
+        if(event.isTrusted && document.pointerLockElement)event.stopImmediatePropagation();
+      },true);
       if(cap){
         const raf=requestAnimationFrame.bind(window),times=new WeakMap();
         window.requestAnimationFrame=cb=>raf(t=>{
@@ -214,7 +221,7 @@ def run(browser,view,sky):
         wait(f"Math.cos(Room.camera.rotation.y-({angle}))>.999 && Math.abs(Room.camera.rotation.x-({pitch}))<.03")
     def walk(key,condition):
         page.keyboard.down(key)
-        try:page.wait_for_function(condition,polling=50,timeout=240000)
+        try:page.wait_for_function(condition,polling=50,timeout=a.wait_ms)
         finally:page.keyboard.up(key)
         wait("Room.camera===firstCamera&&Room.scene===firstScene")
     try:
@@ -240,10 +247,16 @@ def run(browser,view,sky):
             page.evaluate("(fov)=>{Room.camera.fov=fov;Room.camera.updateProjectionMatrix()}",a.fov)
         serial=page.evaluate("Room.graphicsDiagnostics().drawSerial")
         wait(f"Room.graphicsDiagnostics().drawSerial>={serial+2}")
+        recorder=None
+        if a.frames:
+            from manhattan_frames import RouteFrames
+            recorder=RouteFrames(page,target)
         if view in ("vertical","asphalt") or a.route or a.stress:
             # Request pointer lock via a real user-gesture click, not an unsupported
             # programmatic lock that would require trusted activation.
-            page.mouse.click(viewport["width"]/2,viewport["height"]/2)
+            page.mouse.move(viewport["width"]/2,viewport["height"]/2)
+            page.mouse.down()
+            page.mouse.up()
             wait("document.pointerLockElement?.id==='stage'")
         if view in ("vertical","asphalt"):turn(yaw,1.05 if view=="vertical" else -.75)
         # Separate startup from the post-readiness measurement window. The probe
@@ -312,7 +325,9 @@ def run(browser,view,sky):
             "captures":sorted(p.name for p in target.glob("*.png") if p.name not in {"startup.png","failure.png"}),
             "stageMetrics":sorted(p.name for p in target.glob("*.json") if p.name!="startup.json"),
             "clockLimited":a.clock}
-        if a.route:
+        if recorder is not None:
+            result["recording"]=recorder.finish()
+        elif a.route:
             video=page.video
             context.close()
             closed=True

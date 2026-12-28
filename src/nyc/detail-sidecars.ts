@@ -130,7 +130,9 @@ export class CityDetailSidecars{
   private async fetchBytes(url:string,limit:number,headers?:HeadersInit){
     requireDetail(!this.disposed,"loader disposed.");
     const ctrl=new AbortController();this.controllers.add(ctrl);
-    const timer=setTimeout(()=>ctrl.abort(),10000);
+    // A cold graphics driver can block callbacks even after download.
+    // The procedural fallback stays visible while the optional data loads.
+    const timer=setTimeout(()=>ctrl.abort(),30000);
     try{
       const res=await this.request(url,{headers,cache:"force-cache",signal:ctrl.signal});
       requireDetail(res.status===200||res.status===206,"asset unavailable.");

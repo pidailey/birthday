@@ -114,3 +114,17 @@ test("the mounted fleet and streamed footprints leave the Charles Street walk an
  for(const [id,{mesh}] of entries){disposeGroup(mesh);space.drop(id)}
  mat.dispose();
 });
+
+test("city meshes ignore overlapping estate volumes even below the Mansion floor",async()=>{
+ const {Group,Mesh}=await import("three");
+ const {isCityExterior,markCityExterior}=await import("../src/nyc/lighting-scope.ts");
+ const scene=new Group(),city=new Group(),house=new Group(),tile=new Group(),street=new Mesh(),floor=new Mesh();
+ scene.add(city,house);city.add(tile);tile.add(street);house.add(floor);markCityExterior(city);
+ for(const p of [[57,.92,65],[-218,-2.3,193],[18,1,19]]){
+  street.position.set(...p);floor.position.set(...p);
+  assert.equal(isCityExterior(street),true);
+  assert.equal(isCityExterior(floor),false);
+ }
+ tile.removeFromParent();assert.equal(isCityExterior(street),false);
+ city.add(tile);assert.equal(isCityExterior(street),true);
+});

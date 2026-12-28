@@ -2,16 +2,19 @@ import * as THREE from "three";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
 import {tileOrigin,type Tile} from "../model.ts";
 import {capsuleHitsBox,sweepCapsule,toLocal,type Point,type VehicleBox} from "./collision.ts";
-import {vehicleGeometry,slots,type Parts,type Slot} from "./geometry.ts";
+import {contactBatch,roadContact} from "./contact.ts";
+import {vehicleGeometry,type Parts,type Slot} from "./geometry.ts";
 import {selectParking,wheelPlane,parkingFits,type ParkingPose} from "./parking.ts";
 import {spec,wheelAnchors,type Kind,type LOD} from "./recipes.ts";
 type TileEntry={projected:Tile;mesh:THREE.Group};
-type Parked={pose:ParkingPose;box:VehicleBox;matrix:THREE.Matrix4};
+type Parked={pose:ParkingPose;box:VehicleBox;matrix:THREE.Matrix4;contact?:Float32Array};
 type Mounted=Parked&{lod:LOD};
-const materialProps:Record<Slot,{roughness:number;metalness:number}>={
+type Finish=Exclude<Slot,"lamp">;
+const materialProps:Record<Finish,{roughness:number;metalness:number}>={
  paint:{roughness:.27,metalness:.27},rubber:{roughness:.92,metalness:0},metal:{roughness:.42,metalness:.56},
- glass:{roughness:.10,metalness:.23},trim:{roughness:.77,metalness:.04},lamp:{roughness:.29,metalness:.12}
+ glass:{roughness:.10,metalness:.23},trim:{roughness:.77,metalness:.04}
 };
+const finishes=Object.keys(materialProps) as Finish[];
 export function poseOnRoad(pose:ParkingPose,road:(x:number,z:number)=>number|null,origin:Point):Parked|null{
  const plane=wheelPlane(pose,road);if(!plane)return null;
  const b=pose.box,up=new THREE.Vector3(-b.dz*plane.sx-b.dx*plane.sz,1,b.dx*plane.sx-b.dz*plane.sz).normalize();
@@ -37,7 +40,7 @@ export function poseOnRoad(pose:ParkingPose,road:(x:number,z:number)=>number|nul
  // unusual slope. Admission will also re-run the padded polygon/edge test.
  if(w>d.width/2+.26||l>d.length/2+.26)return null;
  const box={...b,halfWidth:w,halfLength:l};
- return {pose:{...pose,box},box:{...global,halfWidth:w,halfLength:l},matrix};
+ return {pose:{...pose,box},box:{...global,halfWidth:w,halfLength:l},matrix,contact:roadContact(box,origin,road,plane)};
 }
 /** Exact barycentric height from the existing emitted road triangles.
  * One bounded tile-local grid replaces repeated full-mesh raycasts. The
@@ -60,7 +63,7 @@ export function renderedRoadHeight(g:THREE.BufferGeometry){
   }return best;
  };
 }
-export function chooseVehicles(entry:TileEntry,limit=1,admit?:(b:VehicleBox)=>boolean,existing:readonly Parked[]=[]){
+export function chooseVehicles(entry:TileEntry,limit=1,admit?:(b:VehicleBox)=>boolean,existing:readonly Parked[]=[],arrival?:Point){
  const road=entry.mesh.getObjectByName("Recorded streets"),out:Parked[]=[...existing];
  if(out.length>=limit)return out;
  if(!(road instanceof THREE.Mesh))return out;
@@ -75,7 +78,7 @@ export function chooseVehicles(entry:TileEntry,limit=1,admit?:(b:VehicleBox)=>bo
   const f=poseOnRoad(pose,height,o);
   if(f&&parkingFits(entry.projected,f.pose.box)&&(!admit||admit(f.box))){out.push(f);return out.length>=limit?true:"placed"}
   return false;
- },limit>1?out.map(p=>({x:p.box.x-o.x,z:p.box.z-o.z})):undefined);
+ },limit>1?out.map(p=>({x:p.box.x-o.x,z:p.box.z-o.z})):undefined,arrival);
  return out;
 }
 export function chooseVehicle(entry:TileEntry):Parked|null{return chooseVehicles(entry)[0]??null}
@@ -83,7 +86,8 @@ export function chooseVehicle(entry:TileEntry):Parked|null{return chooseVehicles
  * is a synchronous transaction, and never follows the near-detail focus.
  * Candidate selection runs at most once per new residency per update. */
 export class VehicleFleet{
- private readonly materials:Record<Slot,THREE.MeshStandardMaterial>;
+ private readonly contactMaterial=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+ private readonly materials:Record<Finish,THREE.MeshStandardMaterial>;
  private readonly models=new Map<string,Parts>();
  private readonly candidates=new Map<string,Parked[]>();
  private readonly enriched=new Set<string>();
@@ -94,7 +98,7 @@ export class VehicleFleet{
  private readonly mobile:boolean;
  constructor(parent:THREE.Object3D,mobile:boolean){
   this.parent=parent;this.mobile=mobile;
-  this.materials=Object.fromEntries(slots.map(slot=>[slot,slot==="paint"?new THREE.MeshPhysicalMaterial({vertexColors:true,...materialProps.paint,clearcoat:.88,clearcoatRoughness:.17}):new THREE.MeshStandardMaterial({vertexColors:true,...materialProps[slot]})])) as typeof this.materials;
+  this.materials=Object.fromEntries(finishes.map(slot=>[slot,slot==="paint"?new THREE.MeshPhysicalMaterial({vertexColors:true,...materialProps.paint,clearcoat:.88,clearcoatRoughness:.17}):new THREE.MeshStandardMaterial({vertexColors:true,...materialProps[slot]})])) as typeof this.materials;
   this.group.name="Illustrative parked vehicle fleet";parent.add(this.group);
  }
  private model(kind:Kind,lod:LOD){const key=kind+":"+lod,m=this.models.get(key);if(m)return m;const n=vehicleGeometry(kind,lod);this.models.set(key,n);return n}
@@ -118,7 +122,7 @@ export class VehicleFleet{
    const item=work.find(v=>!this.candidates.has(v.id)||admit&&v.d<=48&&!this.enriched.has(v.id));
    if(item){
     const {id,e,d}=item,rich=!!admit&&d<=48,old=this.candidates.get(id)??[];
-    try{this.candidates.set(id,chooseVehicles(e,rich?(this.mobile?4:7):1,admit,old))}catch{this.candidates.set(id,old)}
+    try{this.candidates.set(id,chooseVehicles(e,rich?(this.mobile?4:7):1,admit,old,rich?player:undefined))}catch{this.candidates.set(id,old)}
     if(rich)this.enriched.add(id);
    }
   }
@@ -134,10 +138,15 @@ export class VehicleFleet{
   if(desiredIdentity===identity(this.mounted)||desiredIdentity===this.rejectedIdentity)return;
   const group=new THREE.Group();group.name=this.group.name;
   try{
-   for(const slot of slots){
+   // Lenses and chrome share a glossy finish. The contact patch fits
+   // in the sixth draw and retires with the rest of the fleet.
+   const contact=contactBatch(next,this.contactMaterial);
+   if(contact)group.add(contact);
+   for(const slot of finishes){
     const parts:THREE.BufferGeometry[]=[];
     try{
-     for(const v of next){const src=this.model(v.pose.kind,v.lod)[slot];if(!src)continue;const g=src.clone().applyMatrix4(v.matrix);
+     const channels:Slot[]=slot==="metal"?["metal","lamp"]:[slot];
+     for(const v of next)for(const part of channels){const src=this.model(v.pose.kind,v.lod)[part];if(!src)continue;const g=src.clone().applyMatrix4(v.matrix);
       parts.push(g);
       if(slot==="paint"){const c=g.attributes.color,paint=new THREE.Color(v.pose.color);for(let i=0;i<c.count;i++)c.setXYZ(i,c.getX(i)*paint.r,c.getY(i)*paint.g,c.getZ(i)*paint.b)}
      }
@@ -154,5 +163,5 @@ export class VehicleFleet{
  sweep(from:Point,to:Point,r?:number){return !this.mounted.some(v=>sweepCapsule(v.box,from,to,r))}
  stats(){let triangles=0;this.group.traverse(o=>{if(o instanceof THREE.Mesh)triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3});
   return {vehicles:this.mounted.length,vehicleDraws:this.group.children.length,vehicleTriangles:triangles,vehicleNear:this.mounted.filter(v=>v.lod==="near").length}}
- dispose(){this.release(this.group);this.mounted=[];this.candidates.clear();this.enriched.clear();for(const m of this.models.values())for(const g of Object.values(m))g.dispose();this.models.clear();for(const m of Object.values(this.materials))m.dispose()}
+ dispose(){this.contactMaterial.dispose();this.release(this.group);this.mounted=[];this.candidates.clear();this.enriched.clear();for(const m of this.models.values())for(const g of Object.values(m))g.dispose();this.models.clear();for(const m of Object.values(this.materials))m.dispose()}
 }

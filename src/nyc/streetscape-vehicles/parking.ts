@@ -36,7 +36,7 @@ export function parkingFits(tile:Tile,box:VehicleBox){
 }
 type Segment={a:Point;b:Point;width:number;key:string;kind:number};
 const hash=(s:string)=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0};
-export function selectParking(tile:Tile,accept:(pose:ParkingPose)=>boolean|"placed"=()=>true,spread?:readonly Point[]):ParkingPose|null{
+export function selectParking(tile:Tile,accept:(pose:ParkingPose)=>boolean|"placed"=()=>true,spread?:readonly Point[],arrival?:Point):ParkingPose|null{
  const unique=new Map<string,Segment>();
  for(const [,kind,width,r] of tile.centers){
   if(!Number.isFinite(width)||width<=0||width>300||r.length<4||r.length%2||!r.every(Number.isFinite))continue;
@@ -52,14 +52,13 @@ export function selectParking(tile:Tile,accept:(pose:ParkingPose)=>boolean|"plac
    const id=tile.id+":"+s.key+":"+at+":"+side;candidates.push({s,at,side,id,rank:hash(id)})
   }
  }
- // At the entrance tile prefer the nearest *eligible* authored-street
- // candidate beyond the protected halo; elsewhere preserve seeded order.
- // This is a fixed geographic anchor, never focus-based vehicle movement.
+ // Keep the entrance sightlines fixed. Other rich tiles sample the
+ // arrival block once, in 8 m increments, before sector interleaving.
  const o=tileOrigin(tile.id),gate={x:cityStart.x-o.x,z:cityStart.z-o.z},nearGate=gate.x>=0&&gate.z>=0&&gate.x<TILE&&gate.z<TILE;
- const anchor=nearGate?gate:{x:TILE/2,z:TILE/2};
+ const anchor=nearGate?gate:arrival?{x:8*Math.round((arrival.x-o.x)/8),z:8*Math.round((arrival.z-o.z)/8)}:{x:TILE/2,z:TILE/2};
  const point=(c:typeof candidates[number])=>{const len=Math.hypot(c.s.b.x-c.s.a.x,c.s.b.z-c.s.a.z),t=c.at/len;return{x:c.s.a.x+(c.s.b.x-c.s.a.x)*t,z:c.s.a.z+(c.s.b.z-c.s.a.z)*t}};
  const dist=(c:typeof candidates[number])=>{const p=point(c);return Math.hypot(p.x-anchor.x,p.z-anchor.z)};
- candidates.sort((a,b)=>(nearGate?dist(a)-dist(b):0)||a.rank-b.rank||(a.id<b.id?-1:a.id>b.id?1:0));
+ candidates.sort((a,b)=>(nearGate||arrival?dist(a)-dist(b):0)||a.rank-b.rank||(a.id<b.id?-1:a.id>b.id?1:0));
  const ordered=candidates.slice(0,160);
  let sectors:typeof ordered[]=[ordered];
  if(spread){
