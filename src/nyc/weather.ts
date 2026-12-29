@@ -115,7 +115,8 @@ export function createCityWeather(scene:THREE.Scene,m:CityMaterials,sun:THREE.Di
         const profile:WeatherProfile={condition:rainy?"rain":cloudy?"cloudy":"clear",time:night>(probeProfile.time==="night"?.60:.78)?"night":"day"};
         probeProfile=profile;
         applyCityAtmosphere(m,profile,d,c.wet,sunDirection,c.rain);
-        setCitySkyTint(sky.setCapture(urbanSkyCapture(profile,d)));
+        const skyTint=sky.setCapture(urbanSkyCapture(profile,d));
+        setCitySkyTint(skyTint,sky.diffuseProfile());
         scene.userData.urbanSkyKey=night>.7?"night":profile.condition;
         const photo=sky.photoStatus();scene.userData.urbanSkyPhoto=photo.visible;scene.userData.urbanSkyPhotoSource=photo.source;scene.userData.urbanSkyPhotoWeight=photo.weight;
         scene.userData.urbanSkyHDR=m.road.envMap instanceof THREE.DataTexture;

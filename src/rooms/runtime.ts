@@ -807,6 +807,7 @@ function suspendGraphics(now){
   const wasPresented=visiblePose.live;
   if(visiblePose.lose(now)){
     try{rendererFaults.capture(rendererContext(wasPresented),frameStage,now)}catch{/* optional diagnostics cannot block recovery */}
+    saveBeforePagehide?.(); // Only the earlier safe walking checkpoint is eligible now.
     photoRequested=0;
     try{photoMode?.close()}catch{}
     releaseMovement();
@@ -832,19 +833,24 @@ var videoBudget=mobileVideoBudget&&(hasPhoneVideo()||tv.hasVideo()||PHN.held||wi
 var limit=videoBudget?30:(+G.fps||0);
 if(mobileVideoBudget&&studioFocus&&!tw)limit=Math.min(limit||30,30);
 var canDraw=(awake||sitting||echoOpen||tw||studioFocus)&&!window.WINFULL;
+// The explicit still holds only its own renderer until completion or
+// cancellation retirement. Recovery's replacement can present independently.
+// Keep real device/queue loss detection and shared simulation live.
+var traceOwned=photoMode?.tracingFor?.(renderer);
+var roomSubmission=canDraw&&!traceOwned;
 output.checkLoss?.();
 if(canDraw&&output.native&&!output.lost&&output.backlog.failed){
   output.lost=true;
   output.reason="queue-failed";
   console.warn("GPU room frame completion failed");
 }
-if(stalled(now,canDraw&&output.native&&!output.lost&&!output.backlog.ready,output.backlog.completed)){
+if(stalled(now,roomSubmission&&output.native&&!output.lost&&!output.backlog.ready,output.backlog.completed)){
   output.lost=true;
   output.reason="queue-stalled";
   console.warn("GPU queue stopped completing room frames");
 }
 if(output.lost){recovery?.presented(now,false,0);suspendGraphics(now);last=now;return;}
-if(visiblePose.observe(output,!!canDraw,output.backlog.completed,now)){
+if(visiblePose.observe(output,!!roomSubmission,output.backlog.completed,now)){
   releaseMovement();last=now;
   if(restoredHintPending){
     restoredHintPending=false;
@@ -853,14 +859,15 @@ if(visiblePose.observe(output,!!canDraw,output.backlog.completed,now)){
     setTimeout(()=>{if(output===presented&&poseReady())hint.style.opacity=0},2500);
   }
 }
-if(recovery?.trackingPresentation)recovery.presented(now,!!canDraw&&poseReady(),output.backlog.completed);
+if(recovery?.trackingPresentation)recovery.presented(now,!!roomSubmission&&poseReady(),output.backlog.completed);
 if(!canDraw){
   frameMeter.reset();
   resolution.clearSamples();
 }
 var rawDt=poseReady()?Math.max(0,(now-last)/1000):0,dt=Math.min(rawDt,.05),spd=0;
 last=now;
-if(poseReady()){
+if(traceOwned&&!photoMode?.active)releaseMovement();
+if(poseReady()&&(!traceOwned||photoMode?.active)){
 window.updatePartyAvatars?.(dt);
 var drag=gesture.drag();
 document.pointerLockElement===stage&&(!(awake||sitting)||echoOpen||window.PhoneIntro&&PhoneIntro.active&&PhoneIntro.active())&&document.exitPointerLock();if(photoMode?.active){photoMode.step(dt);mdx=mdy=0;}else if(tw)twStep(visiblePose.time(now));else if(awake){var walkDt=rawDt<.25?Math.min(rawDt,.12):0;var f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),yr=0;if(drag){var dx=(drag.x-drag.x0)/(.22*innerWidth)*movement.lookSensitivity,dy=(drag.y-drag.y0)/(.18*LVH())*movement.walkSensitivity;dx=stick(dx)
@@ -941,9 +948,9 @@ if(interactionHintDue(now)){
 if(!guideReady&&awake){guideReady=true;window.dispatchEvent(new Event("guide:ready"))}window.DRW&&DRW.step();window.LAPF&&window.LAPF();
 if(videoBudget)resolution.clearSamples();
 var gpuAge=output.backlog.oldestAge(now);
-if(canDraw)frameMeter.observeQueue(gpuAge);
-if(canDraw&&G.drs&&!videoBudget)resolution.observeQueue(gpuAge,output.backlog.pending,now,limit);
-var drawRoom=canDraw&&!output.lost&&output.backlog.ready&&roomDrawDue(now,limit);
+if(roomSubmission)frameMeter.observeQueue(gpuAge);
+if(roomSubmission&&G.drs&&!videoBudget)resolution.observeQueue(gpuAge,output.backlog.pending,now,limit);
+var drawRoom=roomSubmission&&!output.lost&&output.backlog.ready&&roomDrawDue(now,limit);
 if(drawRoom){
 frameStage="scene-preparation";
 try{
@@ -985,6 +992,7 @@ roomReflections.update(camera.position.y,camera.position.x,camera.position.z,zon
   output.backlog.submitted(now);
   frameMeter.observePhases(submitStart-cpuStart,performance.now()-submitStart);
   frameStage="post-draw";
+  try{rememberStanding(zone,actualFloor,visiblePose.live&&!output.backlog.failed)}catch{/* optional checkpoint cannot fail a rendered frame */}
   var frameGap=frameMeter.record(now);
   let transparency=transparentCoverage.stats;
   try{
@@ -1192,23 +1200,38 @@ addEventListener("room:computer",()=>photoMode.close(),{signal:runtimeSignal});
 addEventListener("studio:focus",()=>photoMode.close(),{signal:runtimeSignal});
 requestAnimationFrame(tick);
 var svT=0;
-var lastRoomSave="",lastStoredSave="",holdStreetSave;
+var lastRoomSave="",lastStoredSave="",holdStreetSave,lastStanding,standingDirty=false;
+// Keep one walking checkpoint in memory between throttled writes. A seat,
+// photo camera, lift or invisible replacement must never become that pose.
+function rememberStanding(zone,knownFloor,ready=poseReady()){
+  if(!ready||!awake||tw||sitting||echoOpen||studioFocus||cupBusy||window.WINFULL||photoMode?.active||photoMode?.tracingFor?.(renderer)||PHN.held||window.PhoneIntro?.active())return false;
+  const {x,z}=camera.position;
+  zone??=houseZone(x,z);
+  if(!zone||zone==="speaker-gallery"||zone==="elevator")return false;
+  const floor=knownFloor??floorHeight(x,z);
+  if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(floor)||!Number.isFinite(yaw))return false;
+  const wing=home.inWing,city=home.onStreet,p=lastStanding;
+  if(p&&p.x===x&&p.z===z&&p.floor===floor&&p.yaw===yaw&&p.zone===zone&&p.wing===wing&&p.city===city)return true;
+  if(zone==="auditorium"&&!canSaveCinemaStanding({x,z,floor}))return false;
+  const next=lastStanding??={};
+  next.x=x;next.z=z;next.floor=floor;next.yaw=yaw;next.zone=zone;next.wing=wing;next.city=city;
+  next.holdStreet=!!holdStreetSave?.(camera.position);
+  standingDirty=true;
+  return true;
+}
 function saveRoom(){
-  if(!poseReady()||!awake||tw||sitting||echoOpen||studioFocus||window.WINFULL||photoMode?.active)return;
-  const saveZone=houseZone(camera.position.x,camera.position.z);
-  if(["speaker-gallery","elevator"].includes(saveZone))return;
   try{
+    if(!rememberStanding()&&!standingDirty)return;
+    if(!lastStanding)return;
+    const {x,z,floor,yaw,wing,city,holdStreet}=lastStanding;
     var key="birthday-save1",stored=localStorage.getItem(key);
     if(!stored)return;
-    var x=camera.position.x,z=camera.position.z,floor=floorHeight(x,z);
-    if(![x,z,floor,yaw].every(Number.isFinite))return;
-    if(saveZone==="auditorium"&&!canSaveCinemaStanding({x,z,floor}))return;
-    var room={version:5,L,x,z,floor,yaw,wing:home.inWing,...(home.onStreet?{city:true}:{})};
+    var room={version:5,L,x,z,floor,yaw,wing,...(city?{city:true}:{})};
     var state=JSON.stringify(room);
-    if(stored===lastStoredSave&&state===lastRoomSave)return;
+    if(stored===lastStoredSave&&state===lastRoomSave){standingDirty=false;return;}
     var save=JSON.parse(stored);
     if(save?.v!==1)return;
-    if(holdStreetSave?.(camera.position)&&streetSave(save.room)){
+    if(holdStreet&&streetSave(save.room)){
       room={...save.room,L};
       state=JSON.stringify(room);
     }
@@ -1219,7 +1242,8 @@ function saveRoom(){
     }
     lastStoredSave=stored;
     lastRoomSave=state;
-  }catch(e){}
+    standingDirty=false;
+  }catch(e){} // Keep an unwritten checkpoint eligible for retry.
 }
 function startSaver(){
   if(svT)return;
@@ -1228,6 +1252,7 @@ function startSaver(){
   document.addEventListener("visibilitychange",function(){if(document.hidden)saveRoom()},{signal:runtimeSignal});
 }
 async function resumeRoom(r){
+  lastStanding=null;standingDirty=false;lastRoomSave=lastStoredSave="";
   if(r?.L&&typeof r.L==="object"){
     for(var k in L)if(r.L[k]!=null)L[k]=r.L[k];
   }
@@ -1251,13 +1276,17 @@ return {
     AU.init();
     AU.amb(1);
     if(streetSave(state?.resume))state.progress?.("street");
+    // Restoring a saved street position yields to RAF. If the device was
+    // lost during that wait, recovery may already have retired the scene
+    // effects. Finish installing the pose; the replacement's first draw
+    // can warm the visible scene without touching retired resources.
     if(!await resumeRoom(state?.resume||{}))return;
     mobileCityBootReady=true;
     state.progress?.("warmup");
     if(mobileVideoBudget&&(document.hidden||output.lost))pauseRestoredMobileCity();
-    else home.city.update(camera,performance.now(),0,warmCityVisible(mobileVideoBudget,home.onStreet,houseZone(camera.position.x,camera.position.z)),false,G,0,false,output.backlog.ready);
+    else if(!output.lost)home.city.update(camera,performance.now(),0,warmCityVisible(mobileVideoBudget,home.onStreet,houseZone(camera.position.x,camera.position.z)),false,G,0,false,output.backlog.ready);
     // Start the restored room’s compact reflection request during warm-up, not after the first view.
-    roomReflections.update(camera.position.y,camera.position.x,camera.position.z,houseZone(camera.position.x,camera.position.z),home.city.weather.day.strength,home.liftDestination);
+    if(!output.lost)roomReflections?.update(camera.position.y,camera.position.x,camera.position.z,houseZone(camera.position.x,camera.position.z),home.city.weather.day.strength,home.liftDestination);
     // WebGL compiles on first draw. Never force hidden rooms into the render list.
     if(output.native&&!mobileVideoBudget&&!output.lost){
       home.view(camera,houseZone(camera.position.x,camera.position.z),home.city.weather.day);
@@ -1282,9 +1311,11 @@ return {
     lastPh=Math.floor(headBob/Math.PI);
     startSaver();
     try{refresh()}catch(e){}
-    hint.textContent=mlOk?"WASD or arrows to move. Click to look. Esc frees the cursor for the TV.":"Drag to turn or walk. Tap to interact.";
-    hint.style.opacity=1;
-    setTimeout(function(){if(!output.lost)hint.style.opacity=0},3500);
+    if(!output.lost){
+      hint.textContent=mlOk?"WASD or arrows to move. Click to look. Esc frees the cursor for the TV.":"Drag to turn or walk. Tap to interact.";
+      hint.style.opacity=1;
+      setTimeout(function(){if(!output.lost)hint.style.opacity=0},3500);
+    }
   }
 };
 }

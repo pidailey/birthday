@@ -2,7 +2,7 @@ import { Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapp
 import { Fn, If, equirectUV, mix, positionLocal, smoothstep, texture, uniform, vec3 } from "three/tsl";
 import { installSky } from "../rooms/sky.ts";
 import type { WeatherDay } from "./weather-state.ts";
-import {CitySkyDome,skyDomeWeight,type SkyCapture} from "./sky-dome.ts";
+import {CitySkyDome,skyDomeWeight,rotateSkyDiffuse,type SkyCapture} from "./sky-dome.ts";
 import {graphicsNative,clearSkyProbeYaw} from "./sky.ts";
 
 const clamp=(v:number)=>Math.max(0,Math.min(1,v));
@@ -112,6 +112,7 @@ export function installCityCumulus(scene:Scene,solar:Vector3,mobile:boolean){
     photoRotation.value.set(Math.cos(yaw),Math.sin(yaw));photoPeak.value.copy(dome.peak);
     drift.value.set((now*.0000021)%1,(-now*.00000077)%1);
   },{setCapture(capture:SkyCapture|null){if(dome.set(capture))photoMix.value=0;return dome.tint},
+    diffuseProfile(){return rotateSkyDiffuse(dome.diffuse,dome.status().key==="clear"?-clearSkyProbeYaw(solar):0)},
     photoStatus(){return {...dome.status(),weight:photoMix.value,visible:photoMix.value>.01}},
     dispose(){dome.dispose();map.dispose();original.dispose()}});
 }

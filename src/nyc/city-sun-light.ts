@@ -1,7 +1,8 @@
 import {DataTexture,LinearFilter,Vector2,Vector3,type Material} from "three";
 import type {Node} from "three/webgpu";
-import {Fn,If,float,mix,positionWorld,renderGroup,smoothstep,texture,uniform} from "three/tsl";
+import {Fn,If,float,mix,normalWorld,positionWorld,renderGroup,smoothstep,texture,uniform,vec3} from "three/tsl";
 import {CITY_SHADOW_SIZE,CITY_SHADOW_SPAN,cityShadowWindow,rasterCityShadows,type ShadowWindow} from "./city-shadow-field.ts";
+import type {SkyDiffuse} from "./sky-dome.ts";
 import type {Tile} from "./model.ts";
 
 // One local world atlas, stable binding. Resampling only attenuates the
@@ -30,14 +31,42 @@ export const cityAirSunVisibility=Fn(([point]:[Node<"vec3">])=>{
   return result;
 });
 export const citySunTransmission=cityAirSunVisibility(positionWorld);
-export const citySkyTint=uniform(new Vector3(1,1,1)).setGroup(renderGroup);
-export function setCitySkyTint(rgb:{x:number;y:number;z:number}){citySkyTint.value.set(rgb.x,rgb.y,rgb.z)}
+const skyTint=uniform(new Vector3(1,1,1)).setGroup(renderGroup);
+const skySideX=uniform(new Vector3()).setGroup(renderGroup),skySideZ=uniform(new Vector3()).setGroup(renderGroup);
+// Reuse the existing city-only diffuse receiver. Two normal dot terms
+// reconstruct a bounded low-order horizontal irradiance gradient, with
+// neither another light nor a new material texture/sample.
+export const citySkyTint=skyTint.mul(vec3(1).add(skySideX.mul(normalWorld.x)).add(skySideZ.mul(normalWorld.z)).clamp(.72,1.28));
+export function setCitySkyTint(rgb:{x:number;y:number;z:number},diffuse?:SkyDiffuse){
+  skyTint.value.set(rgb.x,rgb.y,rgb.z);
+  if(diffuse){
+    // Updates already run on the existing 120 ms weather clock; ease
+    // captures appearing after asynchronous load instead of flash-tinting
+    // every facade. No per-update Vector3 allocation.
+    const settle=(a:Vector3,b:{x:number;y:number;z:number})=>a.set(a.x+(b.x-a.x)*.30,a.y+(b.y-a.y)*.30,a.z+(b.z-a.z)*.30);
+    settle(skySideX.value,diffuse.x);settle(skySideZ.value,diffuse.z);
+  }
+  else{skySideX.value.set(0,0,0);skySideZ.value.set(0,0,0)}
+}
+const markedReceivers=new WeakSet<Material>();
+export function markCitySunReceiver(material:Material){
+  if(markedReceivers.has(material))return;
+  markedReceivers.add(material);
+  material.userData.citySunReceiver=true;
+  // Three's common renderer deliberately excludes userData from the
+  // program key. Isolate the city-only direct/diffuse branch from otherwise
+  // identical private PBR materials, without splitting each city material
+  // into a unique pipeline. Preserve an authored key if present.
+  const previous=material.customProgramCacheKey;
+  material.customProgramCacheKey=function(){return previous.call(this)+"|city-sun-receiver"};
+  material.needsUpdate=true;
+}
 export function bindCitySunReceivers(materials:Record<string,Material>){
   for(const [key,material] of Object.entries(materials)){
     // Water and distant impostors retain their existing appearance. The
     // marked instances are private city materials, not estate finishes.
     if(key==="water"||key==="far"||!(material as Material&{isMeshStandardMaterial?:boolean}).isMeshStandardMaterial)continue;
-    material.userData.citySunReceiver=true;
+    markCitySunReceiver(material);
   }
 }
 export function citySunReceives(material:Material|Material[]|undefined){

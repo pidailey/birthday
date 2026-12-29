@@ -4,6 +4,7 @@ import {TRACE_BUDGET_MESSAGE,type TraceMode} from "./photo-trace-policy.ts";
 import {PhotoPose,PHOTO_FOCALS,photoFocalForFov,photoVerticalFov} from "./photo-pose.ts";
 import type {GroundPoint} from "./navigation-model.ts";
 import {createPhotoView} from "./photo-view.ts";
+import {createPhotoTraceOwner} from "./photo-trace-owner.ts";
 import {PHOTO_DOF,photoFocusForZone,photoPresentFocus,type PhotoDepthOfField} from "./photo-depth-of-field.ts";
 import {capturePhoto,snapshotPhotoCanvas} from "./photo-capture.ts";
 import {createPhotoAlbum,makeLocalPhoto,photoFilename,type LocalPhoto} from "../photo-album.ts";
@@ -29,7 +30,8 @@ export function createPhotoMode(hooks:Hooks){
  let requested=false,busy=false,albumOpen=false,version=0;
  let album:ReturnType<typeof createPhotoAlbum>|undefined,photos:LocalPhoto[]=[],lastPhoto:LocalPhoto|undefined,unsaved:LocalPhoto|undefined;
  let selected:string|undefined,previewUrl:string|undefined,previousFocus:HTMLElement|null=null;
- let statusText="",traceMode:TraceMode|"frame"="frame",traceQuality:"standard"|"maximum"="standard",traceAbort:AbortController|undefined;
+ let statusText="",traceMode:TraceMode|"frame"="frame",traceQuality:"standard"|"maximum"="standard";
+ const traceOwner=createPhotoTraceOwner<WebGPURenderer>();
  let focusM=3.5,fNumber=0;
  const keys=new Set<string>(),held=new Map<number,Direction>();
  let look:{id:number;x:number;y:number}|undefined;
@@ -135,7 +137,7 @@ export function createPhotoMode(hooks:Hooks){
   }catch(error){
    if(current()&&token===version){
     const message=error instanceof Error?error.message:"";
-    const safe=["Tracing requires WebGPU.","No visible geometry to trace.","Trace did not converge.",TRACE_BUDGET_MESSAGE,"Trace timed out. Use Ray trace or Capture PNG."];
+    const safe=["Tracing requires WebGPU.","A traced capture is already running.","No visible geometry to trace.","Trace did not converge.",TRACE_BUDGET_MESSAGE,"Trace timed out. Use Ray trace or Capture PNG."];
     setStatus(traced?(safe.includes(message)?message:"Traced capture unavailable. Select Rendered to capture the game view."):"Screenshot export unavailable. Try SDR display or lower render quality.");
    }
   }finally{
@@ -186,7 +188,7 @@ export function createPhotoMode(hooks:Hooks){
    traceQuality=value==="maximum"?"maximum":"standard";
    traceMode=hooks.tracing?.()?(value==="ray"?"ray":value==="path"||value==="maximum"?"path":"frame"):"frame";
    updateFocusControls();
-   setStatus(traceMode==="frame"?"Rendered game view.":"Traces the visible scene locally. Exit to cancel.");
+   setStatus(traceMode==="frame"?"Rendered game view.":"Traces the local scene. Rendering pauses during capture. Exit to cancel.");
   };
   $("#photo-bookmark").onclick=()=>{
    if(!pose)return;
@@ -283,7 +285,7 @@ export function createPhotoMode(hooks:Hooks){
  }
  function close(){
   if(!pose)return;
-  traceAbort?.abort();traceAbort=undefined;pose=undefined;version++;requested=false;albumOpen=false;clearMotion();releasePreview();
+  traceOwner.cancel();pose=undefined;version++;requested=false;albumOpen=false;clearMotion();releasePreview();
   if(root)root.hidden=true;
   document.documentElement.classList.remove("mansion-photo-active");
   hooks.onExit();
@@ -312,6 +314,7 @@ export function createPhotoMode(hooks:Hooks){
  hooks.signal.addEventListener("abort",()=>{close();album?.close();root?.remove();root=undefined;},{once:true});
  return {
   get active(){return !!pose;},
+  tracingFor(renderer:WebGPURenderer){return traceOwner.owns(renderer);},
   state:()=>({active:!!pose,pose:pose?{...pose.value}:null,focus:pose?photoFocus()??null:null,requested,busy,status:statusText,albumOpen,localCount:photos.length}),
   open,close,
   step(dt:number){
@@ -341,11 +344,11 @@ export function createPhotoMode(hooks:Hooks){
       if(!ctx){busy=false;setStatus("Tracing requires WebGPU.");$<HTMLButtonElement>("#photo-shutter").disabled=false;return result;}
       // Clone the composition camera while the local pose and EV are active.
       const camera=hooks.camera().clone(),exposure=renderer.toneMappingExposure,job=new AbortController();
-      traceAbort=job;
+      traceOwner.begin(ctx.renderer,job);
       const pending=import("./photo-trace.ts").then(({captureTracedPhoto})=>captureTracedPhoto({...ctx,camera,exposure,mode,quality,
        signal:job.signal,progress:text=>{if(current()&&token===version)setStatus(text);}}))
        .then(photo=>{job.signal.throwIfAborted();return photo;})
-       .finally(()=>{if(traceAbort===job)traceAbort=undefined;});
+       .finally(()=>traceOwner.finish(job));
       void saveCapture(pending,token,true);return result;
      }
      // Snapshot the actual submitted frame into one detached SDR sRGB

@@ -7,7 +7,7 @@ import {access,serviceWalk} from '../src/rooms/auditorium/service-route.ts';
 import {cinemaLocal,cinemaWorld,BASEMENT_Y,LIFT} from '../src/rooms/mansion/basement.ts';
 import {within,estateFloor,estateZone,UPPER} from '../src/rooms/mansion/layout.ts';
 const src=readFileSync(new URL('../src/rooms/runtime.ts',import.meta.url),'utf8');
-const saver=src.slice(src.indexOf('function saveRoom(){'),src.indexOf('function startSaver(){'));
+const saver=src.slice(src.indexOf('function rememberStanding('),src.indexOf('function startSaver(){'));
 const at=(delta)=>{const p=cinemaWorld({x:access,y:0,z:AUDITORIUM.z1+delta});return {x:p.x,z:p.z,floor:p.y}};
 const valid=at(1),inside=at(.8),threshold=at(.15),service=at(-.8);
 const makeRecord=p=>({v:1,room:{version:5,L:{bri:.5},...p,yaw:.7,wing:false},unrelated:{unchanged:true}});
@@ -23,12 +23,12 @@ const geometry={
 };
 function saveAt(candidate,zone,stored=original){
  let record=JSON.stringify(stored),writes=0;
- const context={poseReady:()=>true,awake:true,tw:null,sitting:null,echoOpen:false,studioFocus:null,window:{},photoMode:null,
+ const context={poseReady:()=>true,awake:true,cupBusy:false,PHN:{held:false},tw:null,sitting:null,echoOpen:false,studioFocus:null,window:{},photoMode:null,
   houseZone:()=>zone,camera:{position:{x:candidate.x,z:candidate.z}},floorHeight:()=>candidate.floor,
   localStorage:{getItem:k=>k==='birthday-save1'?record:null,setItem:(k,v)=>{assert.equal(k,'birthday-save1');record=v;writes++}},
   L:{bri:.8},yaw:1.2,home:{inWing:false,onStreet:false},holdStreetSave:null,streetSave:()=>false,
   canSaveCinemaStanding};
- new Function(...Object.keys(context),'var lastRoomSave="",lastStoredSave="";'+saver+';saveRoom()')(...Object.values(context));
+ new Function(...Object.keys(context),'var lastRoomSave="",lastStoredSave="",lastStanding,standingDirty=false;'+saver+';saveRoom()')(...Object.values(context));
  return {record:JSON.parse(record),writes};
 }
 test('reachable open speaker-gallery threshold is not cold-restorable, and cannot replace last valid B save',async()=>{

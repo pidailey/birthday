@@ -21,7 +21,13 @@ whose geometry or standing point is unavailable instead uses its checked
 native landing. If no safe fallback exists, startup reports an error rather
 than positioning the camera inside a wall or off the estate.
 
-Current walking autosave continues to exclude sitting, the elevator,
+After a visible walking draw, the latest eligible position is kept in memory;
+ordinary storage writes are still throttled to once per 2.5 seconds. If a
+seat, device or graphics reset interrupts that interval, backgrounding or
+closing saves the last walking pose, not the temporary camera. A genuine
+renderer loss also flushes that pending checkpoint once.
+
+Walking autosave continues to exclude sitting, the elevator,
 speaker-gallery service area, and photo/device interactions; seat bookmarks
 are unchanged and are not standing poses. This policy prevents old service
 locations from loading behind a closed access door.
@@ -30,7 +36,7 @@ Renderer-loss recovery preserves the last valid standing pose: movement, lift pr
 
 Focused tests:
 ```sh
-node --experimental-strip-types --test tests/save-resume.test.mjs tests/recovery-pose.test.mjs tests/navigation-model.test.mjs tests/lazy-room.test.mjs tests/collision-grid.test.mjs tests/exploration-model.test.mjs
+node --experimental-strip-types --test tests/save-resume.test.mjs tests/standing-checkpoint.test.mjs tests/recovery-pose.test.mjs tests/navigation-model.test.mjs tests/lazy-room.test.mjs tests/collision-grid.test.mjs tests/exploration-model.test.mjs
 ```
 
 ## Historical runtime-only bake receipt provenance (base 16891f)

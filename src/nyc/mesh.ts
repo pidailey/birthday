@@ -1,3 +1,5 @@
+import {drainSteps,disposeUnpublished,type StreamSteps} from "./stream-budget.ts";
+import {buildCharlesFacade} from "./landmarks/charles-facade.ts";
 import {buildGraceDetailMeshes} from "./landmarks/grace-tower-relief.ts";
 import {carnegiePart,hasCarnegiePart,tagCarnegieFallback} from "./landmarks/carnegie-identity.ts";
 import type {CarnegieResidualPlan} from "./landmarks/carnegie-residual.ts";
@@ -12,7 +14,7 @@ import {residentOriginalRoof} from "./facade-architecture/original-roof-owner.ts
 import {roofPatchFor} from "./roof-patches.ts";
 import {historicalCrownFor} from "./historical-crown.ts";
 import {coarseFacadeLayout} from "./facade-architecture/coarse.ts";
-import {buildContactShading} from "./contact-shading.ts";
+import {contactShadingSteps} from "./contact-shading.ts";
 import {cutGateApproach} from "./estate-seam.ts";
 import {MATERIAL_SPAN_METRES,concretePavementUV} from "./material-scale.ts";
 import { appearance, GRID, TILE, tileHeight,tileOrigin, type Poly, type Ring, type Tile, type Building } from "./model.ts";
@@ -49,7 +51,8 @@ function points(r:Ring){const out:THREE.Vector2[]=[];for(let i=0;i<r.length;i+=2
 function groundFlat(batch:Batch,tile:Tile,a:Point,b:Point,c:Point,scale:number,tint=WHITE){
   for(const [x,y,z] of cutGateApproach(tile.id,[a,b,c]))batch.flat(x,y,z,scale,tint);
 }
-function flatPoly(batch:Batch,poly:Poly,y:(x:number,z:number)=>number,scale=4,tint=WHITE,tessellate=false,groundTile?:Tile){
+function flatPoly(...args:Parameters<typeof flatPolySteps>){drainSteps(flatPolySteps(...args))}
+function* flatPolySteps(batch:Batch,poly:Poly,y:(x:number,z:number)=>number,scale=4,tint=WHITE,tessellate=false,groundTile?:Tile){
   const rings=poly.map(points);if(!rings[0]||rings[0].length<3)return;
   const triangles=THREE.ShapeUtils.triangulateShape(rings[0],rings.slice(1)),all=rings.flat();
   const add=(a:THREE.Vector2,b:THREE.Vector2,c:THREE.Vector2,depth=0)=>{
@@ -66,7 +69,7 @@ function flatPoly(batch:Batch,poly:Poly,y:(x:number,z:number)=>number,scale=4,ti
     const pa:Point=[a.x,y(a.x,a.y),a.y],pb:Point=[b.x,y(b.x,b.y),b.y],pc:Point=[c.x,y(c.x,c.y),c.y];
     if(groundTile)groundFlat(batch,groundTile,pa,pb,pc,scale,tint);else batch.flat(pa,pb,pc,scale,tint);
   };
-  for(const t of triangles){const [a,b,c]=t.map(i=>all[i]);add(a,b,c)}
+  for(const t of triangles){yield;const [a,b,c]=t.map(i=>all[i]);add(a,b,c)}
 }
 function edgeWall(batch:Batch,poly:Poly,bottom:number,top:number,tint:THREE.Color,building?:Building){
   let edge=0;
@@ -106,18 +109,21 @@ function lineRibbon(batch:Batch,r:Ring,width:number,y:(x:number,z:number)=>numbe
     }
   }
 }
-export function buildTileGeometry(tile:Tile,m:CityMaterials,mobile:boolean,sourceTile=tile){
+export function buildTileGeometry(tile:Tile,m:CityMaterials,mobile:boolean,sourceTile=tile){return drainSteps(tileGeometrySteps(tile,m,mobile,sourceTile))}
+export function* tileGeometrySteps(tile:Tile,m:CityMaterials,mobile:boolean,sourceTile=tile):StreamSteps<THREE.Group>{
   const g=new THREE.Group();g.name="Manhattan chunk "+tile.id;
+  let complete=false;try{
   const height=(x:number,z:number)=>tileHeight(tile,x,z);
   const land=new Batch();
   const n=TILE/GRID;
   for(const i of tile.land){
+    yield;
     const ax=(i%n)*GRID,az=Math.floor(i/n)*GRID,bx=ax+GRID,bz=az+GRID;
     const p=(x:number,z:number):Point=>[x,height(x,z),z];
     groundFlat(land,tile,p(ax,az),p(bx,az),p(bx,bz),5);groundFlat(land,tile,p(ax,az),p(bx,bz),p(ax,bz),5);
   }
-  for(const poly of tile.coast)flatPoly(land,poly,height,5,WHITE,false,tile);
-  attach(g,land,m.ground,"Actual borough land terrain");
+  for(const poly of tile.coast){yield;yield* flatPolySteps(land,poly,height,5,WHITE,false,tile)}
+  yield;attach(g,land,m.ground,"Actual borough land terrain");
   const surfaces:[Poly[],number,THREE.Material,string,number][]=[
     [tile.parks,.025,m.park,"Mapped parks",6],
     [tile.roads,.15,m.road,"Recorded streets",5],
@@ -125,23 +131,25 @@ export function buildTileGeometry(tile:Tile,m:CityMaterials,mobile:boolean,sourc
     [tile.walk,.22,m.walkway,"Illustrative sidewalk strips",MATERIAL_SPAN_METRES.concretePavement],
   ];
   for(const [polys,offset,mat,name,scale] of surfaces){
-    const batch=new Batch();for(const p of polys)flatPoly(batch,p,(x,z)=>height(x,z)+offset,scale,WHITE,true,tile);
+    const batch=new Batch();for(const p of polys){yield;yield* flatPolySteps(batch,p,(x,z)=>height(x,z)+offset,scale,WHITE,true,tile)}
     // Existing path/sidewalk polygons share the same real concrete asset.
     // Keep all triangle positions, normals and clipping unchanged; only
     // these two texture batches get a seamless city-space phase.
     if(name==="Mapped paths"||name==="Illustrative sidewalk strips"){
       const origin=tileOrigin(tile.id);
       for(let i=0;i<batch.positions.length;i+=3){
+        if(i%768===0)yield;
         const [u,v]=concretePavementUV(origin.x+batch.positions[i],origin.z+batch.positions[i+2]);batch.uv[i/3*2]=u;batch.uv[i/3*2+1]=v;
       }
     }
-    attach(g,batch,mat,name);
+    yield;attach(g,batch,mat,name);
   }
   const batches=()=>({roof:new Batch(),cornice:new Batch(),walls:{brick:new Batch(),brick2:new Batch(),stone:new Batch(),stone2:new Batch(),glass:new Batch(),glass2:new Batch()}});
   const normal=batches(),merchant=hasMerchantPart(tile)?batches():undefined,carnegie=hasCarnegiePart(tile)?batches():undefined,historicCrownStone=new Batch(),historicCrownRoof=new Batch(),historicCrownFacade=new Batch(),historicCrownMetal=new Batch();
   const generatedRoofWalls={brick:new Batch(),stone:new Batch(),metal:new Batch()},generatedCoping=new Batch();
   let surveyedBuildings=0,measuredTriangles=0,fallbackTriangles=0,historicalSourceTriangles=0,historicalLoftTriangles=0,originalRoofParts=0,originalRoofTriangles=0;
   for(const b of tile.b){
+    yield;
     const {walls,roof,cornice}=merchant&&merchantPart(tile,b)?merchant:carnegie&&carnegiePart(tile,b)?carnegie:normal;
     const [h,base,year,id,approx,poly]=b,look=appearance(b);
     const tone=(year>0&&year<1920||id%3===0)?(look.material+"2") as "brick2"|"stone2"|"glass2":look.material;
@@ -150,6 +158,8 @@ export function buildTileGeometry(tile:Tile,m:CityMaterials,mobile:boolean,sourc
     const historical=historicalCrownFor(sourceTile,b),patch=roofPatchFor(sourceTile,b);
     const originalRoof=residentOriginalRoof(b,historical?"historical":patch?"survey":(merchantPart(tile,b)||carnegiePart(tile,b))?"actual-model":"unmatched");
     const wallTop=historical?.wallTop??originalRoof?.wallTop??y1;
+    const charles=buildCharlesFacade(tile,b,m,wallTop);
+    if(charles){g.add(...charles.children.slice());g.userData.charlesFacade=charles.userData.charlesFacade}
     const plinth=Math.min(y0+3.3,wallTop);
     edgeWall(walls[tone],poly,y0-.8,plinth,c.clone().multiplyScalar(.84),b);
     // The former flat roof band overlapped the original wall for 24 cm.
@@ -174,6 +184,7 @@ export function buildTileGeometry(tile:Tile,m:CityMaterials,mobile:boolean,sourc
       // depth; only its rigid placement and original lower loft are adapted.
       // Use existing tile-owned batches and shared city material proxies.
       for(const [faceIndex,f] of historical.triangles.entries()){
+    yield;
         if(grace?.replaced.has(faceIndex))continue;
         const [a,b,c]=f.map(i=>historical.vertices[i]);
         const normal=new THREE.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]).cross(new THREE.Vector3(c[0]-a[0],c[1]-a[1],c[2]-a[2]));
@@ -207,6 +218,7 @@ export function buildTileGeometry(tile:Tile,m:CityMaterials,mobile:boolean,sourc
       // owner masks so any near promotion retains the cap and parapet.
       const key=look.material==="glass"?"metal":look.material;
       for(const f of originalRoof.near){
+    yield;
         const [a,b,c]=f.p.map(p=>[...p] as Point);
         if(f.surface==="roof")roof.flat(a,b,c,5,tint);
         else if(f.surface==="coping")generatedCoping.flat(a,b,c,1.35,tint);
@@ -217,40 +229,42 @@ export function buildTileGeometry(tile:Tile,m:CityMaterials,mobile:boolean,sourc
         }
       }
       originalRoofParts++;originalRoofTriangles+=originalRoof.near.length;
-    }else flatPoly(roof,poly,()=>y1,5,tint);
+    }else yield* flatPolySteps(roof,poly,()=>y1,5,tint);
   }
-  for(const k of ["brick","brick2","stone","stone2","glass","glass2"] as const)attach(g,normal.walls[k],m[k],"Original "+k+" building facades");
-  const contact=buildContactShading(tile,m.contact,mobile,height);if(contact)g.add(contact);
-  attach(g,normal.cornice,m.roof,"Original building cornice bands");
-  attach(g,normal.roof,m.roof,"Measured-height building massing tops");
+  for(const k of ["brick","brick2","stone","stone2","glass","glass2"] as const){yield;attach(g,normal.walls[k],m[k],"Original "+k+" building facades");}
+  const contact=yield* contactShadingSteps(tile,m.contact,mobile,height);if(contact)g.add(contact);
+  yield;attach(g,normal.cornice,m.roof,"Original building cornice bands");
+  yield;attach(g,normal.roof,m.roof,"Measured-height building massing tops");
   if(merchant){
-    for(const k of ["brick","brick2","stone","stone2","glass","glass2"] as const)attach(g,merchant.walls[k],m[k],"Original "+k+" building facades",true);
-    attach(g,merchant.cornice,m.roof,"Original building cornice bands",true);
-    attach(g,merchant.roof,m.roof,"Measured-height building massing tops",true);
+    for(const k of ["brick","brick2","stone","stone2","glass","glass2"] as const){yield;attach(g,merchant.walls[k],m[k],"Original "+k+" building facades",true);}
+    yield;attach(g,merchant.cornice,m.roof,"Original building cornice bands",true);
+    yield;attach(g,merchant.roof,m.roof,"Measured-height building massing tops",true);
   }
   if(carnegie){
-    for(const k of ["brick","brick2","stone","stone2","glass","glass2"] as const)attach(g,carnegie.walls[k],m[k],"Original "+k+" building facades",false,true);
-    attach(g,carnegie.cornice,m.roof,"Original building cornice bands",false,true);
-    attach(g,carnegie.roof,m.roof,"Measured-height building massing tops",false,true);
+    for(const k of ["brick","brick2","stone","stone2","glass","glass2"] as const){yield;attach(g,carnegie.walls[k],m[k],"Original "+k+" building facades",false,true);}
+    yield;attach(g,carnegie.cornice,m.roof,"Original building cornice bands",false,true);
+    yield;attach(g,carnegie.roof,m.roof,"Measured-height building massing tops",false,true);
   }
-  attach(g,generatedRoofWalls.brick,m.closeBrick,"Original generated roof masonry");
-  attach(g,generatedRoofWalls.stone,m.closeStone,"Original generated roof stone");
-  attach(g,generatedRoofWalls.metal,m.closeMetal,"Original generated roof metal");
-  attach(g,generatedCoping,m.closeTrim,"Original generated roof coping");
+  yield;attach(g,generatedRoofWalls.brick,m.closeBrick,"Original generated roof masonry");
+  yield;attach(g,generatedRoofWalls.stone,m.closeStone,"Original generated roof stone");
+  yield;attach(g,generatedRoofWalls.metal,m.closeMetal,"Original generated roof metal");
+  yield;attach(g,generatedCoping,m.closeTrim,"Original generated roof coping");
   if(originalRoofParts)g.userData.originalRoof={parts:originalRoofParts,triangles:originalRoofTriangles,generated:true};
-  attach(g,historicCrownRoof,m.roof,"Historical source landmark roof");
-  attach(g,historicCrownStone,m.closeStone,"Historical source landmark crown stone");
-  attach(g,historicCrownFacade,m.stone,"Historical source landmark body facade");
-  attach(g,historicCrownMetal,m.closeMetal,"Historical source landmark antenna");
+  yield;attach(g,historicCrownRoof,m.roof,"Historical source landmark roof");
+  yield;attach(g,historicCrownStone,m.closeStone,"Historical source landmark crown stone");
+  yield;attach(g,historicCrownFacade,m.stone,"Historical source landmark body facade");
+  yield;attach(g,historicCrownMetal,m.closeMetal,"Historical source landmark antenna");
   if(historicalSourceTriangles)g.userData.historicalCrown={sourceTriangles:historicalSourceTriangles,loftTriangles:historicalLoftTriangles,approximate:true};
   if(surveyedBuildings)g.userData.surveyRoof={surveyYear:2017,buildings:surveyedBuildings,measuredTriangles,fallbackTriangles};
   const marking=new Batch(),bridge=new Batch(),rails=new Batch();
   const surface=groundSampler(g,height);
   for(const [,kind,width,r] of tile.centers){
+    yield;
     // Visual centerline paint is illustrative, not mapped marking inventory.
     if(kind===1&&width>=62&&width<450)lineRibbon(marking,r,.085,(x,z)=>surface("road",x,z)+.008,true);
   }
   for(const [,width,lo,hi,r] of tile.bridges){
+    yield;
     const grade=Math.max(0,Math.min(3,(lo+hi)/2-13)),deck=(x:number,z:number)=>Math.max(4,height(x,z))+grade*3.5+3;
     lineRibbon(bridge,r,Math.max(5,width/10),deck);
     // Elevated deck edges and railings along the actual centerline.
@@ -265,14 +279,15 @@ export function buildTileGeometry(tile:Tile,m:CityMaterials,mobile:boolean,sourc
       }
     }
   }
-  attach(g,marking,m.stripe,"Procedural road markings");
-  attach(g,bridge,m.bridge,"Mapped bridge alignments, illustrative decks");
-  attach(g,rails,m.railing,"Original generic bridge railings");
+  yield;attach(g,marking,m.stripe,"Procedural road markings");
+  yield;attach(g,bridge,m.bridge,"Mapped bridge alignments, illustrative decks");
+  yield;attach(g,rails,m.railing,"Original generic bridge railings");
   // Every accepted census point remains represented, including outside
   // the detailed tile's near-tree budget.
-  buildCoarseTrees(g,tile,m,mobile,height);
+  yield;buildCoarseTrees(g,tile,m,mobile,height);
   for(const o of g.children)if((o as THREE.Mesh).isMesh)trackBatch(o as THREE.Mesh);
-  return g;
+  complete=true;return g;
+  }finally{if(!complete)disposeUnpublished(g)}
 }
 export function disposeGroup(group:THREE.Group){
   // Retiring a rendered batch may detach it. Finish traversal first.

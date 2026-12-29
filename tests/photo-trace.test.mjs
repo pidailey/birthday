@@ -1,14 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {AmbientLight,BoxGeometry,CanvasTexture,Color,DataTexture,DirectionalLight,Group,InstancedMesh,Matrix4,Mesh,MeshBasicMaterial,MeshPhysicalMaterial,MeshStandardMaterial,PerspectiveCamera,Scene,SpotLight,Texture} from "three";
+import {AmbientLight,BoxGeometry,CanvasTexture,Color,CubeTexture,DataTexture,DirectionalLight,Group,InstancedMesh,Matrix4,Mesh,MeshBasicMaterial,MeshPhysicalMaterial,MeshStandardMaterial,PerspectiveCamera,Scene,SpotLight,Texture} from "three";
+import {traceFence,TRACE_PROGRESS_TIMEOUT_MS} from "../src/rooms/photo-trace-fence.ts";
 import {traceProfile} from "../src/rooms/photo-trace-policy.ts";
 import {snapshotTraceScene,traceSafeTexture} from "../src/rooms/photo-trace-scene.ts";
 test("ray and path capture use true separate sample and bounce budgets",()=>{
  const ray=traceProfile("ray",4096,2160),path=traceProfile("path",4096,2160),phone=traceProfile("path",1080,2340,true);
- assert.equal(ray.bounces,2);assert.equal(ray.samples,8);assert.ok(path.samples>ray.samples&&path.bounces>ray.bounces);
+ assert.equal(ray.bounces,4);assert.equal(ray.samples,16);assert.ok(path.samples>ray.samples&&path.bounces>ray.bounces);
  assert.equal(path.width,1920);assert.equal(phone.height,960);assert.ok(phone.maxBytes<path.maxBytes);
  const maximum=traceProfile("path",3840,2160,false,"maximum");assert.equal(maximum.width,3840);assert.equal(maximum.height,2160);
- assert.equal(maximum.bounces,12);assert.equal(maximum.samples,1024);
+ assert.equal(maximum.bounces,16);assert.equal(maximum.samples,1536);
+ assert.equal(path.bounces,10);assert.equal(path.samples,192);
+ assert.equal(phone.bounces,8);assert.equal(phone.samples,32);
+ const mobileMaximum=traceProfile("path",1080,2340,true,"maximum");
+ assert.equal(mobileMaximum.height,960);assert.equal(mobileMaximum.maxBytes,phone.maxBytes);
+ assert.equal(mobileMaximum.bounces,14);assert.equal(mobileMaximum.samples,256);assert.ok(mobileMaximum.dispatch<=phone.dispatch);
+ assert.ok(maximum.dispatch<65536&&path.dispatch<65536&&phone.dispatch<=16384);
+ assert.ok(maximum.glossyFilter<path.glossyFilter&&maximum.indirectClamp>path.indirectClamp);
+ assert.equal(traceProfile("ray",1080,2340,true).samples,8);
  assert.throws(()=>traceProfile("ray",NaN,200));assert.deepEqual([traceProfile("ray",32,40).width,traceProfile("ray",32,40).height],[32,40]);
 });
 test("snapshot copies visible triangles and instance colors, retains shared geometry once, excludes hidden/invisible helpers",()=>{
@@ -224,3 +233,60 @@ test("an unmarked material cannot opt a mutable canvas into LED freeze; multiple
   shot.dispose();assert.deepEqual(retired,["first","second"]);
  }finally{shot.dispose();g.dispose();unknown.dispose();a.dispose();b.dispose();one.texture.dispose();two.texture.dispose()}
 }));
+
+test("trace preserves all supported authored BRDF lobes, along with private secondary-map exclusion",()=>{
+ const map=new DataTexture(new Uint8Array(4),1,1),privateMap=new Texture({src:"blob:private-jpeg"}),external=new Texture({src:"https://example.test/private-device.jpg"});
+ const m=new MeshPhysicalMaterial({color:0x453829,roughness:.24,clearcoat:.6,clearcoatRoughness:.14,clearcoatNormalMap:map,
+  bumpMap:map,bumpScale:.022,sheen:.75,sheenColor:0xaaccee,sheenRoughness:.57,sheenColorMap:privateMap,sheenRoughnessMap:map,
+  specularIntensity:.68,specularColor:0xffddaa,specularIntensityMap:external,specularColorMap:map,
+  anisotropy:.7,anisotropyRotation:.6,anisotropyMap:map,iridescence:.4,iridescenceIOR:1.38,iridescenceThicknessMinimum:115,iridescenceThicknessMaximum:270,
+  iridescenceMap:map,iridescenceThicknessMap:map,dispersion:.12,flatShading:true});
+ m.clearcoatNormalScale.set(.3,.8);
+ const scene=new Scene(),g=new BoxGeometry();scene.add(new Mesh(g,m));
+ const shot=snapshotTraceScene(scene,new PerspectiveCamera(),traceProfile("path",640,360));
+ try{
+  const z=shot.world.children[0].material;
+  for(const k of ["clearcoat","clearcoatRoughness","bumpScale","sheen","sheenRoughness","specularIntensity","anisotropy","anisotropyRotation","iridescence","iridescenceIOR","dispersion","flatShading"])assert.equal(z[k],m[k],k);
+  assert.deepEqual(z.sheenColor,m.sheenColor);assert.deepEqual(z.specularColor,m.specularColor);
+  assert.deepEqual(z.clearcoatNormalScale.toArray(),[.3,.8]);
+  assert.equal(z.iridescenceThicknessMinimum,115);assert.equal(z.iridescenceThicknessMaximum,270);
+  for(const k of ["clearcoatNormalMap","bumpMap","sheenRoughnessMap","specularColorMap","anisotropyMap","iridescenceMap","iridescenceThicknessMap"])assert.equal(z[k],map,k);
+  assert.equal(z.sheenColorMap,null);assert.equal(z.specularIntensityMap,null);assert.equal(traceSafeTexture(external),false);
+ }finally{shot.dispose();map.dispose();privateMap.dispose();external.dispose();m.dispose();g.dispose();}
+});
+test("trace budget includes actual resident float textures, environment and active instance arrays",()=>{
+ const t=new DataTexture(new Float32Array(64*64*4),64,64),s=new Scene(),g=new BoxGeometry();
+ const m=new MeshPhysicalMaterial({clearcoatNormalMap:t}),i=new InstancedMesh(g,m,10);s.add(i);
+ assert.throws(()=>snapshotTraceScene(s,new PerspectiveCamera(),{maxBytes:16000,maxTriangles:50,maxInstances:10}),/exceeds/);
+ m.clearcoatNormalMap=null;s.environment=t;
+ assert.throws(()=>snapshotTraceScene(s,new PerspectiveCamera(),{maxBytes:16000,maxTriangles:50,maxInstances:10}),/exceeds/);
+ s.environment=null;
+ assert.throws(()=>snapshotTraceScene(s,new PerspectiveCamera(),{maxBytes:1200,maxTriangles:50,maxInstances:10}),/exceeds/);
+ i.dispose();g.dispose();m.dispose();t.dispose();
+});
+
+test("six HDR cube faces count once per shared environment/background; an unverified or remote face rejects the entire texture",()=>{
+ const faces=Array.from({length:6},()=>new DataTexture(new Float32Array(16*16*4),16,16)),cube=new CubeTexture(faces);
+ const world=new Scene(),g=new BoxGeometry(),m=new MeshStandardMaterial();world.add(new Mesh(g,m));world.background=world.environment=cube;
+ const camera=new PerspectiveCamera(),small={maxBytes:6000,maxTriangles:30,maxInstances:1},enough={...small,maxBytes:20000};
+ try{
+  assert.equal(traceSafeTexture(cube),true);
+  assert.throws(()=>snapshotTraceScene(world,camera,small),/exceeds/);
+  const shot=snapshotTraceScene(world,camera,enough);
+  try{assert.equal(shot.world.environment,cube);assert.equal(shot.world.background,cube)}finally{shot.dispose()}
+  cube.images=[...faces.slice(0,-1),{src:"https://example.test/private-sky.jpg"}];assert.equal(traceSafeTexture(cube),false);
+  cube.images=[...faces.slice(0,-1),new Texture({src:"blob:private"})];assert.equal(traceSafeTexture(cube),false);
+ }finally{for(const f of faces)f.dispose();cube.dispose();g.dispose();m.dispose()}
+});
+
+test("compute fences make backpressure explicit, preserve cold-kernel grace and promptly report real loss or cancellation",async()=>{
+ const never=new Promise(()=>{});assert.equal(TRACE_PROGRESS_TIMEOUT_MS,600000);
+ const live=new AbortController(),lost=Error("device lost");let submitted=0,painted=false,finish;
+ const delayed={onSubmittedWorkDone:()=>{submitted++;return new Promise(resolve=>{finish=resolve})}};
+ const waiting=traceFence(delayed,live.signal).then(()=>{painted=true});
+ await Promise.resolve();assert.equal(submitted,1);assert.equal(painted,false);
+ finish();await waiting;assert.equal(painted,true);
+ await assert.rejects(traceFence({onSubmittedWorkDone:()=>Promise.reject(lost)},live.signal),err=>err===lost);
+ const job=traceFence({onSubmittedWorkDone:()=>never},live.signal);live.abort();await assert.rejects(job,{name:"AbortError"});
+ await assert.rejects(traceFence({onSubmittedWorkDone:()=>never},new AbortController().signal,5),/Trace timed out/);
+});

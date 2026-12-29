@@ -1,6 +1,7 @@
 import type { Node } from "three/webgpu";
 import { Fn, dot, smoothstep, vec3, vec4 } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
+import { opticalMipProfile } from "./optical-bloom-profile.ts";
 import { DISPLAY_PHOTOMETRY as P, roomBloomProfile } from "./display-photometry.ts";
 
 // One existing high-pass and five blur scales. On Ultra the normal buffer's
@@ -12,6 +13,8 @@ export function opticalBloom(
  const profile=roomBloomProfile(exposure);
  const glow=bloom(color,mobile?P.bloomMobileStrength:P.bloomStrength,P.bloomRadius,profile.threshold);
  glow.smoothWidth.value=profile.knee;
+ const weights=opticalMipProfile(P.bloomRadius,mobile || compact);
+ for(let i=0;i<weights.length;i++)glow.bloomTintColors[i].setScalar(weights[i]);
  glow.setResolutionScale(mobile || compact ? .25 : .5);
  const extract=Fn(([input,threshold,knee]:[Node<"vec4">,Node<"float">,Node<"float">])=>{
    const rgb=input.rgb.clamp(0,P.maxLinear).toVar();

@@ -1,7 +1,7 @@
 import {Color,Vector3,type DepthTexture,type DirectionalLight,type Object3D,type Scene} from "three";
 import type {Node} from "three/webgpu";
 import {Fn,If,Loop,cameraPosition,float,lightShadowMatrix,max,min,positionWorld,renderGroup,smoothstep,texture,uniform,vec3,vec4} from "three/tsl";
-import {AIR_VOLUME as A,airMedium,airZone} from "./air-volume-model.ts";
+import {AIR_VOLUME as A,airOptics,airZone} from "./air-volume-model.ts";
 import {CORE_BOUNDS as B} from "./core-bounds.ts";
 import {cityAirSunVisibility} from "../../nyc/city-sun-light.ts";
 import {createPracticalAirNode} from "./practical-air-node.ts";
@@ -18,6 +18,8 @@ type Options={zone:string|null;rain:number;haze:number;wet:number;ground:number;
 export function createAirVolume(scene:Scene,base:Node){
   const sigma=uniform(0).setGroup(renderGroup),limit=uniform(0).setGroup(renderGroup);
   const gradeY=uniform(0).setGroup(renderGroup);
+  const anisotropy=uniform(A.g).setGroup(renderGroup),molecularShare=uniform(0).setGroup(renderGroup);
+  const albedo=uniform(1).setGroup(renderGroup),scaleHeight=uniform(A.scaleHeight).setGroup(renderGroup);
   const direction=uniform(new Vector3(0,1,0)).setGroup(renderGroup);
   const beam=uniform(new Color(0,0,0)).setGroup(renderGroup),sky=uniform(new Color()).setGroup(renderGroup);
   let bound:DepthTexture|undefined,light:DirectionalLight|undefined,node:Node|undefined,mode="off";
@@ -30,7 +32,10 @@ export function createAirVolume(scene:Scene,base:Node){
         const delta=positionWorld.sub(cameraPosition).toVar(),distance=delta.length().toVar();
         const ray=delta.div(distance.max(.0001)).toVar();
         const length=distance.min(A.reach).sub(A.eyeClear).max(0).toVar();
-        const phase=float(1-A.g*A.g).div(float(1+A.g*A.g).sub(ray.dot(direction).clamp(-1,1).mul(2*A.g)).pow(1.5)).min(2.8).toVar();
+        const cosine=ray.dot(direction).clamp(-1,1).toVar(),g2=anisotropy.mul(anisotropy).toVar();
+        const aerosol=g2.oneMinus().div(g2.add(1).sub(cosine.mul(anisotropy).mul(2)).pow(1.5));
+        const molecular=cosine.mul(cosine).add(1).mul(.75);
+        const phase=aerosol.mul(molecularShare.oneMinus()).add(molecular.mul(molecularShare)).min(2.8).toVar();
         const trans=float(1).toVar(),inscatter=vec3(0).toVar(),practicalScatter=vec3(0).toVar();
         // Quadratic bins resolve nearby curtain and railing shadows more
         // finely than uniform bins. Fixed world sampling has no frame jitter.
@@ -40,7 +45,7 @@ export function createAirVolume(scene:Scene,base:Node){
           const p=cameraPosition.add(ray.mul(length.mul(lo.add(hi).mul(.5)).add(A.eyeClear))).toVar();
           const body=min(p.sub(vec3(B.x1,0,B.z1)),vec3(B.x2,8.7,B.z2).sub(p));
           const inside=smoothstep(-.12,.12,min(body.x,min(body.y,body.z))).toVar();
-          const height=p.y.sub(gradeY).max(0).div(-A.scaleHeight).exp();
+          const height=p.y.sub(gradeY).max(0).div(scaleHeight.negate()).exp();
           // Two broad, world-anchored density bands; no texture downloads or
           // frame-rate-dependent movement. A floor prevents gaps in clear air.
           const pockets=p.dot(vec3(.067,.113,.043)).sin().mul(p.dot(vec3(-.024,.057,.081)).sin()).mul(.20).add(.80);
@@ -62,7 +67,9 @@ export function createAirVolume(scene:Scene,base:Node){
           }
           const a=step.mul(sigma).mul(density).negate().exp().oneMinus().toVar();
           const ambient=sky.mul(float(.47).sub(inside.mul(.38)));
-          const source=ambient.add(beam.mul(visibility).mul(phase)).toVar();
+          // Solar/sky albedo reflects the current medium, while the separately
+          // calibrated practical cone already includes its own aerosol albedo.
+          const source=ambient.add(beam.mul(visibility).mul(phase)).mul(albedo).toVar();
           inscatter.addAssign(source.mul(trans).mul(a));
           // This is a local incident cone, not an extra ambient source.
           // Suppress within the sealed core, use the existing ray segment,
@@ -98,8 +105,10 @@ export function createAirVolume(scene:Scene,base:Node){
       if(!enabled){sigma.value=0;practical.clear();mode="off";return}
       practical.update(sources,eye,area==="exterior");
       if(!node){light=sun!;bound=map;node=graph(light,bound);scene.fogNode=node}
-      const inside=area==="glazed",p=airMedium(s.rain,s.haze,s.wet,inside);
+      const inside=area==="glazed",p=airOptics(s.rain,s.haze,s.wet,inside);
       sigma.value=p.sigma;limit.value=p.maxAlpha;gradeY.value=s.ground;
+      anisotropy.value=p.g;molecularShare.value=p.molecularShare;
+      albedo.value=p.albedo;scaleHeight.value=p.scaleHeight;
       direction.value.copy(sun!.position).sub(sun!.target.position).normalize();
       // Direct radiance follows the actual solar light; night never gets
       // orange sun shafts. Cloud cover already attenuates this fixture.

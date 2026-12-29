@@ -4,7 +4,7 @@ import * as THREE from "three";
 import {WebGPURenderer,MeshBasicNodeMaterial} from "three/webgpu";
 import {vec3} from "three/tsl";
 import {cityShadowWindow,projectedShadowOffset,rasterCityShadows,sampleCityShadow,CITY_SHADOW_CAP,CITY_SHADOW_SIZE} from "../src/nyc/city-shadow-field.ts";
-import {CitySunOcclusion,citySunTransmission,bindCitySunReceivers,citySunReceives} from "../src/nyc/city-sun-light.ts";
+import {CitySunOcclusion,citySunTransmission,citySkyTint,bindCitySunReceivers,citySunReceives,markCitySunReceiver} from "../src/nyc/city-sun-light.ts";
 import {estateToCity,CITY_SITE} from "../src/nyc/site.ts";
 import {tileID,tileOrigin} from "../src/nyc/model.ts";
 import {CitySkyDome,skyRadianceCalibration,skyDomeWeight} from "../src/nyc/sky-dome.ts";
@@ -65,7 +65,12 @@ test("only private lit city materials participate, never the mansion or emissive
   const road=new THREE.MeshStandardMaterial(),water=new THREE.MeshStandardMaterial(),far=new THREE.MeshStandardMaterial(),fixture=new THREE.MeshBasicMaterial(),mansion=new THREE.MeshStandardMaterial();
   bindCitySunReceivers({road,water,far,fixture});
   assert.ok(citySunReceives(road));assert.ok(!citySunReceives(water)&&!citySunReceives(far)&&!citySunReceives(fixture)&&!citySunReceives(mansion));
-  for(const m of [road,water,far,fixture,mansion])m.dispose();
+  assert.notEqual(road.customProgramCacheKey(),mansion.customProgramCacheKey());
+  const previous=road.customProgramCacheKey(),version=road.version;markCitySunReceiver(road);
+  assert.equal(road.customProgramCacheKey(),previous);assert.equal(road.version,version);
+  const authored=new THREE.MeshStandardMaterial();authored.customProgramCacheKey=()=>"local-pattern";
+  markCitySunReceiver(authored);assert.equal(authored.customProgramCacheKey(),"local-pattern|city-sun-receiver");
+  for(const m of [road,water,far,fixture,mansion,authored])m.dispose();
 });
 function compile(node,forceWebGL){
   const renderer=new WebGPURenderer({canvas:{width:1,height:1,style:{},addEventListener(){},removeEventListener(){}},forceWebGL});
@@ -87,6 +92,13 @@ test("actual directional attenuation TSL code generation is spatial, bounded and
     assert.match(shader,/if\s*\(/);
     const samples=shader.match(/\btexture(?:Sample(?:Level)?)?\s*\(/g)??[];
     assert.equal(samples.length,1,"one actual shadow texture evaluation");
+  }
+});
+test("capture-derived horizontal diffuse irradiance compiles without extra texture sampling in either backend",()=>{
+  for(const webgl of [true,false]){
+    const code=compile(citySkyTint,webgl);
+    assert.match(code,/normal/i);
+    assert.doesNotMatch(code,/\btexture(?:Sample(?:Level)?)?\s*\(/);
   }
 });
 test("HDRI radiance sample excludes bright disk from diffuse energy, uses a stable texture and masks low elevation",()=>{

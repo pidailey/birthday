@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
+import {FrameWorkQueue} from '../src/nyc/stream-budget.ts';
 import {MobileExteriorFrame,cityVisibleFromHouse,warmCityVisible} from '../src/nyc/mobile-visibility.ts';
 import {resumeStreet,streetStep} from '../src/nyc/continuous-ground.ts';
 import {CITY_SITE,estateToCity} from '../src/nyc/site.ts';
@@ -60,7 +61,54 @@ test('live entry suppresses initial guessed camera city work but permits verifie
  assert.match(toggle,/buildingOverview\?\.setActive\(active\)/);
  assert.doesNotMatch(toggle,/this\.remove\(|this\.space\.|dispose\(/);
  assert.match(world,/if\(!this\.manifest\|\|this\.disposed\|\|!this\.renderActive\)return/);
- assert.equal((world.match(/this\.disposed\|\|!this\.renderActive\|\|!this\.wanted\.has\(id\)/g)||[]).length,2);
+ // Fetch completion and every cooperative geometry step share the same
+ // exact visibility/lifetime/residency predicate.
+ const load=world.slice(world.indexOf('  private async load('),world.indexOf('  async waitAt('));
+ assert.match(load,/const valid=\(\)=>!this\.disposed&&this\.renderActive&&this\.wanted\.has\(id\)/);
+ assert.match(load,/if\(!valid\(\)\|\|!await this\.streamWork\.run\(this\.prepareTile\(id,tile\),valid\)\)evictTile\(id\)/);
+ assert.match(load,/finally\{\s*this\.pending\.delete\(id\)/);
+ assert.match(toggle,/if\(active\)this\.lastUpdate=-Infinity;else this\.streamWork\.cancelInvalid\(\)/);
+ assert.match(world,/this\.wanted=new Set\(ids\);this\.streamWork\.cancelInvalid\(\)/);
+ assert.match(world,/this\.disposed=true;this\.streamWork\.cancelInvalid\(\)/);
+});
+
+test('hidden mobile streaming cancels before publication, preserves admitted owners and restarts the requested tile on return',async()=>{
+ const source=readFileSync(new URL('../src/nyc/world.ts',import.meta.url),'utf8');
+ // Execute the actual pure lifecycle method and tile predicate against a
+ // small state fixture (no WebGPU/browser-dependent CityWorld constructor).
+ const toggle=source.slice(source.indexOf('  setRenderActive('),source.indexOf('  update(x:number,z:number'));
+ const body=toggle.slice(toggle.indexOf('{')+1,toggle.lastIndexOf('}'));
+ const setActive=new Function('active',body);
+ const predicate=source.match(/const valid=\(\)=>(!this\.disposed&&this\.renderActive&&this\.wanted\.has\(id\))/);
+ assert(predicate);
+ const validFor=new Function('id','return ()=>'+predicate[1]);
+ const priorRAF=globalThis.requestAnimationFrame,priorCancel=globalThis.cancelAnimationFrame;
+ const frames=new Map();let serial=0,closed=0,steps=0,published=0;
+ globalThis.requestAnimationFrame=cb=>{frames.set(++serial,cb);return serial};
+ globalThis.cancelAnimationFrame=id=>frames.delete(id);
+ const tick=()=>{assert.equal(frames.size,1);const [id,cb]=frames.entries().next().value;frames.delete(id);cb(id*16)};
+ const streamWork=new FrameWorkQueue(true),owner={},entries=new Map([['already-loaded',owner]]),tiles=new Map([['already-loaded',owner]]);
+ const state={disposed:false,renderActive:true,wanted:new Set(['already-loaded','next']),entries,tiles,streamWork,lastUpdate:123,
+   buildingOverview:{setActive(value){assert.equal(value,state.renderActive)}}};
+ const valid=validFor.call(state,'next');
+ function* prepare(){try{for(let i=0;i<900;i++){steps++;yield}published++;entries.set('next',{});tiles.set('next',{})}finally{closed++}}
+ try{
+  assert.equal(valid(),true);
+  const pending=streamWork.run(prepare(),valid);tick();
+  assert.ok(steps>0&&steps<=512);assert.equal(published,0);
+  setActive.call(state,false);
+  assert.equal(valid(),false);
+  assert.equal(await pending,false);assert.equal(closed,1);assert.equal(frames.size,0);
+  assert.equal(entries.get('already-loaded'),owner);assert.equal(tiles.get('already-loaded'),owner);
+  assert.equal(entries.has('next'),false);assert.equal(tiles.has('next'),false);
+  setActive.call(state,true);assert.equal(valid(),true);assert.equal(state.lastUpdate,-Infinity);
+  const resumed=streamWork.run(prepare(),valid);
+  let iterations=0;while(streamWork.busy&&iterations++<100)tick();
+  assert.equal(await resumed,true);assert.equal(published,1);assert.equal(closed,2);
+  assert.ok(entries.has('next')&&tiles.has('next'));
+  state.wanted.delete('next');assert.equal(valid(),false);
+  state.wanted.add('next');state.disposed=true;assert.equal(valid(),false);
+ }finally{globalThis.requestAnimationFrame=priorRAF;globalThis.cancelAnimationFrame=priorCancel}
 });
 
 test('post-restore hidden/lost pause does not interrupt an in-progress saved street load or alter desktop',()=>{

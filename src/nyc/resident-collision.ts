@@ -1,3 +1,4 @@
+import {drainSteps,type StreamSteps} from "./stream-budget.ts";
 import {buildingBounds,intersectsBuilding,tileOrigin,type BuildingCollision,type Tile} from "./model.ts";
 
 const COLLISION_CELL=24;
@@ -10,10 +11,12 @@ export type ResidentCollision={
 
 /** Preserve the exact tile-local buckets, padding and candidate order. Cache
  * the origin once and avoid a duplicate flattened bucket array when loading. */
-export function buildResidentCollision(tile:Tile,origin=tileOrigin(tile.id)):ResidentCollision{
+export function buildResidentCollision(tile:Tile,origin=tileOrigin(tile.id)):ResidentCollision{return drainSteps(residentCollisionSteps(tile,origin))}
+export function* residentCollisionSteps(tile:Tile,origin=tileOrigin(tile.id)):StreamSteps<ResidentCollision>{
   const collision=new Map<string,BuildingCollision[]>();
   const extent={x1:Infinity,z1:Infinity,x2:-Infinity,z2:-Infinity};
   for(const b of tile.b){
+    yield;
     const poly=b[5],bounds=buildingBounds(poly),v={poly,bounds};
     extent.x1=Math.min(extent.x1,bounds.x1);extent.z1=Math.min(extent.z1,bounds.z1);
     extent.x2=Math.max(extent.x2,bounds.x2);extent.z2=Math.max(extent.z2,bounds.z2);
@@ -23,7 +26,7 @@ export function buildResidentCollision(tile:Tile,origin=tileOrigin(tile.id)):Res
       }
   }
   const unique=new Set<BuildingCollision>();
-  for(const bucket of collision.values())for(const surface of bucket)unique.add(surface);
+  for(const bucket of collision.values()){yield;for(const surface of bucket)unique.add(surface)}
   return {origin,collision,extent,surfaces:[...unique]};
 }
 export function residentCollisionHit(entry:ResidentCollision,x:number,z:number){

@@ -4,17 +4,52 @@ import {traceAmbientSky} from "./photo-trace-sky.ts";
 import {TRACE_BUDGET_MESSAGE,type traceProfile} from "./photo-trace-policy.ts";
 type Limits=Pick<ReturnType<typeof traceProfile>,"maxBytes"|"maxTriangles"|"maxInstances">;
 type Pbr=MeshPhysicalMaterial&{isMeshBasicMaterial?:boolean;isShaderMaterial?:boolean};
-const traceTextureKeys=["map","emissiveMap","normalMap","roughnessMap","metalnessMap","alphaMap","transmissionMap","thicknessMap","clearcoatMap","clearcoatRoughnessMap"] as const;
-// Never sample a live/externally supplied device stream into a traced reflection.
-// Canvas textures enter only when their procedural generator explicitly opts in.
+// These are consumed by the installed GLTF WebGPU shading model. All copied maps
+// share the same privacy and residency checks, including secondary BRDF lobes.
+const traceTextureKeys=["map","emissiveMap","normalMap","roughnessMap","metalnessMap","alphaMap","transmissionMap","thicknessMap","clearcoatMap","clearcoatRoughnessMap",
+ "clearcoatNormalMap","bumpMap","sheenColorMap","sheenRoughnessMap","iridescenceMap","iridescenceThicknessMap",
+ "specularColorMap","specularIntensityMap","anisotropyMap"] as const;
+type TraceImage={tagName?:string;currentSrc?:string;src?:string;width?:number;height?:number;data?:{byteLength?:number}};
+// Do not admit mutable media, render targets, or opaque-origin device images into a still.
+type CubeFace=TraceImage|(Texture&{isDataTexture?:boolean});
+function textureFaces(t:Texture){
+ const raw=t.source?.data as CubeFace|CubeFace[]|undefined;
+ return Array.isArray(raw)?raw:[raw];
+}
+function faceImage(face:CubeFace|undefined):TraceImage|undefined{
+ if(!face)return;
+ const texture=face as Texture&{isDataTexture?:boolean};
+ return texture.isTexture?texture.isDataTexture?texture.image as TraceImage:undefined:face as TraceImage;
+}
+function allowedFace(image:TraceImage|undefined,optIn:boolean){
+ if(!image)return true;
+ const tag=image.tagName?.toUpperCase();
+ if(tag==="VIDEO")return false;
+ if(tag==="CANVAS"||(typeof OffscreenCanvas!=="undefined"&&image instanceof OffscreenCanvas))return optIn;
+ // ImageBitmap no longer exposes its source URL; its producer must opt in.
+ if(typeof ImageBitmap!=="undefined"&&image instanceof ImageBitmap)return optIn;
+ const raw=image.currentSrc||image.src;if(!raw)return true;
+ try{
+  const base=typeof location!=="undefined"?location.href:"https://trace.invalid/";
+  const parsed=new URL(raw,base);
+  return (parsed.protocol==="http:"||parsed.protocol==="https:")&&parsed.origin===new URL(base).origin;
+ }catch{return false}
+}
 export function traceSafeTexture(t:Texture|null|undefined){
  if(!t?.isTexture||t.userData.traceFreezeCanvas===true)return false;
  const x=t as Texture&{isVideoTexture?:boolean;isExternalTexture?:boolean;isCanvasTexture?:boolean};
  if(x.isVideoTexture||x.isExternalTexture||x.isRenderTargetTexture)return false;
- const image=t.source?.data as {tagName?:string;currentSrc?:string;src?:string}|null;
- if(image?.tagName==="VIDEO")return false;
- if(x.isCanvasTexture||image?.tagName==="CANVAS")return t.userData.traceSafeProcedural===true;
- return !/^(?:blob|file|data):/i.test(image?.currentSrc||image?.src||"");
+ const optIn=t.userData.traceSafeProcedural===true;
+ return (!x.isCanvasTexture||optIn)&&textureFaces(t).every(face=>{
+  if((face as Texture|undefined)?.isTexture&&!(face as {isDataTexture?:boolean}).isDataTexture)return false;
+  return allowedFace(faceImage(face),optIn);
+ });
+}
+function traceTextureBytes(t:Texture){
+ return textureFaces(t).reduce((n,face)=>{
+  const x=faceImage(face);
+  return n+Math.max((x?.width??1)*(x?.height??1)*4,x?.data?.byteLength??0);
+ },0);
 }
 function traceVisible(m:Material){return m.visible&&m.colorWrite!==false&&m.opacity>0&&m.userData.contactShadow!==true;}
 type TraceMaps=Partial<Record<typeof traceTextureKeys[number],Texture>>;
@@ -25,7 +60,10 @@ function traceMaterial(source:Material,maps:TraceMaps){
  if(s.color?.isColor)m.color.copy(s.color);
  if(s.emissive?.isColor)m.emissive.copy(s.emissive);
  if(s.attenuationColor?.isColor)m.attenuationColor.copy(s.attenuationColor);
- for(const key of ["opacity","roughness","metalness","emissiveIntensity","alphaTest","ior","transmission","thickness","attenuationDistance","clearcoat","clearcoatRoughness"] as const){
+ if(s.sheenColor?.isColor)m.sheenColor.copy(s.sheenColor);
+ if(s.specularColor?.isColor)m.specularColor.copy(s.specularColor);
+ for(const key of ["opacity","roughness","metalness","emissiveIntensity","alphaTest","ior","transmission","thickness","attenuationDistance","clearcoat","clearcoatRoughness",
+ "bumpScale","sheen","sheenRoughness","specularIntensity","anisotropy","anisotropyRotation","iridescence","iridescenceIOR","dispersion"] as const){
    if(typeof s[key]==="number"&&!Number.isNaN(s[key]))m[key]=s[key];
  }
  for(const key of traceTextureKeys){
@@ -34,7 +72,14 @@ function traceMaterial(source:Material,maps:TraceMaps){
    // A live decoder/externally supplied device texture never reaches this map.
    if(t)m[key]=t;
  }
- m.transparent=s.transparent;m.side=s.side??DoubleSide;m.vertexColors=!!s.vertexColors||s.userData.overviewTraceTint===true;
+ m.transparent=s.transparent;m.side=s.side??DoubleSide;m.vertexColors=!!s.vertexColors||s.userData.overviewTraceTint===true;m.flatShading=!!s.flatShading;
+ // The compute GLTF model consumes explicit thickness endpoints.
+ type Film=MeshPhysicalMaterial&{iridescenceThicknessMinimum:number;iridescenceThicknessMaximum:number};
+ const film=s as Film,extra=m as Film;
+ if(Number.isFinite(film.iridescenceThicknessMinimum)&&Number.isFinite(film.iridescenceThicknessMaximum)){
+  extra.iridescenceThicknessMinimum=film.iridescenceThicknessMinimum;
+  extra.iridescenceThicknessMaximum=film.iridescenceThicknessMaximum;
+ }
  // The raster uses view-dependent alpha in lieu of refraction. Only the
  // project’s explicitly tagged dielectric panes, crystal and water get
  // transmissive ray paths. Privacy panes remain opaque from every angle.
@@ -46,6 +91,7 @@ function traceMaterial(source:Material,maps:TraceMaps){
  }
 
  if(s.normalScale)m.normalScale.copy(s.normalScale);
+ if(s.clearcoatNormalScale)m.clearcoatNormalScale.copy(s.clearcoatNormalScale);
  if(s.isMeshBasicMaterial){
    m.emissive.copy(m.color);m.emissiveIntensity=1;m.emissiveMap=m.map;m.color.setRGB(0,0,0);
   if(s.map&&!m.map)m.emissive.setRGB(0,0,0);
@@ -87,6 +133,12 @@ function planTraceScene(source:Scene,camera:Camera,limits:Limits){
   const inst=mesh as InstancedMesh;if(inst.isInstancedMesh&&inst.count===0)return;
   count+=inst.isInstancedMesh?inst.count:1;
   if(count>limits.maxInstances)failBudget();
+  // Only active transform and color prefixes are copied, but both consume snapshot memory.
+  if(inst.isInstancedMesh){
+   bytes+=inst.count*16*inst.instanceMatrix.array.BYTES_PER_ELEMENT;
+   if(inst.instanceColor){const a=inst.instanceColor;bytes+=Math.ceil(inst.count/a.meshPerAttribute)*a.itemSize*a.array.BYTES_PER_ELEMENT}
+   if(bytes>limits.maxBytes)failBudget();
+  }
   const g=mesh.geometry,posed=posedGeometry(mesh);
   if(posed||!shared.has(g)){
    const cost=geometryCost(g);triangles+=cost.triangles;bytes+=cost.bytes;
@@ -141,8 +193,7 @@ export function snapshotTraceScene(source:Scene,camera:Camera,limits:Limits){
   }
   if(!maps.has(source)){
    maps.add(source);
-   const data=source.image as {width?:number;height?:number}|null;
-   textureBytes+=(data?.width??1)*(data?.height??1)*4;
+   textureBytes+=traceTextureBytes(source);
    if(textureBytes>limits.maxBytes*1.5)fail();
   }
   return source;
@@ -151,7 +202,7 @@ export function snapshotTraceScene(source:Scene,camera:Camera,limits:Limits){
    const accepted:TraceMaps={};
    if(traceVisible(m)){
     const s=m as Pbr;
-    for(const key of traceTextureKeys){const t=s[key];if(t){const map=admitTexture(t,m.userData.cityOriginalLed===true);if(map)accepted[key]=map}}
+    for(const key of traceTextureKeys){const t=s[key];if(t){const map=admitTexture(t,m.userData.cityOriginalLed===true&&(key==="map"||key==="emissiveMap"));if(map)accepted[key]=map}}
    }
    v=traceMaterial(m,accepted);materials.set(m,v);
   }return v;};
@@ -188,6 +239,9 @@ export function snapshotTraceScene(source:Scene,camera:Camera,limits:Limits){
   world.background=(source.background as Color)?.isColor?(source.background as Color).clone():source.background;
   if(world.background&&!(world.background as Color).isColor&&!traceSafeTexture(world.background as Texture))world.background=new Color(0);
   world.environment=traceSafeTexture(source.environment)?source.environment:null;world.environmentIntensity=source.environmentIntensity;
+  // Sky and environment can be a shared cubemap or a higher-precision HDR image.
+  if(world.background&&!(world.background as Color).isColor)admitTexture(world.background as Texture,false);
+  if(world.environment)admitTexture(world.environment,false);
   world.environmentRotation.copy(source.environmentRotation);world.backgroundRotation.copy(source.backgroundRotation);
   world.backgroundIntensity=source.backgroundIntensity;
   for(const entry of entries){

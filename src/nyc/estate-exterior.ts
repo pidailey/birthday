@@ -101,8 +101,8 @@ export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE
       if(!interactive)controls.open=false;
       if(wasVisible!==visible){wasVisible=visible;pressure.reset(now,1000)}
       // Ultra requests detailed geometry and avoids automatic quality
-      // demotion on desktop; a user-chosen city mode always takes precedence.
-      const preferred:CityQuality=!mobile&&graphics.q==="ultra"?"Detail":"Auto";
+      // demotion on capable devices; a user-chosen city mode always takes precedence.
+      const preferred:CityQuality=graphics.q==="ultra"?"Detail":"Auto";
       const qualityChanged=!manualQuality&&quality!==preferred;
       if(qualityChanged){quality=preferred;pressure.reset(now);labels()}
       const reduced=quality==="Performance"||quality==="Auto"&&(graphics.q==="low"||(visible?pressure.sample(now,dt*1000,low,active):low));

@@ -1,4 +1,6 @@
+import {drainSteps,disposeUnpublished,type StreamSteps} from "./stream-budget.ts";
 import {cutoutLeafMaterial} from "../foliage/material.ts";
+import {markCitySunReceiver} from "./city-sun-light.ts";
 import {expandCrownAxis,stretchCrownPoint,type CrownStretch} from "./tree-envelope.ts";
 import {carriagewayStems,verifiedCarriagewayStems} from "./tree-surface.ts";
 import {groundSampler} from "./street-dressing.ts";
@@ -34,7 +36,7 @@ function physicalTexture(pixels:Uint8Array,repeat=false,linear=false){
 export function createTreeDetailMaterials(){
   const bark=treeBarkPixels();
   const closeFoliage=cutoutLeafMaterial(treeLeafMaps(),.185,.84);
-  closeFoliage.userData.citySunReceiver=true;
+  markCitySunReceiver(closeFoliage);
   return {closeFoliage,
     closeBark:new THREE.MeshStandardMaterial({map:physicalTexture(bark.color,true),normalMap:physicalTexture(bark.normal,true,true),normalScale:new THREE.Vector2(.55,.55),roughness:1,metalness:0})};
 }
@@ -138,8 +140,9 @@ export function buildCoarseTrees(group:THREE.Group,tile:Tile,m:CityMaterials,mob
   group.userData.treeCensus={total:tile.trees.length,drawn:trees.length,rejected:tile.trees.length-trees.length,carriagewayOmitted};
 }
 export function treeDetailBudget(mobile:boolean){return {trees:mobile?180:320,nearTrees:mobile?12:24,farBranches:mobile?1:2,nearBranches:mobile?4:6,nearRadius:77};}
-export function buildTreeDetail(tile:Tile,m:CityMaterials,mobile:boolean,height:(x:number,z:number)=>number,focus:Focus={x:TILE/2,z:TILE/2},realistic=false,space?:LocalClearance){
-  const g=new THREE.Group();g.name="Surveyed street trees: approximate organic crown and branch detail";
+export function buildTreeDetail(tile:Tile,m:CityMaterials,mobile:boolean,height:(x:number,z:number)=>number,focus:Focus={x:TILE/2,z:TILE/2},realistic=false,space?:LocalClearance){return drainSteps(treeDetailSteps(tile,m,mobile,height,focus,realistic,space))}
+export function* treeDetailSteps(tile:Tile,m:CityMaterials,mobile:boolean,height:(x:number,z:number)=>number,focus:Focus={x:TILE/2,z:TILE/2},realistic=false,space?:LocalClearance):StreamSteps<THREE.Group>{
+  const g=new THREE.Group();let complete=false;try{g.name="Surveyed street trees: approximate organic crown and branch detail";
   const budget=treeDetailBudget(mobile),detail=realisticTreeBudget(mobile);
   const codes=treeHabits(tile),blocked=new Set(blockedStems(tile)),road=carriagewayStems(tile);
   const carriagewayOmitted=[...road].filter(i=>!blocked.has(i)).length;
@@ -149,6 +152,7 @@ export function buildTreeDetail(tile:Tile,m:CityMaterials,mobile:boolean,height:
   const close:Tree[]=[],near:Tree[]=[],far:Tree[]=[],background:Tree[]=[],accepted:{t:Tree;d:number;index:number}[]=[];
   let pruned=0;
   for(const {row:[px,pz,dbh],index,d} of selected){
+    yield;
     if(blocked.has(index)||road.has(index))continue;
     const x=px/10,z=pz/10,b=height(x,z),seed=treeSeed(px,pz,tile.id);
     if(!Number.isFinite(x+z+b))continue;
@@ -167,6 +171,7 @@ export function buildTreeDetail(tile:Tile,m:CityMaterials,mobile:boolean,height:
   // visibility merely as a result of moving the detail focus.
   accepted.sort((a,b)=>a.d-b.d||a.index-b.index);
   for(const {t,d} of accepted){
+    yield;
     if(realistic&&m.closeFoliage&&m.closeBark&&d<=detail.radius**2&&close.length<detail.trees)close.push(t);
     else if(d<=budget.nearRadius**2&&near.length<budget.nearTrees)near.push(t);
     else if(close.length+near.length+far.length<budget.trees&&d<145**2)far.push(t);
@@ -180,12 +185,13 @@ export function buildTreeDetail(tile:Tile,m:CityMaterials,mobile:boolean,height:
     if(shape){t.stretch=shape;t.r=shape.minor;elongated++}
   }
   g.userData.census={elongated,close:close.length,near:near.length,far:far.length,background:background.length,carriagewayOmitted,pruned,skipped:selected.length-close.length-near.length-far.length-background.length};
-  buildCloseTrees(g,close,m,mobile);
-  if(!near.length&&!far.length&&!background.length)return g;
+  yield;buildCloseTrees(g,close,m,mobile);
+  if(!near.length&&!far.length&&!background.length){complete=true;return g}
   const woodyCount=far.length*(1+budget.farBranches)+near.length*(1+budget.nearBranches)+background.length;
   const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.54,1,1,mobile?4:6,1,true),m.trunk,woodyCount);
   const crowns=far.length+background.length?new THREE.InstancedMesh(crownGeometry(false,mobile,true),m.closeFoliage??m.foliage,far.length+background.length):null;
   const nearCrowns=near.length?new THREE.InstancedMesh(crownGeometry(true,mobile),m.closeFoliage??m.foliage,near.length):null;
+  for(const mesh of [trunks,crowns,nearCrowns])if(mesh)g.add(mesh);
   const o=new THREE.Object3D(),up=new THREE.Vector3(0,1,0),a=new THREE.Vector3(),b=new THREE.Vector3(),dir=new THREE.Vector3();const tint=new THREE.Color();let wi=0;
   const woody=(x1:number,y1:number,z1:number,x2:number,y2:number,z2:number,r:number,shade:number)=>{
     a.set(x1,y1,z1);b.set(x2,y2,z2);dir.copy(b).sub(a);const length=dir.length();o.position.copy(a).add(b).multiplyScalar(.5);o.quaternion.setFromUnitVectors(up,dir.normalize());o.scale.set(r,length,r);o.updateMatrix();trunks.setMatrixAt(wi,o.matrix);trunks.setColorAt(wi++,tint.setScalar(shade));
@@ -193,6 +199,7 @@ export function buildTreeDetail(tile:Tile,m:CityMaterials,mobile:boolean,height:
   for(const [batch,mesh,branches,start] of [[near,nearCrowns,budget.nearBranches,0],[far,crowns,budget.farBranches,0],[background,crowns,0,far.length]] as const){
     if(!mesh)continue;
     for(const [index,t] of batch.entries()){
+    yield;
       const r=rng(t.seed),{theta,trunk}=t;
       woody(t.x,t.b,t.z,t.x,t.b+t.h*.77,t.z,trunk,.65+r()*.21);
       for(let i=0;i<branches;i++){
@@ -208,7 +215,8 @@ export function buildTreeDetail(tile:Tile,m:CityMaterials,mobile:boolean,height:
     }
   }
   for(const [mesh,name] of [[trunks,"Surveyed trunks and tapered branches"],[crowns,"Perforated distance canopy"],[nearCrowns,"Nearby cutout crown clusters"]] as const){
-    if(!mesh)continue;mesh.name=name;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.computeBoundingSphere();g.add(mesh);
+    if(!mesh)continue;mesh.name=name;mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;mesh.computeBoundingSphere();
   }
-  return g;
+  complete=true;return g;
+  }finally{if(!complete)disposeUnpublished(g)}
 }

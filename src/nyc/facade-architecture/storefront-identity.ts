@@ -1,3 +1,4 @@
+import {charlesPart} from "../landmarks/charles-identity.ts";
 import data from "./storefront-index.json" with {type:"json"};
 import type {Building,Tile} from "../model.ts";
 import type {TileDetail} from "../detail-sidecars.ts";
@@ -47,4 +48,4 @@ function resolve(tile:Tile,detail?:TileDetail):Resolved {
   }
   const result={source,detail:source?undefined:detail,byBuilding};resolved.set(tile,result);return result;
 }
-export function primaryStorefront(tile:Tile,building:Building,detail?:TileDetail){return resolve(tile,detail).byBuilding.get(building)}
+export function primaryStorefront(tile:Tile,building:Building,detail?:TileDetail){return charlesPart(tile,building)?undefined:resolve(tile,detail).byBuilding.get(building)}

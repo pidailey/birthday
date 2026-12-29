@@ -45,8 +45,11 @@ test("actual queue rejection is immediately failed, not hidden by the mobile sta
   const poll=src.indexOf("output.checkLoss?.();",src.indexOf("function tick(now){"));
   const failed=src.indexOf("if(canDraw&&output.native&&!output.lost&&output.backlog.failed){",poll);
   const mark=src.indexOf('output.reason="queue-failed"',failed);
-  const guard=src.indexOf("if(stalled(now,canDraw&&output.native&&!output.lost&&!output.backlog.ready,output.backlog.completed))",mark);
+  const guard=src.indexOf("if(stalled(now,roomSubmission&&output.native&&!output.lost&&!output.backlog.ready,output.backlog.completed))",mark);
   assert.ok(poll>0&&failed>poll&&mark>failed&&guard>mark);
+  assert.match(src,/traceOwned=photoMode\?\.tracingFor\?\.\(renderer\)/);
+  assert.match(src,/roomSubmission=canDraw&&!traceOwned/);
+  assert.match(src,/var drawRoom=roomSubmission&&!output\.lost&&output\.backlog\.ready/);
   assert.match(src,/const stalled=createDrawWatchdog\(mobileVideoBudget\)/);
 });
 

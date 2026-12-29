@@ -1,3 +1,5 @@
+import {drainSteps,disposeUnpublished,type StreamSteps} from "./stream-budget.ts";
+import {charlesFrontage} from "./landmarks/charles-identity.ts";
 import {historicalCrownFor} from "./historical-crown.ts";
 import {carnegiePart,hasCarnegiePart,tagCarnegieFallback} from "./landmarks/carnegie-identity.ts";
 import {hasMerchantPart,merchantPart,tagMerchantFallback} from "./merchant-identity.ts";
@@ -63,13 +65,15 @@ function materialFor(b:Building):Palette{
   if(kind==="stone")return "closeStone";
   return b[3]%3===0||b[2]>0&&b[2]<1915?"closeBrick2":"closeBrick";
 }
-export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{x:number;z:number},detail?:TileDetail,space?:LocalClearance,merchantActive=false,carnegieActive=false,persistentStorefronts?:ReadonlySet<Building>){
-  const out=new THREE.Group();out.name="High detail original recessed facades";
+export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{x:number;z:number},detail?:TileDetail,space?:LocalClearance,merchantActive=false,carnegieActive=false,persistentStorefronts?:ReadonlySet<Building>){return drainSteps(nearFacadeSteps(tile,m,mobile,focus,detail,space,merchantActive,carnegieActive,persistentStorefronts))}
+export function* nearFacadeSteps(tile:Tile,m:CityMaterials,mobile:boolean,focus:{x:number;z:number},detail?:TileDetail,space?:LocalClearance,merchantActive=false,carnegieActive=false,persistentStorefronts?:ReadonlySet<Building>):StreamSteps<THREE.Group>{
+  const out=new THREE.Group();let complete=false;try{out.name="High detail original recessed facades";
   const budget=coreFacadeBudget(mobile),keys:Palette[]=["closePlaster","closeShutter","closeFactory","closeBuff","closeBrick","closeBrick2","closeStone","closeTrim","closeMetal","closeGlass","closeLit","closeRecess","closeWood","closeAshlar","closeConcrete"];
   const makeBatches=()=>Object.fromEntries(keys.map(k=>[k,new Batch(isNearPbrKey(k)?NEAR_PBR[k].metres:k==="closePlaster"||k==="closeShutter"?2:k==="closeWood"?1.2:k==="closeFactory"?1.5:k==="closeBuff"?1.9:k==="closeBrick"?MATERIAL_SPAN_METRES.redBrick:k==="closeBrick2"?MATERIAL_SPAN_METRES.brownBrick:k==="closeStone"?1.35:1)])) as MeshMap;
   const normal=makeBatches(),merchant=hasMerchantPart(tile)?makeBatches():undefined,carnegie=hasCarnegiePart(tile)?makeBatches():undefined;
   const candidates:{building:Building;edge:Edge;distance:number;edgeIndex:number}[]=[];
   for(const b of tile.b){
+    yield;
     if(historicalCrownFor(tile,b)?.wholeSource)continue;
     const [h,base,,,approx,poly]=b;
     if(h<35||!Number.isFinite(base)||approx||!poly[0]||poly[0].length<6)continue;
@@ -78,6 +82,7 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
     let area=0;for(let i=0;i<ring.length;i+=2){const j=(i+2)%ring.length;area+=ring[i]*ring[j+1]-ring[j]*ring[i+1]}
     const sign=area>0?1:-1;
     for(let i=0;i<ring.length;i+=2){
+      if(charlesFrontage(tile,b,i/2))continue;
       const j=(i+2)%ring.length,ax=ring[i]/10,az=ring[i+1]/10,bx=ring[j]/10,bz=ring[j+1]/10,dx=bx-ax,dz=bz-az,length=Math.hypot(dx,dz);
       if(length<2.4||length>120)continue;
       const projection=distanceToSegment(focus.x,focus.z,ax,az,bx,bz),nx=sign*dz/length,nz=-sign*dx/length;
@@ -94,9 +99,10 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
     if(!mobile&&decorations.length<360&&w>.008&&h>.008)
       decorations.push({batch,edge,u,y,w,h,depth,back,tint});
   };
-  const upper:{first:number;limit:number;columns:number;emit:(floor:number,top:boolean,extra:boolean)=>void;batches:MeshMap}[]=[];
+  const upper:{first:number;limit:number;columns:number;emit:(floor:number,top:boolean,extra:boolean)=>StreamSteps<void>;batches:MeshMap}[]=[];
   const triangleCount=()=>keys.reduce((n,k)=>n+(normal[k].pos.length+(merchant?.[k].pos.length??0)+(carnegie?.[k].pos.length??0))/9,0);
   for(const {building:b,edge:e,edgeIndex} of candidates){
+    yield;
     if(edges>=budget.edges||cells>=budget.cells||triangleCount()>=budget.triangles)break;
     if(space?.frontage(b,e,.48)===false)continue;
     const isMerchant=!!merchant&&merchantPart(tile,b),isCarnegie=!!carnegie&&carnegiePart(tile,b),batches=isMerchant?merchant!:isCarnegie?carnegie!:normal;
@@ -142,10 +148,11 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
     const panelTint=new THREE.Color(...arch.wallTint),frameTint=new THREE.Color(...arch.frameTint);
     // The same cell emitter owns lower and additional qualified bands, so
     // real apertures, panes, framing and sills remain dimensionally continuous.
-    const emitFloor=(floor:number,top:boolean,extra:boolean)=>{
+    const emitFloor=function*(floor:number,top:boolean,extra:boolean):StreamSteps<void>{
       const bottom=y0+(floor===0?0:plan.groundHeight+(floor-1)*plan.floorHeight),height=Math.min(floor===0?plan.groundHeight:plan.floorHeight,roofTop-bottom);
       if(height<1.5)return;
       for(let col=0;col<plan.columns;col++){
+        yield;
         const u=col*cellW,seed=(edgeIndex*91+floor*41+col*71)|0,style=facadeRandom(id,edgeIndex,seed);
         const surfaceTint=panelTint.clone().multiplyScalar(.94+.06*facadeRandom(id,edgeIndex,seed));
         const ground=floor===0,store=ground&&street.kind==="storefront",residential=ground&&street.kind==="residential",lobby=ground&&street.kind==="lobby";
@@ -283,7 +290,7 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
       // to the coarse mapped facade above rather than a floating overlay.
       if(!plan.isGlass&&top)projectedCornice(trim,e,0,bottom+height-.09,e.length,.10,outer+.10,outer-.01,warm);
     };
-    for(let floor=0;floor<maxFloors;floor++)emitFloor(floor,floor===maxFloors-1,false);
+    for(let floor=0;floor<maxFloors;floor++)yield* emitFloor(floor,floor===maxFloors-1,false);
     // Original NYC-inspired shallow fire-escape platforms on a bounded
     // subset of older masonry fronts. These are visual architecture only,
     // not measured fire-escape records and never change collision geometry.
@@ -347,6 +354,7 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
   // Decoration retains the original nine batches and geometry budget; at most
   // two additional wall-only batches use metric PBR UVs.
   for(const d of decorations){
+    yield;
     if(triangleCount()+10>budget.triangles||triangleCount()+10>legacyCoreTriangles+3600)break;
     const before=triangleCount();box(d.batch,d.edge,d.u,d.y,d.w,d.h,d.depth,d.back,d.tint);
     if(triangleCount()>before)reliefBoxes++;
@@ -357,13 +365,14 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
   // only a complete, admitted four-band frontage, in its existing sort order.
   // Each extra strip is emitted atomically with the same metric cell routine.
   for(const request of upper){
+    yield;
     const {batches}=request;
     const remaining=UPPER.triangles-(triangleCount()-legacyTriangles);
     const rows=Math.min(request.limit-request.first,Math.floor((UPPER.cells-(cells-legacyCells))/request.columns),
       Math.floor(remaining/(UPPER.triangleAllowancePerCell*request.columns+10)));
     if(rows<1)continue;
     const before=keys.map(k=>[batches[k].pos.length,batches[k].uv.length,batches[k].colors.length,batches[k].room.length] as const),beforeCells=cells;
-    for(let f=request.first;f<request.first+rows;f++)request.emit(f,f===request.first+rows-1,true);
+    for(let f=request.first;f<request.first+rows;f++)yield* request.emit(f,f===request.first+rows-1,true);
     if(triangleCount()-legacyTriangles>UPPER.triangles||cells-legacyCells>UPPER.cells||cells-beforeCells!==rows*request.columns){
       keys.forEach((k,i)=>{batches[k].pos.length=before[i][0];batches[k].uv.length=before[i][1];batches[k].colors.length=before[i][2];batches[k].room.length=before[i][3]});
       cells=beforeCells;continue;
@@ -378,5 +387,6 @@ export function buildNearFacade(tile:Tile,m:CityMaterials,mobile:boolean,focus:{
     if(mesh){if(isMerchant){tagMerchantFallback(mesh);mesh.visible=!merchantActive}if(isCarnegie){tagCarnegieFallback(mesh);mesh.visible=!carnegieActive}out.add(mesh);if(k==="closeMetal")prepareAlloy(m[k]);if(k==="closeStone"||k==="closeFactory"||k==="closeBuff"||k==="closeWood"||k==="closePlaster"||k==="closeShutter")finishMaterial(m[k],k);if(isNearPbrKey(k)){pbrWallFamilies.push(k);void prepareNearPbr(m[k],k)}}
   }
   out.userData={cells,edges,streetEntrances,shops:shops.size,sidecarRecipeEdges,sidecarQualifiedEdges:sidecarRecipeEdges,streetLevelTypes:[...streetLevelTypes],triangles:triangleCount(),coreTriangles,reliefBoxes,upperCells,upperBands,upperTriangles,architectureFamilies:[...architectureFamilies],architectureStyles:[...architectureStyles],pbrWallFamilies,geometry:"original facade relief on measured footprint"};
-  return out;
+  complete=true;return out;
+  }finally{if(!complete)disposeUnpublished(out)}
 }

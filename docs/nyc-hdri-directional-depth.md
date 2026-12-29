@@ -8,7 +8,11 @@ WebGPU the fixed dome texture retains calibrated half-float radiance from the
 existing HDRI; WebGL2 uses a fixed linear 8-bit texture derived from the
 existing tone-mapped JPEG or the decoded HDRI if available. A bounded
 upper-hemisphere radiance integration trims the captured sun peak and blends
-its measured chromaticity only into the city diffuse fill. The live sun
+its measured chromaticity only into the city diffuse fill. Opposing
+cosine-weighted vertical receivers also derive a bounded, sun-aligned
+horizontal irradiance gradient from the same capture. Uniform skies remain
+neutral; brighter or differently colored sky sectors affect facing façades
+without new lights, samplers or targets. The live sun
 continues to own directional energy; the Mansion/fixture pipeline is not
 given a second emitter. The captured solar area and live solar disk are
 masked from the photo blend; the procedural horizon/cumulus stays visible,

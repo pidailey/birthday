@@ -79,13 +79,15 @@ test('runtime gates detail work across every forced update and preserves spatial
   assert.match(s,/this\.detailWork\.take\(now,compact\)/);
   assert.match(s,/e\.detailSpatialRevision!==this\.space\.revision\(id\)/);
   assert.match(s,/const ids=stableTileResidency\(this\.manifest,x,z,r,max,this\.wanted,this\.view\)/);
-  assert.match(s,/disposeGroup\(detail\);this\.space\.clear\(id\)/);
+  assert.match(s,/this\.space\.stageDetail\(id,/);
+  assert.match(s,/if\(!valid\(\)\|\|!staged\.commit\(\)\)return/);
+  assert.match(s,/if\(!published\)disposeGroup\(detail\)/);
   assert.match(s,/detailPendingBuilds:/);
   assert.match(s,/this\.syncBaseShadows\(e,!compact/);
   assert.match(s,/markEstateSunCasterMoved\(\)/);
   // Pressure reduces the distant tile budget, not close desktop tree/furniture fidelity.
-  assert.match(s,/buildTreeDetail\(e\.projected,this\.materials,light,height,focus/);
-  assert.match(s,/buildStreetDetail\(e\.projected,this\.materials,light,height,focus/);
+  assert.match(s,/treeDetailSteps\(e\.projected,world\.materials,light,height,focus/);
+  assert.match(s,/streetDetailSteps\(e\.projected,world\.materials,light,height,focus/);
 });
 
 test("footprint extent skips only distant scans and carried scores match the full scan",()=>{

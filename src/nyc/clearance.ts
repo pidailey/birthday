@@ -1,3 +1,4 @@
+import {drainSteps,type StreamSteps} from "./stream-budget.ts";
 import {buildingBounds,insidePolygon,intersectsBuilding,tileOrigin,TILE,type Building,type Tile,type BuildingCollision} from "./model.ts";
 import {CITY_SITE,cityToEstate,MANSION_LOT} from "./site.ts";
 import {boxCorners,capsuleHitsBox,segmentHitsRect,sweepCapsule,toLocal,type VehicleBox} from "./streetscape-vehicles/collision.ts";
@@ -109,16 +110,23 @@ export class StreetSpace{
       const list=grid.get(key)??[];list.push(item);grid.set(key,list);keys?.add(key);return false;
     });
   }
-  add(tile:Tile){
-    this.drop(tile.id);
-    const origin=tileOrigin(tile.id),keys=new Set<string>();
+  add(tile:Tile){this.commitStructure(tile.id,drainSteps(this.structureSteps(tile)))}
+  *structureSteps(tile:Tile):StreamSteps<Map<string,Structure[]>>{
+    const origin=tileOrigin(tile.id),grid=new Map<string,Structure[]>();
     for(const source of tile.b){
-      const poly=source[5],bounds=buildingBounds(poly);
+      yield;const poly=source[5],bounds=buildingBounds(poly);
       const record={source,poly,bounds,origin,id:tile.id};
-      this.index(this.structures,record,bounds.x1+origin.x,bounds.z1+origin.z,bounds.x2+origin.x,bounds.z2+origin.z,keys);
+      this.index(grid,record,bounds.x1+origin.x,bounds.z1+origin.z,bounds.x2+origin.x,bounds.z2+origin.z);
     }
-    this.owners.set(tile.id,keys);
-    this.invalidateNeighbors(tile.id);
+    return grid;
+  }
+  commitStructure(id:string,grid:Map<string,Structure[]>){
+    this.drop(id);
+    for(const [key,records] of grid){
+      const current=this.structures.get(key);this.structures.set(key,current?[...current,...records]:records)
+    }
+    this.owners.set(id,new Set(grid.keys()));
+    this.invalidateNeighbors(id);
   }
   clear(id:string){this.sites.delete(id)}
   drop(id:string){
@@ -207,6 +215,19 @@ export class StreetSpace{
   /** Static checked façade clearance without altering streetscape reservations. */
   frontageClear(id:string,owner:Building,e:Edge,depth:number){
     return !this.frontageObstruction(id,owner,e,depth);
+  }
+  stageDetail(id:string,vehicleClear:Query=()=>true){
+    const fork=new StreetSpace(),revision=this.revision(id),token=this.tokens.get(id);
+    fork.structures=this.structures;fork.tokens=this.tokens;fork.sites=new Map(this.sites);
+    fork.landmarkObstructions=this.landmarkObstructions;fork.landmarkPolygons=this.landmarkPolygons;
+    const space=fork.local(id,vehicleClear);
+    return {space,commit:()=>{
+      if(this.revision(id)!==revision||this.tokens.get(id)!==token)return false;
+      const staged=fork.sites.get(id);if(!staged)return false;
+      const unique=new Set([...staged.grid.values()].flat());
+      for(const p of unique)if(p.kind!=="door"&&(!vehicleClear(p.x,p.z,p.r)||this.blocked(p.x,p.z,p.r)))return false;
+      this.sites.set(id,staged);return true
+    }};
   }
   local(id:string,vehicleClear:Query=()=>true):LocalClearance{
     const o=tileOrigin(id),grid=new Map<string,Disc[]>(),reject:Record<string,number>={},samples:Disc[]=[];

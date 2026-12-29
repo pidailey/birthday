@@ -1,3 +1,5 @@
+import {drainSteps,disposeUnpublished,type StreamSteps} from "./stream-budget.ts";
+import {charlesFrontage} from "./landmarks/charles-identity.ts";
 import {carnegiePart,hasCarnegiePart,tagCarnegieFallback} from "./landmarks/carnegie-identity.ts";
 import {originalRoofWallTop} from "./facade-architecture/original-roof-owner.ts";
 import {historicalCrownFor} from "./historical-crown.ts";
@@ -12,13 +14,15 @@ import {architecturePlan} from "./facade-architecture/plan.ts";
 type Trim={x:number;y:number;z:number;w:number;h:number;d:number;angle:number;color:THREE.Color};
 // Original, restrained architectural relief around surveyed footprint
 // outlines. Not a surveyed inventory of windows, entrances or cornices.
-export function buildFacadeDetail(tile:Tile,m:CityMaterials,mobile:boolean,focus:{x:number;z:number},space?:LocalClearance,merchantActive=false,carnegieActive=false){
-  const g=new THREE.Group();g.name="Near-street original facade relief";
+export function buildFacadeDetail(tile:Tile,m:CityMaterials,mobile:boolean,focus:{x:number;z:number},space?:LocalClearance,merchantActive=false,carnegieActive=false){return drainSteps(facadeDetailSteps(tile,m,mobile,focus,space,merchantActive,carnegieActive))}
+export function* facadeDetailSteps(tile:Tile,m:CityMaterials,mobile:boolean,focus:{x:number;z:number},space?:LocalClearance,merchantActive=false,carnegieActive=false):StreamSteps<THREE.Group>{
+  const g=new THREE.Group();let complete=false;try{g.name="Near-street original facade relief";
   const normal={stone:[] as Trim[],metal:[] as Trim[]},merchant=hasMerchantPart(tile)?{stone:[] as Trim[],metal:[] as Trim[]}:undefined,carnegie=hasCarnegiePart(tile)?{stone:[] as Trim[],metal:[] as Trim[]}:undefined,budget=mobile?700:1700,radius=mobile?60:125;
   let suppressedCornices=0;
   const spent=()=>normal.stone.length+normal.metal.length+(merchant?.stone.length??0)+(merchant?.metal.length??0)+(carnegie?.stone.length??0)+(carnegie?.metal.length??0)+suppressedCornices;
   const sorted=tile.b.map(b=>({b,dist:Math.hypot((buildingBounds(b[5]).x1+buildingBounds(b[5]).x2)/2-focus.x,(buildingBounds(b[5]).z1+buildingBounds(b[5]).z2)/2-focus.z)})).sort((a,b)=>a.dist-b.dist);
   for(const {b,dist} of sorted){
+    yield;
     if(dist>radius+50||spent()>budget)break;
     if(historicalCrownFor(tile,b)?.wholeSource)continue;
     const {stone,metal}=merchant&&merchantPart(tile,b)?merchant:carnegie&&carnegiePart(tile,b)?carnegie:normal;
@@ -29,6 +33,7 @@ export function buildFacadeDetail(tile:Tile,m:CityMaterials,mobile:boolean,focus
     for(let i=0;i<ring.length;i+=2){const j=(i+2)%ring.length;area+=ring[i]*ring[j+1]-ring[j]*ring[i+1]}
     const sign=area>0?1:-1;
     for(let i=0;i<ring.length;i+=2){
+      if(charlesFrontage(tile,b,i/2))continue;
       const j=(i+2)%ring.length,ax=ring[i]/10,az=ring[i+1]/10,bx=ring[j]/10,bz=ring[j+1]/10;
       const dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz);
       if(len<1.5||distanceToSegment(focus.x,focus.z,ax,az,bx,bz).distance>radius)continue;
@@ -72,5 +77,6 @@ export function buildFacadeDetail(tile:Tile,m:CityMaterials,mobile:boolean,focus
     for(let i=0;i<list.length;i++){const r=list[i];o.position.set(r.x,r.y,r.z);o.rotation.y=r.angle;o.scale.set(r.w,r.h,r.d);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);mesh.setColorAt(i,r.color);}
     mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.name=label;if(isMerchant){tagMerchantFallback(mesh);mesh.visible=!merchantActive}if(isCarnegie){tagCarnegieFallback(mesh);mesh.visible=!carnegieActive}g.add(mesh);
   }
-  return g;
+  complete=true;return g;
+  }finally{if(!complete)disposeUnpublished(g)}
 }

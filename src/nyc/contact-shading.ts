@@ -1,3 +1,4 @@
+import {drainSteps,type StreamSteps} from "./stream-budget.ts";
 import * as THREE from "three";
 import {TILE,type Tile,type Ring} from "./model.ts";
 
@@ -84,9 +85,11 @@ function outerRing(r:readonly P[]){
 type IndexedRing={r:P[];b:Bounds};
 type IndexedTriangle={t:Triangle;b:Bounds};
 export const contactTriangleBudget=(mobile:boolean)=>mobile?4200:8000;
-export function buildContactShading(tile:Tile,m:THREE.Material,mobile:boolean,height:(x:number,z:number)=>number){
+export function buildContactShading(tile:Tile,m:THREE.Material,mobile:boolean,height:(x:number,z:number)=>number){return drainSteps(contactShadingSteps(tile,m,mobile,height))}
+export function* contactShadingSteps(tile:Tile,m:THREE.Material,mobile:boolean,height:(x:number,z:number)=>number):StreamSteps<THREE.Mesh|null>{
   const rings:IndexedRing[]=[],buildings=new Grid<IndexedRing>(),placed=new Grid<IndexedTriangle>();
   for(const building of tile.b){
+    yield;
     const r=ringPoints(building[5][0]??[]);if(r.length<3)continue;
     const b=bounds(r);
     // Fail closed on malformed/out-of-tile footprints; contact cannot
@@ -112,6 +115,7 @@ export function buildContactShading(tile:Tile,m:THREE.Material,mobile:boolean,he
       // a long block edge. Keep all geometry below a fixed per-tile cap.
       const n=Math.ceil(distance(r[i],r[j])/10);
       for(let k=0;k<n;k++){
+        yield;
         if(positions.length/9+2>cap)break outer;
         const a=mix(r[i],r[j],k/n),b=mix(r[i],r[j],(k+1)/n),c=mix(o[i],o[j],(k+1)/n),d=mix(o[i],o[j],k/n);
         const t1:Triangle=[a,b,c],t2:Triangle=[a,c,d];

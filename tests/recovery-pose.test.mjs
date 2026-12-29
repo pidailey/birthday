@@ -27,14 +27,14 @@ test("pagehide saves the last stable pose before non-persisted unload aborts the
 // Exercise the production saver with isolated in-memory browser storage, not a
 // string search for its guard. The valid last pose must outlive a bad frame.
 function savedWith(overrides={}){
-  const ctx={awake:true,sitting:null,echoOpen:false,photoMode:null,tw:null,studioFocus:null,window:{},PHN:{held:false},fallen:false,
+  const ctx={awake:true,cupBusy:false,sitting:null,echoOpen:false,photoMode:null,tw:null,studioFocus:null,window:{},PHN:{held:false},fallen:false,
     camera:{position:{x:31,z:32}},floorHeight:()=>0,houseZone:()=>"foyer",L:{},yaw:.5,home:{inWing:false,onStreet:false},holdStreetSave:null,streetSave:()=>false,
     poseReady:()=>true,...overrides};
   const key="birthday-save1",original=JSON.stringify({v:1,room:{version:5,x:5,z:6,floor:0,yaw:0},unrelated:{keep:true}});
   let record=original;
   ctx.localStorage={getItem:k=>k===key?record:null,setItem:(k,v)=>{assert.equal(k,key);record=v;}};
-  const body=runtime.slice(runtime.indexOf("function saveRoom(){"),runtime.indexOf("function startSaver(){"));
-  new Function(...Object.keys(ctx),'let lastRoomSave="",lastStoredSave="";'+body+';saveRoom()')(...Object.values(ctx));
+  const body=runtime.slice(runtime.indexOf("function rememberStanding("),runtime.indexOf("function startSaver(){"));
+  new Function(...Object.keys(ctx),'let lastRoomSave="",lastStoredSave="",lastStanding,standingDirty=false;'+body+';saveRoom()')(...Object.values(ctx));
   return {record:JSON.parse(record),changed:record!==original};
 }
 test("autosave and final save cannot replace a valid save with a reset, tween, overlay or non-finite pose",()=>{
@@ -76,7 +76,7 @@ test("the real tick freezes a running transition until its replacement frame, wi
   const pause=runtime.slice(pauseStart,runtime.indexOf('document.addEventListener("visibilitychange"',pauseStart));
   const first={native:true,backlog:createRenderBacklog(),lost:false,setUrbanGrade(){}},next={...first,backlog:createRenderBacklog()};
   const visiblePose=createVisiblePoseGate(first),events=[];
-  const env={visiblePose,runtimeSignal:{aborted:false},requestAnimationFrame(){},document:{hidden:false,pointerLockElement:null},
+  const env={visiblePose,saveBeforePagehide:undefined,runtimeSignal:{aborted:false},requestAnimationFrame(){},document:{hidden:false,pointerLockElement:null},
     window:{WINFULL:false},housePower:{updateLighting(){}},mobileVideoBudget:false,G:{fps:60},studioFocus:null,tw:{t:{rz:0}},
     awake:false,sitting:null,echoOpen:false,photoMode:null,stage:{},camera:{position:{}},stalled:()=>false,gesture:{drag:()=>null},frameMeter:{reset(){}},
     resolution:{clearSamples(){}},releaseMovement:()=>events.push("released"),dropSunShadows(){},atmosphere:{disableEnhanced(){}},

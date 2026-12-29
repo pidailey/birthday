@@ -1,3 +1,4 @@
+import {drainSteps,disposeUnpublished,type StreamSteps} from "./stream-budget.ts";
 import {registerStreetLampGroup,streetLampPhotometry,type StreetLampEmitter} from "./street-lamp-lighting.ts";
 import * as THREE from "three";
 import type {LocalClearance} from "./clearance.ts";
@@ -167,10 +168,11 @@ function unionPlacement(a:FurniturePlacement,b:FurniturePlacement):FurniturePlac
  const bounds=(x:typeof a.ground,y:typeof b.ground)=>({x1:Math.min(x.x1,y.x1),x2:Math.max(x.x2,y.x2),z1:Math.min(x.z1,y.z1),z2:Math.max(x.z2,y.z2)});
  return {ground:bounds(a.ground,b.ground),envelope:bounds(a.envelope,b.envelope),lane:bounds(a.lane,b.lane)};
 }
-export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,height:(x:number,z:number)=>number,focus:XZ={x:TILE/2,z:TILE/2},space?:LocalClearance,base?:THREE.Group):THREE.Group{
-  const group=new THREE.Group();group.name="Illustrative street detail";
-  const grass=parkTurf(tile,base,m.parkTurf,focus,mobile,space);
-  if(!tile.walk.length||!tile.centers.length){if(grass)group.add(grass);return group}
+export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,height:(x:number,z:number)=>number,focus:XZ={x:TILE/2,z:TILE/2},space?:LocalClearance,base?:THREE.Group){return drainSteps(streetDetailSteps(tile,m,mobile,height,focus,space,base))}
+export function* streetDetailSteps(tile:Tile,m:CityMaterials,mobile:boolean,height:(x:number,z:number)=>number,focus:XZ={x:TILE/2,z:TILE/2},space?:LocalClearance,base?:THREE.Group):StreamSteps<THREE.Group>{
+  const group=new THREE.Group();let complete=false;try{group.name="Illustrative street detail";
+  yield;const grass=parkTurf(tile,base,m.parkTurf,focus,mobile,space);if(grass)group.add(grass);
+  if(!tile.walk.length||!tile.centers.length){complete=true;return group}
   let indices=streetIndices.get(tile);if(!indices){indices=makeStreetIndex(tile);streetIndices.set(tile,indices)}
   const b=new Detail(mobile?5200:10500),{walk,road,buildings,parks,path}=indices,o=tileOrigin(tile.id);
   const ground=groundSampler(base,height,true);
@@ -237,6 +239,7 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
     const kerb=(at:number)=>{const inner=center(at,edge-.21),outer=center(at,edge+.27);return eligible("road",inner.x,inner.z)&&eligible("walk",outer.x,outer.z)};
     const curbStep=3.4,n=Math.ceil(s.length/curbStep);
     for(let i=0;i<n&&b.room(8);i++){
+    yield;
       shift=()=>0;
       const a=i*s.length/n+.025,d=(i+1)*s.length/n-.025,mid=(a+d)/2,x=center(mid,edge);
       const curbKey=Math.round(x.x*4)+","+Math.round(x.z*4);
@@ -304,6 +307,7 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
     return null;
   }
   for(const c of candidates){
+    yield;
     if(props>=(mobile?17:30)||!b.room(12+reserve))break;
     const intended=c.intended;let selected:FurnitureKind|undefined,success=false;
     if(intended==="streetlight"&&lamps<(mobile?7:12))selected="streetlight";
@@ -351,6 +355,7 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
   // oriented road endpoints. These are illustrative paint, not surveyed signs.
   let crossings=0;
   for(const s of street){
+    yield;
     if(crossings>=(mobile?3:6)||!b.room(80))break;if(s.kind!==1||s.half<3||s.half>12||s.length<8)continue;
     const intersection=street.find(t=>t!==s&&t.kind===1&&t.name!==s.name&&Math.abs(t.dx*s.dx+t.dz*s.dz)<.86&&(Math.hypot(t.ax-s.ax,t.az-s.az)<4||Math.hypot(t.bx-s.ax,t.bz-s.az)<4));
     if(!intersection)continue;const x=s.ax+s.dx*3.9,z=s.az+s.dz*3.9;if(distance({x,z},focus)>radius||!inside(x,z,2)||placed.some(v=>distance(v,{x,z})<3))continue;
@@ -393,5 +398,6 @@ export function buildStreetDetail(tile:Tile,m:CityMaterials,mobile:boolean,heigh
     }if(light.instanceColor)light.instanceColor.needsUpdate=true;
     registerStreetLampGroup(group,pool,emitters);
   }
-  return group;
+  complete=true;return group;
+  }finally{if(!complete)disposeUnpublished(group)}
 }
