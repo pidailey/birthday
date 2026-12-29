@@ -44,7 +44,10 @@ function advance(p:Party,dt:number,rain:number,player:GroundPoint,others:Party[]
   p.linger-=dt;
   if(p.linger<=0&&rain<.5){p.wait=2.5+(p.run.seed%5)*.6;p.linger=17+(p.run.seed>>>16)%27;}
   else {
-  const step=dt*p.speed*(1+.15*rain),next=clamp(p.travel+p.direction*step,0,p.range);
+  // Ease into a walk after a pause and shorten the final stride before turning.
+  const remaining=p.direction>0?p.range-p.travel:p.travel;
+  const cadence=(.48+.52*p.pace)*clamp(.38+remaining*1.15,.38,1);
+  const step=dt*p.speed*cadence*(1+.15*rain),next=clamp(p.travel+p.direction*step,0,p.range);
   if((next===p.travel||!canPass(p,next,player,others,clear,swept))){
    p.turn=halfTurn;p.wait=.6+p.run.seed%5*.53;
   }else{

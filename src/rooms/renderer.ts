@@ -1,3 +1,7 @@
+import {ssr} from "three/addons/tsl/display/SSRNode.js";
+import {ssgi} from "three/addons/tsl/display/SSGINode.js";
+import {metalness,roughness} from "three/tsl";
+import type {PerspectiveCamera} from "three";
 import {createDrawMetrics} from "./draw-metrics.ts";
 import { CustomToneMapping, HalfFloatType, UnsignedByteType, LinearSRGBColorSpace, WebGPUCoordinateSystem } from "three";
 import type { Camera, Object3D, Mesh, MeshStandardMaterial, Scene, Texture } from "three";
@@ -144,6 +148,8 @@ async function configureRoomRenderer(renderer:WebGPURenderer,canvas:HTMLCanvasEl
   if (native) {
     const device=(renderer.backend as unknown as {device?:GPUDevice}).device;
     if(!device)throw Error("Missing native WebGPU device");
+    if(typeof location!=="undefined"&&new URLSearchParams(location.search).has("adapterReport"))
+      canvas.dataset.adapterReport=device.adapterInfo?.description??"";
     const presentation=await negotiateNativePresentation(device,()=>renderer.getContext() as GPUCanvasContext,{apple,hdr:canHDR,p3:!!display.p3});
     queue=device.queue;
     maxTextureDimension=device.limits.maxTextureDimension2D??maxTextureDimension;
@@ -156,6 +162,18 @@ async function configureRoomRenderer(renderer:WebGPURenderer,canvas:HTMLCanvasEl
     if(loss.checkGL(gl))throw Error("WebGL context lost during initialization");
     maxTextureDimension = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE) || maxTextureDimension,
       gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || maxTextureDimension);
+  }
+  // Experimental geometry clustering is explicitly opt-in on native PC.
+  // The r187 pipeline forwards unsupported materials to the standard path.
+  if(native&&!isMobileScreen(navigator)&&!display.recovering&&typeof location!=="undefined"&&new URLSearchParams(location.search).has("meshlets")){
+    try{
+      const {MeshletDrawingPipeline}=await import("three/addons/pipelines/MeshletDrawingPipeline.js");
+      const pipeline=new MeshletDrawingPipeline({lodThreshold:.85,shadowLodThreshold:1.5});
+      const standard=renderer.drawingPipeline;
+      renderer.drawingPipeline=pipeline;
+      standard.dispose();
+      canvas.dataset.meshlets="enabled";
+    }catch{canvas.dataset.meshlets="unavailable"}
   }
   canvas.dataset.dynamicRange = hdr ? "hdr" : "sdr";
   if(!native){canvas.dataset.canvasFormat="webgl2";canvas.dataset.canvasColorSpace="srgb";canvas.dataset.canvasVerification="requested";}
@@ -304,11 +322,14 @@ export function createRoomPostFX(renderer: WebGPURenderer, scene: Scene, camera:
   const samples = advanced ? 0 : renderer.samples;
   const main = own(pass(scene, camera, { samples }));
   main.renderTarget.samples = samples;
+  const cinematic=advanced&&!mobile&&!photoFocus&&renderer.coordinateSystem===WebGPUCoordinateSystem&&
+    typeof location!=="undefined"&&new URLSearchParams(location.search).has("cityCinema");
   if (advanced) {
     // SSAO reads only XYZ. Keeping emissive strength in W avoids a third
     // full-resolution attachment and a second geometry pass.
     const peak=emissive.r.max(emissive.g).max(emissive.b).clamp(0,PHOTO.bloomTagMax);
-    main.setMRT(mrt({output,normal:vec4(normalView,peak.add(PHOTO.bloomTagBase))}));
+    const normal=vec4(normalView,peak.add(PHOTO.bloomTagBase));
+    main.setMRT(cinematic?mrt({output,normal,surface:vec4(roughness,metalness,0,1)}):mrt({output,normal}));
   }
   const color=main.getTextureNode();
   const highlights=own(opticalBloom(color,renderer.toneMappingExposure,mobile,compact,
@@ -355,7 +376,19 @@ export function createRoomPostFX(renderer: WebGPURenderer, scene: Scene, camera:
   const lit = smoothstep(.85,2,dot(color.rgb,vec3(.2126,.7152,.0722))).oneMinus().mul(.78);
   const ambientShade = ambient ? ambient.getTextureNode().r.clamp(.35,1).sub(1).mul(lit).add(1) : shade;
   const image=focus?focus.node:color;
-  const composition = (compact?image:image.mul(ambientShade)).add(highlights);
+  let composition = (compact?image:image.mul(ambientShade)).add(highlights);
+  if(cinematic){
+    // r187 samples arbitrary UVs internally. A .xyz swizzle loses TextureNode.sample().
+    const surface=main.getTextureNode("surface"),normal=main.getTextureNode("normal") as unknown as Node<"vec3">;
+    const bounce=own(ssgi(color,depth,normal,camera as PerspectiveCamera));
+    bounce.resolutionScale=.5;bounce.useTemporalFiltering=false;
+    bounce.sliceCount.value=2;bounce.stepCount.value=6;bounce.radius.value=3;
+    const mirror=own(ssr(color,depth,normal,{camera,metalnessNode:surface.g,roughnessNode:surface.r,reflectNonMetals:true}));
+    mirror.resolutionScale=.5;
+    const reflection=mirror.getTextureNode(),weight=smoothstep(.15,.56,surface.r).oneMinus().mul(reflection.a).mul(.32);
+    const extra=bounce.getGINode().rgb.clamp(0,1).mul(.18).add(reflection.rgb.mul(weight));
+    composition=composition.add(vec4(extra,0));
+  }
   // FXAA expects display-encoded input. The existing custom output transform
   // (including the room's filmic curve) must happen before it, exactly once.
   const display = advanced ? own(rtt(renderOutput(composition))) : undefined;

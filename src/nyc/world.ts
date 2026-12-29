@@ -1,3 +1,5 @@
+import {BackgroundTraffic} from "./traffic.ts";
+import {DesktopPages} from "./desktop-pages.ts";
 import {FrameWorkQueue,type StreamSteps} from "./stream-budget.ts";
 import {CARNEGIE_TILE,carnegieFallbackVisible} from "./landmarks/carnegie-identity.ts";
 import {CarnegieLandmark} from "./landmarks/carnegie-owner.ts";
@@ -47,6 +49,9 @@ export class CityWorld {
   private failed=new Map<string,number>();
   private position:{x:number;z:number}={x:CITY_SITE.x,z:CITY_SITE.z};
   private lastUpdate=0;
+  private traffic?:BackgroundTraffic;
+  private readonly cityOptions=typeof window==="undefined"?new URLSearchParams():new URLSearchParams(window.location?.search);
+  readonly pages=new DesktopPages();
   private disposed=false;
   private renderActive=true;
   private readonly streamWork:FrameWorkQueue;
@@ -139,6 +144,7 @@ export class CityWorld {
   }
   private remove(id:string){
     const e=this.entries.get(id);if(!e)return;
+    this.pages.drop(id);
     this.timesSquare.forget(id);
     this.carnegieLandmark.evict(e);
     this.merchantLandmark.evict(e,()=>{this.space.clearLandmarkObstructions(id);markEstateSunCasterMoved()});
@@ -208,6 +214,8 @@ export class CityWorld {
       const d=Math.hypot(Math.max(0,-fx,fx-TILE),Math.max(0,-fz,fz-TILE));
       return {id,e,focus:{x:fx,z:fz},d,held:!!e.detail,extent:e.extent,surfaces:e.surfaces};
     }).sort((a,b)=>a.d-b.d||a.id.localeCompare(b.id));
+    this.pages.sync(active,this.view,!compact&&this.realismDetail&&typeof window!=="undefined"&&
+      !this.cityOptions.has("legacyCity"));
     const wanted=!this.nearDetailsEnabled?[]:visibleBlocks(active,this.view,compact);
     this.detailWanted=new Set(wanted.map(v=>v.id));
     // Retain a small number of accepted recipes for still-loaded boundary
@@ -342,6 +350,10 @@ export class CityWorld {
       }
       return true;
     });
+    if(!this.mobile&&!this.lowDetail&&this.realismDetail&&this.cityOptions.has("cityTraffic")){
+      this.traffic??=new BackgroundTraffic(this.root);
+      this.traffic.sync(this.entries,{x,z});
+    }else if(this.traffic){this.traffic.dispose();this.traffic=undefined}
     this.updateDetails(x,z);
     this.debug?.update(this.space,(u,v)=>this.height(u,v));
     this.people.sync(this.entries,{x,z},this.nearDetailsEnabled,this.lowDetail);
@@ -447,16 +459,18 @@ export class CityWorld {
     }
     return {surfaceClearance,treeCensus};
   }
-  status(){const entries=[...this.entries.values()];const close=entries.filter(e=>e.detail);return {...this.placementDiagnostics(entries),...this.buildingOverview?.status(),overviewFacadeSkin:this.overviewSkins?.state()??"fallback",merchantLandmark:this.merchantLandmark.status(),carnegieLandmark:this.carnegieLandmark.status(),timesSquare:this.timesSquare.status(),detailBuilds:this.detailBuilds,streamSlices:this.streamWork.slices,streamMaxSliceMs:Math.round(this.streamWork.maxSliceMs),detailRebuilds:this.detailRebuilds,detailBuildFailures:this.detailBuildFailures,detailBuildLastError:this.detailBuildLastError,detailBuildCpuMs:Math.round(this.detailBuildCpuMs),detailBuildMaxMs:Math.round(this.detailBuildMaxMs),detailPendingBuilds:this.detailPendingBuilds,tileLoads:this.tileLoads,tileRetires:this.tileRetires,residentStorefronts:entries.reduce((n,e)=>n+(e.storefronts?.owners.size??0),0),storefrontFailure:this.storefrontFailure,coarseShadowTiles:entries.filter(e=>e.coarseShadows).length,sidecarRetained:entries.filter(e=>!e.detail&&!!e.sidecar).length,streetMaps:Object.values(this.materials).filter(m=>m.userData.cc0Source).length,materialFailures:Object.values(this.materials).filter(m=>m.userData.surfaceFailed).length,mapCache:mapCacheStats(),...this.vehicles.stats(),...this.people.stats(),declined:this.space.report(),sidecarReady:close.filter(e=>e.sidecarState==="ready").length,sidecarTiles:close.filter(e=>!!e.sidecar).length,sidecarPending:this.sidecarPending.size,sidecarFailed:close.filter(e=>e.sidecarState==="failed").length,sidecarFallbacks:close.reduce((n,e)=>n+(e.sidecar?.fallbacks??0),0),sidecarRecipeEdges:close.reduce((n,e)=>n+Number(e.detail?.children[0]?.userData.sidecarRecipeEdges??0),0),sidecarQualifiedEdges:close.reduce((n,e)=>n+Number(e.detail?.children[0]?.userData.sidecarQualifiedEdges??0),0),...this.sidecars.stats(),loaded:this.entries.size,closePBR:[this.materials.closeBrick,this.materials.closeBrick2].filter(m=>!!m.userData.cc0Source).length,realism:this.realismDetail,facadeCells:[...this.entries.values()].reduce((n,e)=>n+Number(e.detail?.children[0]?.userData.cells??0),0),detailTiles:[...this.entries.values()].filter(e=>e.detail).length,pending:this.pending.size,total:Object.keys(this.manifest?.tiles??{}).length}}
+  status(){const entries=[...this.entries.values()];const close=entries.filter(e=>e.detail);return {movingVehicles:this.traffic?.count()??0,...this.pages.stats(),...this.placementDiagnostics(entries),...this.buildingOverview?.status(),overviewFacadeSkin:this.overviewSkins?.state()??"fallback",merchantLandmark:this.merchantLandmark.status(),carnegieLandmark:this.carnegieLandmark.status(),timesSquare:this.timesSquare.status(),detailBuilds:this.detailBuilds,streamSlices:this.streamWork.slices,streamMaxSliceMs:Math.round(this.streamWork.maxSliceMs),detailRebuilds:this.detailRebuilds,detailBuildFailures:this.detailBuildFailures,detailBuildLastError:this.detailBuildLastError,detailBuildCpuMs:Math.round(this.detailBuildCpuMs),detailBuildMaxMs:Math.round(this.detailBuildMaxMs),detailPendingBuilds:this.detailPendingBuilds,tileLoads:this.tileLoads,tileRetires:this.tileRetires,residentStorefronts:entries.reduce((n,e)=>n+(e.storefronts?.owners.size??0),0),storefrontFailure:this.storefrontFailure,coarseShadowTiles:entries.filter(e=>e.coarseShadows).length,sidecarRetained:entries.filter(e=>!e.detail&&!!e.sidecar).length,streetMaps:Object.values(this.materials).filter(m=>m.userData.cc0Source).length,materialFailures:Object.values(this.materials).filter(m=>m.userData.surfaceFailed).length,mapCache:mapCacheStats(),...this.vehicles.stats(),...this.people.stats(),declined:this.space.report(),sidecarReady:close.filter(e=>e.sidecarState==="ready").length,sidecarTiles:close.filter(e=>!!e.sidecar).length,sidecarPending:this.sidecarPending.size,sidecarFailed:close.filter(e=>e.sidecarState==="failed").length,sidecarFallbacks:close.reduce((n,e)=>n+(e.sidecar?.fallbacks??0),0),sidecarRecipeEdges:close.reduce((n,e)=>n+Number(e.detail?.children[0]?.userData.sidecarRecipeEdges??0),0),sidecarQualifiedEdges:close.reduce((n,e)=>n+Number(e.detail?.children[0]?.userData.sidecarQualifiedEdges??0),0),...this.sidecars.stats(),loaded:this.entries.size,closePBR:[this.materials.closeBrick,this.materials.closeBrick2].filter(m=>!!m.userData.cc0Source).length,realism:this.realismDetail,facadeCells:[...this.entries.values()].reduce((n,e)=>n+Number(e.detail?.children[0]?.userData.cells??0),0),detailTiles:[...this.entries.values()].filter(e=>e.detail).length,pending:this.pending.size,total:Object.keys(this.manifest?.tiles??{}).length}}
   animate(seconds:number,rain=0,day=1){
     const glass=this.materials.closeGlass;
+    this.traffic?.draw(seconds,rain,this.position,(x,z)=>this.vehicles.walkable({x,z},2.6)&&this.space.free(x,z,2.5));
+    this.pages.light(day,glass);
     this.vehicles.reflect(glass.envMap,glass.envMapIntensity,glass.envMapRotation.y);
     this.people.animate(seconds,this.position,rain,day);
     this.timesSquare.animate(seconds,this.position,day);
     for(const e of this.entries.values())if(e.detail)animateCanopy(e.detail.children[1],seconds,rain,this.calm);
     if(this.materials.water.map){this.materials.water.map.offset.x=(seconds*.002)%1;this.materials.water.map.offset.y=(seconds*.0008)%1}}
   dispose(){
-    if(this.disposed)return;this.disposed=true;this.streamWork.cancelInvalid();this.debug?.dispose();this.timesSquare.dispose();this.people.dispose();this.vehicles.dispose();this.sidecars.dispose();this.detailWanted.clear();
+    if(this.disposed)return;this.disposed=true;this.streamWork.cancelInvalid();this.debug?.dispose();this.timesSquare.dispose();this.people.dispose();this.vehicles.dispose();this.traffic?.dispose();this.pages.dispose();this.sidecars.dispose();this.detailWanted.clear();
     for(const id of this.entries.keys())this.remove(id);
     this.carnegieLandmark.dispose();this.merchantLandmark.dispose(()=>this.space.clearLandmarkObstructions(MERCHANT_TILE));
     this.buildingOverview?.dispose();this.overviewSkins?.dispose();

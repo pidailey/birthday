@@ -1,3 +1,4 @@
+import {graphicsDevice} from "../device-graphics-profile.ts";
 import {StreetLampLighting} from "./street-lamp-lighting.ts";
 import * as THREE from "three";
 import {CITY_SITE,estateToCity} from "./site.ts";
@@ -23,7 +24,7 @@ export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE
   const center=new THREE.Vector3(CITY_SITE.x,CITY_SITE.y,CITY_SITE.z).applyAxisAngle(new THREE.Vector3(0,1,0),-CITY_SITE.theta);
   frame.position.set(18-center.x,-center.y,5-center.z);
   scene.add(frame);
-  const mobile=matchMedia("(pointer:coarse)").matches||navigator.maxTouchPoints>0;
+  const mobile=mobileResidency||graphicsDevice(navigator).mobile;
   const world=new CityWorld(frame,mobile),weather=createCityWeather(scene,world.materials,sun,sky,mobile,world);
   if(mobileResidency)world.setRenderActive(false);
   bindCitySunReceivers(world.materials);

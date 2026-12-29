@@ -959,6 +959,7 @@ syncPhone(now);
 flushViewport(now);
 const streetVisible=(!mobileVideoBudget||mobileCityBootReady)&&cityVisibleFromHouse(home.onStreet,zone);
 const landmarkRenderer=renderer,landmarkOutput=output;
+if(streetVisible&&!output.lost)home.city.world.pages.configure(renderer,G.q);
 home.city.world.setCarnegieGPU(streetVisible&&!output.lost?createCarnegieGPUContext(landmarkRenderer,scene,camera,output.maxTextureDimension,
   ()=>renderer===landmarkRenderer&&output===landmarkOutput&&!landmarkOutput.lost&&!runtimeSignal.aborted,()=>landmarkOutput.backlog.ready):undefined);
 if(!mobileVideoBudget||mobileCityBootReady)home.city.update(camera,now,rawDt,streetVisible,zone==="grounds"&&awake&&!photoMode?.active&&!tw&&!echoOpen&&!PHN.held,G,output.drawMetrics.read().drawSerial,spd>.05,output.backlog.ready);

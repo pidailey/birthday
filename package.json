@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "city:compile": "node --experimental-strip-types scripts/compile-city.mjs",
+    "predev": "npm run city:compile",
+    "prebuild": "npm run city:compile",
     "dev": "vite",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "build": "tsc --noEmit && vite build",

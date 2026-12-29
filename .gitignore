@@ -11,3 +11,4 @@ client_secret_*.json
 __pycache__/
 *.py[cod]
 .pytest_cache/
+/public/city-pages/

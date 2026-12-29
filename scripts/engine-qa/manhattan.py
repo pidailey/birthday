@@ -35,7 +35,12 @@ parser.add_argument("--fov",type=float,help="Optional test-only matched vertical
 parser.add_argument("--hour",type=float,help="Optional fixed NYC civil hour in all selected weather profiles")
 parser.add_argument("--normal-weather",action="store_true",help="Use the game's actual default weather, without a session-storage fixture")
 parser.add_argument("--backend",choices=["auto","swiftshader","mesa"],default="auto")
-parser.add_argument("--tier",choices=["low","high"],default="high")
+parser.add_argument("--tier",choices=["low","high","ultra"],default="high")
+parser.add_argument("--rtx",action="store_true",help="Require physical NVIDIA RTX WebGPU. Disallow software, throttling and mobile emulation.")
+parser.add_argument("--legacy-city",action="store_true")
+parser.add_argument("--meshlets",action="store_true")
+parser.add_argument("--city-cinema",action="store_true")
+parser.add_argument("--city-traffic",action="store_true")
 parser.add_argument("--views",nargs="+",default=["charles"])
 parser.add_argument("--skies",nargs="+",default=["clear"])
 a=parser.parse_args()
@@ -53,7 +58,10 @@ if a.fov is not None and (not 35<=a.fov<=90 or a.route or a.stress):parser.error
 if a.hour is not None and not 0<=a.hour<24:parser.error("Hour must be in [0,24)")
 if a.normal_weather and (a.hour is not None or a.skies!=["clear"] or a.cinematic_matrix):parser.error("Normal weather cannot be combined with a pinned sky/hour/conditions")
 attestation=json.loads(a.build_json.read_text()) if a.build_json else None
+if a.rtx and (a.mobile or a.clock or a.backend!="auto"):parser.error("RTX requires desktop Auto backend and real time")
+if a.city_cinema and a.tier!="ultra":parser.error("cityCinema requires Ultra")
 url=f"http://127.0.0.1:{a.port}/"
+options="&".join(k for k,v in [("legacyCity",a.legacy_city),("meshlets",a.meshlets),("cityCinema",a.city_cinema),("cityTraffic",a.city_traffic),("adapterReport",a.rtx)] if v)
 fresh_evidence_directory(a.out)
 # Saved estate X/Z and yaw. Camera height always comes from the real floor.
 views={
@@ -107,7 +115,7 @@ def run(browser,view,sky):
     context.add_init_script(path=Path(__file__).with_name("probe.js"))
     room=dict(version=5,x=x,z=z,yaw=yaw,floor=0,city=not(0<=x<=36 and -14<=z<=28))
     save=dict(v=1,avConfigured=True,st={"a":{"k":"stereo"},"d":{"k":"sdr"}},room=room)
-    prefs=dict(res="auto",an="8",md=1,reflections="baked",q=a.tier,fps="60",drs=1,meter=1,scaleVersion=1)
+    prefs=dict(res="auto",an="8",md=1,reflections="high" if a.tier=="ultra" else "baked",q=a.tier,fps="60",drs=1,meter=1,scaleVersion=1)
     profile=None if a.normal_weather else {"condition":"clear","time":"day",**skies[sky]}
     if a.hour is not None:profile["hour"]=a.hour
     context.add_init_script("""if(window===top){
@@ -226,7 +234,7 @@ def run(browser,view,sky):
         wait("Room.camera===firstCamera&&Room.scene===firstScene")
     try:
         print(f"{view}/{sky}: opening real game",flush=True)
-        page.goto(url,wait_until="domcontentloaded")
+        page.goto(url+("?"+options if options else ""),wait_until="domcontentloaded")
         wait("window.Room?.cityStats&&document.querySelector('#black')?.style.opacity==='0'")
         ready=page.evaluate("performance.now()")
         print(f"{view}/{sky}: playable after {ready:.0f}ms",flush=True)
@@ -238,6 +246,13 @@ def run(browser,view,sky):
         print(f"{view}/{sky}: startup tiles/detail {initial['city'].get('loaded')}/{initial['city'].get('detailTiles')}; pending {initial['city'].get('pending')}; renderer {initial['city'].get('backend')}",flush=True)
         if a.capture_startup:page.screenshot(path=target/"startup.png",timeout=a.wait_ms)
         wait("()=>{const s=Room.cityStats();return !s.pending&&s.loaded>=5&&!s.sidecarPending&&s.detailTiles>0}")
+        if a.rtx:
+            wait("Room.cityStats().facadePages>0 && Room.cityStats().facadePagePending===0" if not a.legacy_city else "true")
+            adapter=page.evaluate("""()=>{const d=document.querySelector('canvas[data-renderer]')?.dataset;
+              return {description:d?.adapterReport,backend:d?.renderer,meshlets:d?.meshlets}}""")
+            (target/"adapter.json").write_text(json.dumps(adapter,indent=2))
+            if adapter.get("backend")!="webgpu" or "rtx" not in adapter.get("description","").lower():
+                raise RuntimeError("Cannot attest an RTX adapter and WebGPU backend. Check adapter.json for redacted device details.")
         print(f"{view}/{sky}: ready city tiles and near detail",flush=True)
         actual=page.evaluate("[Room.camera.position.x,Room.camera.position.z]")
         if math.dist(actual,[x,z])>.3:raise ValueError(f"Standing point rejected at {view}: {actual}")
@@ -353,6 +368,7 @@ def run(browser,view,sky):
 
 with sync_playwright() as pw:
     args=["--enable-unsafe-swiftshader","--disable-dev-shm-usage","--disable-gpu-watchdog","--ignore-gpu-blocklist"]
+    if a.rtx:args=["--disable-dev-shm-usage"]
     if a.backend=="mesa":args+=["--ozone-platform=x11","--use-gl=angle","--use-angle=gl"]
     if a.backend=="swiftshader":args+=["--use-angle=swiftshader"]
     results=[]
@@ -360,7 +376,7 @@ with sync_playwright() as pw:
         matrix=expand_matrix((["door-return"] if a.door_return else ["inbound"] if a.inbound else ["foyer"]) if a.route else ["seam"] if a.stress else a.views,
             a.skies,views,skies)
     except ValueError as exc:parser.error(str(exc))
-    browser=pw.chromium.launch(args=args,executable_path=a.browser)
+    browser=pw.chromium.launch(args=args,executable_path=a.browser,headless=not a.rtx)
     try:
         for view,sky in matrix:
             result=run(browser,view,sky)
