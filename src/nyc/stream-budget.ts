@@ -11,6 +11,7 @@ export function disposeUnpublished(group:Group){
 }
 type Work={steps:StreamSteps<void>;valid:()=>boolean;resolve:(complete:boolean)=>void;reject:(cause:unknown)=>void;measure:(ms:number)=>void};
 export class FrameWorkQueue {
+  readonly viewBudget=new ViewWorkBudget();
   private jobs:Work[]=[];
   private frame=0;
   slices=0;
@@ -34,7 +35,7 @@ export class FrameWorkQueue {
     if(this.frame||!this.jobs.length)return;
     this.frame=requestAnimationFrame(()=>{
       this.frame=0;this.cancelInvalid();const job=this.jobs[0];if(!job)return;
-      const start=performance.now(),deadline=start+(this.mobile?3:6);
+      const start=performance.now(),deadline=start+this.viewBudget.slice(start,this.mobile);
       try{
         let done=false;
         for(let i=0;i<512;i++){
@@ -46,5 +47,19 @@ export class FrameWorkQueue {
       }catch(err){this.jobs.shift();job.reject(err)}
       finally{const ms=performance.now()-start;job.measure(ms);this.slices++;this.maxSliceMs=Math.max(this.maxSliceMs,ms);this.schedule()}
     })
+  }
+}
+
+// While the camera turns, reserve most of the frame for newly visible
+// shaders and geometry. Continue advancing even during continuous input.
+export class ViewWorkBudget {
+  private until=0;
+  private last?:{x:number;z:number};
+  observe(view:{x:number;z:number},now:number){
+    if(this.last&&Math.hypot(view.x-this.last.x,view.z-this.last.z)>.008)this.until=now+180;
+    this.last={x:view.x,z:view.z};
+  }
+  slice(now:number,mobile:boolean){
+    return now<this.until?1:mobile?3:3.5;
   }
 }

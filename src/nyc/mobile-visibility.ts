@@ -5,8 +5,8 @@ import * as THREE from "three";
 export function cityVisibleFromHouse(onStreet:boolean,zone:string|null|undefined):boolean{
   return onStreet||zone!=="L1"&&!(["archive","elevator","auditorium","speaker-gallery"] as readonly (string|null|undefined)[]).includes(zone);
 }
-export function warmCityVisible(mobile:boolean,onStreet:boolean,zone:string|null|undefined):boolean{
-  return !mobile||cityVisibleFromHouse(onStreet,zone);
+export function warmCityVisible(_mobile:boolean,onStreet:boolean,zone:string|null|undefined):boolean{
+  return cityVisibleFromHouse(onStreet,zone);
 }
 
 // Three still updates matrices below invisible Groups. A sealed indoor

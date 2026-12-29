@@ -96,7 +96,7 @@ export function mountCityExterior(scene:THREE.Scene,estate:THREE.Group,sun:THREE
       world.update(point.x,point.z);
     },
     update(camera:THREE.Camera,now:number,dt:number,visible:boolean,interactive:boolean,graphics:{q:string;reflections:string},serial:number,active:boolean,backendReady:boolean){
-      if(mobileResidency)world.setRenderActive(visible);
+      world.setRenderActive(visible);
       if(!mobileResidency||visible)begin();frame.visible=visible;controls.hidden=!interactive;
       if(!interactive)controls.open=false;
       if(wasVisible!==visible){wasVisible=visible;pressure.reset(now,1000)}

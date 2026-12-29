@@ -8,11 +8,11 @@ import {MobileExteriorFrame,cityVisibleFromHouse,warmCityVisible} from '../src/n
 import {resumeStreet,streetStep} from '../src/nyc/continuous-ground.ts';
 import {CITY_SITE,estateToCity} from '../src/nyc/site.ts';
 
-test('mobile hides only exact existing sealed views, preserving all window views, outside and desktop prewarm',()=>{
+test('desktop and mobile skip sealed views during prewarm and preserve all window views',()=>{
  for(const zone of ['L1','archive','elevator','auditorium','speaker-gallery']){
    assert.equal(cityVisibleFromHouse(false,zone),false);
    assert.equal(warmCityVisible(true,false,zone),false);
-   assert.equal(warmCityVisible(false,false,zone),true);
+   assert.equal(warmCityVisible(false,false,zone),false);
    assert.equal(warmCityVisible(true,true,zone),true);
  }
  for(const zone of ['foyer','gallery','L2','L3','L4','L5','grounds',null,undefined]){

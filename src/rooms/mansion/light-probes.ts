@@ -1,3 +1,4 @@
+import {probeScope,receivesProbe} from "./probe-scope.ts";
 import {scatterProfile} from "./scatter-profile.ts";
 import {isCityExterior} from "../../nyc/lighting-scope.ts";
 import { readGalleryBake } from "../auditorium/gallery-light";
@@ -45,6 +46,8 @@ class ProbeLightNode extends AmbientLightNode {
   override setup(builder: NodeBuilder) {
     if(isCityExterior(builder.object))return null;
     const { field, volume } = this.light as ProbeLight;
+    const scope=probeScope(builder.material);
+    if(!receivesProbe(scope,volume.layer))return null;
     const extent = volume.size.map(n => n * volume.step) as Triple;
     const uv = positionWorld.sub(vec3(...volume.origin)).div(vec3(...extent));
     const { colorNode } = this as unknown as { colorNode: ReturnType<typeof vec3> };
@@ -71,6 +74,8 @@ class ProbeLightNode extends AmbientLightNode {
     if (layer !== "fixed") {
       // Only the fixed volume spans the estate. Skip unrelated room samples.
       If(supply.greaterThan(0).and(uv.greaterThanEqual(0).all()).and(uv.lessThanEqual(1).all()), illuminate);
+    } else if(scope){
+      illuminate();
     } else {
       If(legacyView.greaterThan(0), () => {
         const coord = positionWorld.sub(vec3(...origin)).div(vec3(...extentL1));

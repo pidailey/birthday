@@ -1,3 +1,4 @@
+import {probeScope} from "./probe-scope.ts";
 import {isCityExterior} from "../../nyc/lighting-scope.ts";
 import { AmbientLight, Color, PointLight, type Object3D } from "three";
 import { AmbientLightNode, type NodeBuilder } from "three/webgpu";
@@ -51,7 +52,7 @@ export const spatialScreenTint=mix(screenTint,mix(nearColor,screenTint,diffuseBl
 class ScreenGlow extends AmbientLight {}
 class ScreenGlowNode extends AmbientLightNode {
   override setup(builder: NodeBuilder) {
-    if(isCityExterior(builder.object))return null;
+    if(isCityExterior(builder.object)||probeScope(builder.material)==="estate")return null;
     const context = builder.context as { irradiance: ReturnType<typeof vec3>; radiance?: ReturnType<typeof vec3> };
     const inside = min(positionWorld.sub(lo), hi.sub(positionWorld));
     const hall = smoothstep(0, .3, min(inside.x, min(inside.y, inside.z)));

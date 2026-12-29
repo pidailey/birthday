@@ -287,13 +287,13 @@ export class CityWorld {
   }
 
   sheltered(x:number,y:number,z:number){return this.space.sheltered(x,y,z)}
-  setView(view:View){this.view=view}
+  setView(view:View){this.streamWork.viewBudget.observe(view,performance.now());this.view=view}
   carnegieRendererLost(){this.carnegieLandmark.rendererRetired(true);this.carnegieGPU=undefined}
   setCarnegieGPU(ctx:CarnegieGPUContext|undefined){
     if(this.carnegieGPU&&this.carnegieGPU.key!==ctx?.key)this.carnegieLandmark.rendererRetired();
     this.carnegieGPU=ctx;
   }
-  // Only the mobile hidden-city path calls this. Keep admitted geometry and
+  // In sealed rooms keep admitted geometry and
   // physical ownership intact; stop new tile/sidecar/detail work and wake the
   // normal residency scheduler on the first visible camera update.
   setRenderActive(active:boolean){

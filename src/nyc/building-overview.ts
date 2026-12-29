@@ -92,11 +92,11 @@ export class BuildingOverview{
           if(!this.active)await this.waitActive();if(this.disposed)return;
           const tiles=readFootprintPack(raw,m,name),p=this.hooks.position(),v=this.hooks.view();
           tiles.sort((a,b)=>priority(a.id,p,v)-priority(b.id,p,v));
-          let end=now()+3,tilesThisFrame=0;
+          let end=now()+1.5,tilesThisFrame=0;
           for(const t of tiles){
             if(!this.active)await this.waitActive();if(this.disposed)return;
             if(this.meshes.has(t.id))continue;
-            if(tilesThisFrame&&(tilesThisFrame>=4||now()>=end)){await tick();if(!this.active)await this.waitActive();if(this.disposed)return;end=now()+3;tilesThisFrame=0}
+            if(tilesThisFrame&&(tilesThisFrame>=2||now()>=end)){await tick();if(!this.active)await this.waitActive();if(this.disposed)return;end=now()+1.5;tilesThisFrame=0}
             const mesh=makeFootprintTile(t,this.material);
             if(this.skins){dressFootprint(mesh.geometry,t);(mesh as THREE.Mesh).material=[this.skins.wall,this.material];mesh.onBeforeRender=this.skins.refresh}
             mesh.visible=!this.hooks.resident(t.id);this.group.add(mesh);this.meshes.set(t.id,mesh);this.parts+=t.parts;

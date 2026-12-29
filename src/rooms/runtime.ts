@@ -36,6 +36,7 @@ import { mountDeviceRooms } from "./mansion/device-rooms";
 import { createRoomReflections } from "./mansion/reflections";
 
 import { whenBakedReflectionsReady } from "./mansion/baked-reflections";
+import {scopeRoomProbes} from "./mansion/probe-scope.ts";
 import { installFixtureLighting, keepFixtureLights } from "./mansion/lighting";
 import {HOUSE_PRACTICAL} from "./mansion/house-practical-photometry-model.ts";
 import {createHousePracticalLight,setHousePracticalRoom,setHousePracticalPower,setHousePracticalGlow,setHousePracticalShadeColor,setHousePracticalShadeEmission,setHousePracticalHalo,makeHousePracticalShade} from "./mansion/house-practical-photometry.ts";
@@ -1165,6 +1166,8 @@ function recoverRenderer(){
 runtimeSignal.addEventListener("abort",()=>{interactionWarmup?.stop("runtime aborted");estateWeather.dispose();home.city.dispose();releaseEffects();void output.retire()},{once:true});
 
 attachEffects();
+// Reflection setup separates materials shared by the lift and the two floors.
+scopeRoomProbes(home.estate,home.cinema,home.groups.filter(root=>root!==home.estate&&root!==home.cinema));
 if(output.native&&!output.hdr&&!output.apple&&!mobileVideoBudget&&typeof requestIdleCallback==="function"&&typeof cancelIdleCallback==="function"){
   const warmOwner=renderer,hints=handsetShaderHints(PHN.root);
   if(hints.length)interactionWarmup=createInteractionWarmup(hints,{
