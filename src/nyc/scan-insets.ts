@@ -1,3 +1,4 @@
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import {Box3,Group,LoadingManager,Mesh,Texture,type Material} from "three";
 import {download} from "./pack-cache.ts";
 
@@ -27,7 +28,6 @@ export async function readScan(s:Scan,signal:AbortSignal){
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),b=>b.toString(16).padStart(2,"0")).join("");
  if(hash!==s.sha||bytes.byteLength!==s.bytes)throw Error("Wrong city scan");
  signal.throwIfAborted();
- const {GLTFLoader}=await import("three/addons/loaders/GLTFLoader.js");
  const manager=new LoadingManager();
  manager.setURLModifier(url=>{if(!url.startsWith("blob:"))throw Error("Embed all scan images");return url});
  const {scene,animations}=await new GLTFLoader(manager).parseAsync(bytes,"");

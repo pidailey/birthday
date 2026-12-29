@@ -30,7 +30,9 @@ on long sightlines and at grazing angles. The 22 mm layer sits behind the
 
 The layer streams on desktop with city detail enabled. FOV, estimated distance,
 view direction, graphics tier and previous residency guide page selection.
-Up to two downloads run together. Geometry reservations are capped at 48 MiB
+A module worker fetches the index, checks compressed bytes, decompresses
+pages and transfers their buffers to the renderer. Worker startup failure
+uses the direct path on retry. Up to two downloads run together. Geometry reservations are capped at 48 MiB
 with six pages on Ultra and four otherwise. This count excludes textures,
 driver allocations, transient decompression, meshlet buffers and the rest
 of the city. A failed page leaves the previous base geometry usable.

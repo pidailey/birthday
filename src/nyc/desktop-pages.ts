@@ -2,8 +2,8 @@ import {disposeScan,readScan,scans} from "./scan-insets.ts";
 import {Mesh,type Group,type MeshStandardMaterial} from "three";
 import type {WebGPURenderer} from "three/webgpu";
 import {cityFinish} from "./city-finish.ts";
-import {CITY_LAYOUT,loadPage,pageBytes,validPage,type Page} from "./city-page.ts";
-import {download} from "./pack-cache.ts";
+import {CITY_LAYOUT,unpackPage,pageBytes,validPage,type Page} from "./city-page.ts";
+import {PageReader} from "./page-reader.ts";
 import type {View} from "./detail-priority.ts";
 import {TILE} from "./model.ts";
 
@@ -28,7 +28,7 @@ export class DesktopPages{
   private retired=false;
   private started=false;
   private scale=1;
-  private base="";
+  private reader=new PageReader();
   private errors=0;
   private reason="";
   private failed(error:unknown){
@@ -44,8 +44,7 @@ export class DesktopPages{
   }
   private requestIndex(){
     this.requesting=true;
-    this.base=import.meta.env.BASE_URL+"city-pages/";
-    void download(this.base+"index.json",120000,undefined,fetch,30000,"no-cache").then(({bytes})=>{
+    void this.reader.read().then(bytes=>{
       const {version,pages}=JSON.parse(new TextDecoder().decode(bytes));
       if(version!==CITY_LAYOUT.version||!pages||!Object.values<Page>(pages).every(validPage))throw Error("Invalid city pages");
       if(!this.retired)this.index=pages;
@@ -62,7 +61,7 @@ export class DesktopPages{
     this.activeLoads++;
     const begin=performance.now();
     try{
-      const g=await loadPage(this.base,p,slot.controller.signal);
+      const g=unpackPage(await this.reader.read(p,slot.controller.signal),p);
       if(this.retired||this.slots.get(id)!==slot){g.dispose();return}
       this.finish??=cityFinish();
       const mesh=new Mesh(g,this.finish.material);
@@ -109,9 +108,9 @@ export class DesktopPages{
   }
   stats(){
     const loaded=[...this.slots.values()].filter(s=>s.mesh);
-    return {facadePages:loaded.length,facadePagePending:this.activeLoads,facadePageFailures:this.errors,facadePageLastError:this.reason,
+    return {facadeWorker:this.reader.background,facadePages:loaded.length,facadePagePending:this.activeLoads,facadePageFailures:this.errors,facadePageLastError:this.reason,
       facadePageBytes:loaded.reduce((n,s)=>n+s.bytes,0),facadePageMs:this.lastMs,
       facadePageCells:loaded.reduce((n,s)=>n+s.mesh!.geometry.index!.count/6,0),facadeKtx2:this.finish?.compressed()??false};
   }
-  dispose(){this.retired=true;for(const id of this.slots.keys())this.drop(id);this.finish?.dispose()}
+  dispose(){this.retired=true;for(const id of this.slots.keys())this.drop(id);this.reader.dispose();this.finish?.dispose()}
 }

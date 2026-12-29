@@ -79,3 +79,20 @@ test("ambient traffic follows verified road height, avoids bridges and releases 
  flow.sync(new Map(),{x:0,z:0});flow.draw(4,.3,{x:0,z:0},()=>true);assert.equal(flow.count(),0);
  flow.dispose();assert.equal(parent.children.length,0);
 });
+import {gzipSync} from "node:zlib";
+import {createHash} from "node:crypto";
+import {readCityBytes} from "../src/nyc/city-page-data.ts";
+test("worker transport verifies compressed identity, bounds output and honors cancellation",async()=>{
+ const saved=globalThis.fetch,compressed=gzipSync(new Uint8Array(pageBytes(1)));
+ const page={fronts:1,cells:1,sha:createHash("sha256").update(compressed).digest("hex"),bytes:compressed.length};
+ try{
+  globalThis.fetch=async(url,{signal})=>{
+   signal.throwIfAborted();assert.match(url,/\.bin$/);
+   return new Response(compressed);
+  };
+  const data=await readCityBytes("https://example.invalid/",page);
+  assert.equal(data.byteLength,pageBytes(1));
+  await assert.rejects(readCityBytes("",{...page,sha:"0".repeat(64)}),/mismatch/);
+  await assert.rejects(readCityBytes("",page,AbortSignal.abort()),{name:"AbortError"});
+ }finally{globalThis.fetch=saved}
+});
