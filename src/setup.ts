@@ -1,3 +1,4 @@
+import { reportFailure, timeStartup } from "./monitoring";
 import {startupLabels,startupWatch,type StartupStage} from "./startup-progress.ts";
 import { fitSignIn } from "./viewport";
 import {graphicsDevice} from "./device-graphics-profile.ts";
@@ -156,13 +157,17 @@ async function finishSetup(name: string) {
 
     // Paint the loading bow before importing and building the mansion.
     await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-    await progressiveStartup(async (signal,report) => {
-      const [{ startGame }] = await Promise.all([import('./main'), loading]);
-      signal.throwIfAborted();
-      await startGame(name, { st: save.st, resume: save.room, signal, progress:report });
-    });
+    const finishTiming = timeStartup();
+    try {
+      await progressiveStartup(async (signal,report) => {
+        const [{ startGame }] = await Promise.all([import('./main'), loading]);
+        signal.throwIfAborted();
+        await startGame(name, { st: save.st, resume: save.room, signal, progress:report });
+      });
+    } finally { finishTiming(); }
   } catch (error) {
     document.querySelector<HTMLElement>('#av-setup')!.hidden = true;
+    reportFailure(error);
     console.error('Game startup failed', error);
     document.querySelector<HTMLElement>('#wake')!.style.display = 'block';
     const hint = document.querySelector<HTMLElement>('#hint')!;
