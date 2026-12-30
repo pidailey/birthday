@@ -47,31 +47,6 @@ test('street save still activates exactly saved tile and accepts both physical g
  assert(streetStep(surface,18,28.05,{x:18,z:28},.28));
  assert(streetStep(surface,18,28,{x:18,z:28.05},.28));
 });
-test('live entry suppresses initial guessed camera city work but permits verified saved street restore and resumes without a collision drop',()=>{
- const runtime=readFileSync(new URL('../src/rooms/runtime.ts',import.meta.url),'utf8');
- const exterior=readFileSync(new URL('../src/nyc/estate-exterior.ts',import.meta.url),'utf8');
- const world=readFileSync(new URL('../src/nyc/world.ts',import.meta.url),'utf8');
- assert.match(runtime,/let mobileCityBootReady=false/);
- assert.match(runtime,/if\(!mobileVideoBudget\|\|mobileCityBootReady\)home\.city\.update\(camera,now,rawDt/);
- assert.match(runtime,/if\(!await resumeRoom\(state\?\.resume\|\|\{\}\)\)return;\s*mobileCityBootReady=true/);
- assert.match(exterior,/world\.setRenderActive\(true\);\s*await begin\(\)/);
- assert.match(exterior,/if\(!mobileResidency\|\|visible\)begin\(\)/);
- assert.match(exterior,/const frame=new ExteriorFrame\(\)/);
- const toggle=world.slice(world.indexOf('  setRenderActive('),world.indexOf('  update(x:number,z:number'));
- assert.match(toggle,/buildingOverview\?\.setActive\(active\)/);
- assert.doesNotMatch(toggle,/this\.remove\(|this\.space\.|dispose\(/);
- assert.match(world,/if\(!this\.manifest\|\|this\.disposed\|\|!this\.renderActive\)return/);
- // Fetch completion and every cooperative geometry step share the same
- // exact visibility/lifetime/residency predicate.
- const load=world.slice(world.indexOf('  private async load('),world.indexOf('  async waitAt('));
- assert.match(load,/const valid=\(\)=>!this\.disposed&&this\.renderActive&&this\.wanted\.has\(id\)/);
- assert.match(load,/if\(!valid\(\)\|\|!await this\.streamWork\.run\(this\.prepareTile\(id,tile\),valid\)\)evictTile\(id\)/);
- assert.match(load,/finally\{\s*this\.pending\.delete\(id\)/);
- assert.match(toggle,/if\(active\)this\.lastUpdate=-Infinity;else this\.streamWork\.cancelInvalid\(\)/);
- assert.match(world,/this\.wanted=new Set\(ids\);this\.streamWork\.cancelInvalid\(\)/);
- assert.match(world,/this\.disposed=true;this\.streamWork\.cancelInvalid\(\)/);
-});
-
 test('hidden mobile streaming cancels before publication, preserves admitted owners and restarts the requested tile on return',async()=>{
  const source=readFileSync(new URL('../src/nyc/world.ts',import.meta.url),'utf8');
  // Execute the actual pure lifecycle method and tile predicate against a

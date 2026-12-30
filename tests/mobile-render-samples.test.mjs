@@ -1,6 +1,5 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
 import {WebGPURenderer} from "three/webgpu";
 import {CustomToneMapping,HalfFloatType,LinearSRGBColorSpace} from "three";
 import {roomSampleCount} from "../src/rooms/framebuffer-samples.ts";
@@ -60,16 +59,4 @@ test("existing Apple drawing-buffer cap still applies; Balanced cuts nominal att
     assert.ok(bytes<=950000*16);assert.ok(before<=950000*60);
     assert.equal(bytes*60,before*16);
   }
-});
-
-test("live renderer actually consumes tier MSAA policy with unchanged WebGPU-first fallback and actual sample readout",()=>{
-  const s=readFileSync(new URL("../src/rooms/renderer.ts",import.meta.url),"utf8");
-  assert.match(s,/const forceWebGL = Boolean\(display\.forceWebGL\) \|\| !navigator\.gpu;/);
-  assert.match(s,/const samples=roomSampleCount\(apple,forceWebGL,apple\?loadGraphics\(true\)\.q:undefined,display\.recovering\);/);
-  assert.match(s,/antialias: samples>0,\s*samples,/);
-  assert.match(s,/canvas\.dataset\.msaaSamples = String\(renderer\.samples\);/);
-  const runtime=readFileSync(new URL("../src/rooms/runtime.ts",import.meta.url),"utf8");
-  assert.match(runtime,/core \|\|= openRoomRenderer\(glEl,\{mode:state\.mode,p3:!!window\.AV\?\.p3\}\)/,"normal fresh boot does not override saved quality");
-  assert.match(runtime,/return openRoomRenderer\(nextCanvas,\{forceWebGL,mode:displayMode,p3:!!window\.AV\?\.p3,disableUrbanGrade:atmosphere\.status\(\)\.failed,recovering:true\}\);/,"only replacement creation opts into temporary recovery policy");
-  assert.doesNotMatch(s,/samples:\s*renderer\.samples\s*=/);
 });

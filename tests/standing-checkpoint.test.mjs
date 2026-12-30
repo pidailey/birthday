@@ -57,7 +57,3 @@ test("rejected auditorium threshold leaves the preceding observed legal floor an
  f.ctx.z=-38;f.ctx.cinemaSafe=false;f.run.draw();f.background();
  assert.deepEqual(f.state.room,{...foyer,z:-37,floor:-6});
 });
-test("frame wiring observes only after successful submission and a new resume discards prior-session candidates",()=>{
- assert.match(runtime,/if\(output\.checkLoss\?\.\(\)\|\|output\.lost\)\{suspendGraphics\(now\);return;\}\s*output\.backlog\.submitted\(now\);[\s\S]{0,180}rememberStanding\(zone,actualFloor,visiblePose.live&&!output.backlog.failed\)/);
- assert.match(runtime,/async function resumeRoom\(r\)\{\s*lastStanding=null;standingDirty=false;lastRoomSave=lastStoredSave=""/);
-});

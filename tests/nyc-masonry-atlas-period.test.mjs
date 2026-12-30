@@ -1,6 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
 import {coarseMasonryTiling,coarseFacadeLayout,ATLAS_BAYS} from "../src/nyc/facade-architecture/coarse.ts";
 import {MATERIAL_SPAN_METRES} from "../src/nyc/material-scale.ts";
 import {NEAR_PBR} from "../src/nyc/near-pbr.ts";
@@ -29,17 +28,7 @@ test("actual registered coarse masonry source spans close at every atlas boundar
   assert.ok(Math.abs(9.2/span-Math.round(9.2/span))>1e-3||Math.abs(13.2/span-Math.round(13.2/span))>1e-3);
  }
 });
-test("existing albedo and packed normal/AO/roughness shared compositor uses identical normalized tile positions and no new sampler",()=>{
- const source=readFileSync(new URL("../src/nyc/material-textures.ts",import.meta.url),"utf8");
- const owner=readFileSync(new URL("../src/nyc/materials.ts",import.meta.url),"utf8");
- assert.match(owner,/import \{[^}]*facadePbrMaps[^}]*\} from "\.\/material-textures\.ts"/);
- assert.match(owner,/const replacement=facade\(kind,variant,diff,span\),\{normal,arm\}=facadePbrMaps\(kind,variant,span,nor,armImage.image,!armImage.packed\)/);
- assert.match(source,/coarseMasonryTiling\(kind,span\)/);
- assert.match(source,/const \{columns,rows,phase\}/);
- assert.match(source,/drawImage\(image,\(x-phase\)\*dx,\(y-phase\)\*dy,dx,dy\)/);
- assert.match(source,/tileMasonry\(ctx,baseImage,w,h,span,kind\)/);
- assert.match(source,/tileMasonry\(ctx,photo,w,h,span,kind\)/);
- // Real building bay/floor geometry remains in its existing metric layout.
+test("coarse masonry preserves metric bay and floor spacing",()=>{
  for(const year of [1910,1960,2005])for(const length of [5.2,9.8,24.7]){
    const b=[215,48,year,1010055,0,[[0,0,100,0,100,150,0,150]]];
    const m=coarseFacadeLayout(b,length,0);

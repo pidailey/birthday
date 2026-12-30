@@ -5,8 +5,14 @@ position, floor and yaw. Legacy version 2 cinema coordinates are converted,
 version 3 positions receive the original hall relocation offset, and version
 4 / explicit wing flags preserve access to the original L1 room.
 
+The [room registry](../src/rooms/index.ts) retains retired location IDs so
+[map preferences](../src/house-map-state.ts) can discard obsolete destinations.
+A saved street position activates its own tile before the game checks the
+[street surface](../src/nyc/continuous-ground.ts). A temporary fallback to
+the foyer preserves the street save until the player moves.
+
 At startup, the saved point is decoded and checked against the same floor,
-campus boundaries, gate/door predicates and furniture collisions that native
+parcel boundaries, gate and door predicates and furniture collisions that native
 walking uses. A saved upper gallery or cinema position must still be on a
 reachable floor; an old cabin pose resumes at the actual startup lift level
 instead of inventing a suspended floor. L1 is warmed off-scene for up to 12

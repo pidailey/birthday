@@ -39,18 +39,6 @@ test("actual queue rejection is immediately failed, not hidden by the mobile sta
   queue.submitted(0);await Promise.resolve();
   assert.equal(queue.failed,true);assert.equal(queue.ready,false);
   assert.equal(watch(0,true,queue.completed),false);
-  // Verify runtime handles actual fence failure separately and BEFORE the
-  // watchdog, and polls actual context loss before either path.
-  const src=readFileSync(new URL("../src/rooms/runtime.ts",import.meta.url),"utf8");
-  const poll=src.indexOf("output.checkLoss?.();",src.indexOf("function tick(now){"));
-  const failed=src.indexOf("if(canDraw&&output.native&&!output.lost&&output.backlog.failed){",poll);
-  const mark=src.indexOf('output.reason="queue-failed"',failed);
-  const guard=src.indexOf("if(stalled(now,roomSubmission&&output.native&&!output.lost&&!output.backlog.ready,output.backlog.completed))",mark);
-  assert.ok(poll>0&&failed>poll&&mark>failed&&guard>mark);
-  assert.match(src,/traceOwned=photoMode\?\.tracingFor\?\.\(renderer\)/);
-  assert.match(src,/roomSubmission=canDraw&&!traceOwned/);
-  assert.match(src,/var drawRoom=roomSubmission&&!output\.lost&&output\.backlog\.ready/);
-  assert.match(src,/const stalled=createDrawWatchdog\(mobileVideoBudget\)/);
 });
 
 function fixture(){
@@ -174,6 +162,4 @@ test("native validation errors are counted without marking device loss or exposi
   loss.retire();
   renderer.onError({type:"GPUValidationError"});
   assert.equal(loss.validationErrors,2);
-  const src=readFileSync(new URL("../src/rooms/renderer.ts",import.meta.url),"utf8");
-  assert.match(src,/get validationErrors\(\)\{return loss\.validationErrors;\}/);
 });

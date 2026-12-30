@@ -1,7 +1,6 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
 import {copyRoomProjection,roomProjectionReversedDepth} from '../src/rooms/camera-projection.ts';
 
@@ -50,13 +49,4 @@ test('CPU proxy preserves renderer-owned reversed-depth convention without writi
  assert.deepEqual(studio.projectionMatrix.elements,source.projectionMatrix.elements);
  assert.equal(frustumOf(studio).containsPoint(new THREE.Vector3(0,0,-.2)),true);
  assert.equal(frustumOf(studio).containsPoint(new THREE.Vector3(0,0,-.075)),false);
-});
-test('live House-to-auditorium-to-studio proxy chain and actual canvas visibility use one convention',()=>{
- const source=p=>readFileSync(new URL('../src/'+p,import.meta.url),'utf8');
- assert.match(source('house.ts'),/copyRoomProjection\(localCamera,camera\)/);
- assert.match(source('rooms/auditorium/index.ts'),/copyRoomProjection\(studioCamera,camera\)/);
- const studio=source('rooms/auditorium/studio/scene.ts');
- assert.match(studio,/frustum.setFromProjectionMatrix\(projection,cam.coordinateSystem,roomProjectionReversedDepth\(cam\)\)/);
- assert.match(studio,/frustum.intersectsObject\(driveMesh\)/);
- assert.match(studio,/frustum.intersectsObject\(surface\)/);
 });

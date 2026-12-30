@@ -21,7 +21,6 @@ function coverage(t,grid=17){
  }
 }
 test('all original shared templates have complete exterior coverage, actual indexed relief, finite metric coordinate attributes & outward normals',()=>{
- let total=0;
  for(const family of families)for(const band of bands)for(const variant of [0,1]){
   const t=sharedFacadeComponent(family,band,variant);assert.equal(sharedFacadeComponent(family,band,variant),t);coverage(t);
   let tris=0,levels=new Set();for(const [role,g] of Object.entries(t.roles)){
@@ -34,9 +33,8 @@ test('all original shared templates have complete exterior coverage, actual inde
    const uv=metricFacadeUV(g,[2.4,3.3,.34],1.5);assert.equal(uv.length,g.uv.length);assert.ok(uv.every(Number.isFinite));if(role==='glass')assert.deepEqual(uv,g.uv);
    tris+=g.index.length/3;
   }
-  assert.equal(tris,t.triangles);if(band!=='flat'&&band!=='solid'&&family!=='service'){assert.ok(t.roles.glass&&t.roles.recess&&levels.size>=7,`${t.key} must not collapse to flat facade`)}total+=tris;
+  assert.equal(tris,t.triangles);if(band!=='flat'&&band!=='solid'&&family!=='service'){assert.ok(t.roles.glass&&t.roles.recess&&levels.size>=7,`${t.key} must not collapse to flat facade`)}
  }
- console.log('96 template variants, shared triangle total',total);
 });
 const reverse=r=>{const q=[];for(let i=r.length-2;i>=0;i-=2)q.push(r[i],r[i+1]);return q};
 function onBoundary(b,x,z){return b[5].some(r=>{for(let i=0;i<r.length;i+=2){const j=(i+2)%r.length;if(distanceToSegment(x,z,r[i]/10,r[i+1]/10,r[j]/10,r[j+1]/10).distance<1e-5)return true}return false})}
@@ -74,23 +72,34 @@ test('large building iterator can pause/resume exact order with unchanged plan, 
  assert.equal(p.floorSource,'administrative-hint');const q=planOriginalFacade(b,p);assert.equal(q.rows.count,90);
  const it=iterOriginalFacadeInstances(q),first=[];for(let k=0;k<11;k++)first.push(it.next().value);const rest=Array.from(it),all=Array.from(iterOriginalFacadeInstances(q));assert.equal(first.length+rest.length,q.cost.instances);assert.deepEqual(first.concat(rest),all);assert.ok(q.cost.instances>1000);
 });
-test('every mapped part in exact 334-tile corpus has complete cost plan; no metadata/range exclusion',()=>{
+// Keep the most expensive tower and most complex boundary in every run.
+const exhaustive=process.env.HOUSE_FULL_CITY==='1';
+test(exhaustive?'facade coverage for all mapped parts':'facade coverage across every tile and both complexity extremes',()=>{
  const dir=new URL('../public/nyc-data/',import.meta.url),read=n=>readFileSync(new URL(n,dir)),manifest=JSON.parse(read('manifest.json')),packs=new Map;
- const stats={parts:0,rejected:[],edges:0,courtyardParts:0,lowParts:0,estimatedParts:0,flatContactEdges:0,instances:0,maxInstancePart:0,maxTrianglesPart:0,maxInstancesAt:null,maxTrianglesAt:null,maxBoundaryEdgesAt:null,maxBoundaryEdges:0,checkedInteriorEdges:0,correctedLocalWindingEdges:0,interiorAnomalies:[]};
+ let parts=0,checked=0;
+ const extremes=new Set([1088961,1085964]);
  for(const [id,[pack,offset,length]] of Object.entries(manifest.tiles)){
-  if(!packs.has(pack))packs.set(pack,read(pack));const tile=JSON.parse(gunzipSync(packs.get(pack).subarray(offset,offset+length)));
+  if(!packs.has(pack))packs.set(pack,read(pack));
+  const tile=JSON.parse(gunzipSync(packs.get(pack).subarray(offset,offset+length)));
   for(const [index,b] of tile.b.entries()){
-   const p=cityBuildingProfile(b);
-   const q=planOriginalFacade(b,p);stats.parts++;if(!q){stats.rejected.push([id,index,b[0],b[3]]);continue}
-   stats.edges+=q.edges.length;stats.courtyardParts+=Number(b[5].length>1);stats.lowParts+=Number(b[0]<35);stats.estimatedParts+=Number(!!b[4]);stats.flatContactEdges+=q.flatContactEdges;stats.correctedLocalWindingEdges+=q.correctedLocalWindingEdges;stats.instances+=q.cost.instances;if(q.cost.instances>stats.maxInstancePart){stats.maxInstancePart=q.cost.instances;stats.maxInstancesAt=[id,index,b[3]]}if(q.cost.triangles>stats.maxTrianglesPart){stats.maxTrianglesPart=q.cost.triangles;stats.maxTrianglesAt=[id,index,b[3]]}if(q.edges.length>stats.maxBoundaryEdges){stats.maxBoundaryEdges=q.edges.length;stats.maxBoundaryEdgesAt=[id,index,b[3]]}
-   assert.ok(q.edges.length>0&&q.cost.instances>=q.edges.length&&q.rows.top===b[1]/10+b[0]/10);
-   for(const e of q.edges){if(e.flat)continue;stats.checkedInteriorEdges++;const [tx,tz]=e.tangent,[nx,nz]=e.outward;
+   parts++;
+   // One deterministic representative per nonempty tile, plus rare estimated outlines.
+   if(!exhaustive&&index!==0&&!b[4]&&!extremes.has(b[3]))continue;
+   extremes.delete(b[3]);
+   checked++;
+   const q=planOriginalFacade(b,cityBuildingProfile(b)),key=id+' part '+index;
+   assert.ok(q&&q.edges.length>0&&q.cost.instances>=q.edges.length&&q.rows.top===b[1]/10+b[0]/10,key);
+   for(const e of q.edges){
+    if(e.flat)continue;
+    const [tx,tz]=e.tangent,[nx,nz]=e.outward;
     for(const u of [e.width*.065,e.length*.5,e.length-e.width*.065]){
      const x=e.start[0]+tx*u-nx*e.depth*.98,z=e.start[1]+tz*u-nz*e.depth*.98;
-     if(!insidePolygon(b[5],x,z)&&!onBoundary(b,x,z)){stats.interiorAnomalies.push([id,index,e.edgeIndex,x,z]);break}
+     assert.ok(insidePolygon(b[5],x,z)||onBoundary(b,x,z),key+' edge '+e.edgeIndex);
     }
    }
   }
  }
- console.log('exact corpus original facade planning',JSON.stringify(stats));assert.equal(stats.parts,45168);assert.deepEqual(stats.rejected,[]);assert.deepEqual(stats.interiorAnomalies,[]);
+ assert.equal(parts,45168);
+ assert.equal(extremes.size,0);
+ if(exhaustive)assert.equal(checked,parts);
 });

@@ -1,3 +1,5 @@
+import {archivedReflection} from "./archived-reflection.ts";
+import {whenBakedReflectionsReady} from "../src/rooms/mansion/baked-reflections";
 import * as THREE from "three";
 import {Batch} from "../src/rooms/auditorium/prop";
 import {buildKit,finishes,type Block,type Seating} from "../src/rooms/mansion/kit";
@@ -7,7 +9,6 @@ import {housePower} from "../src/rooms/mansion/power";
 import {openRoomRenderer} from "../src/rooms/renderer";
 import {installFixtureLighting} from "../src/rooms/mansion/lighting";
 import {installLightProbes} from "../src/rooms/mansion/light-probes";
-import {bakedReflection,whenBakedReflectionsReady} from "../src/rooms/mansion/baked-reflections";
 import {createRoomReflections} from "../src/rooms/mansion/reflections";
 import {isMobileScreen} from "../src/video-render";
 
@@ -44,8 +45,7 @@ export async function checkSpa(){
  // Verify actual generated reflection row used after the room bake.
  const files=import.meta.glob("../src/assets/mansion-reflections-spa-compact.png");
  if(!Object.keys(files).length)throw Error("Spa must ship its own baked compact row");
- bakedReflection("spa");await whenBakedReflectionsReady();
- const map=bakedReflection("spa");
+ const map=await archivedReflection("spa");
  if(map.userData.reflectionResolution!==128)throw Error("Local spa capture did not decode");
  let fixtures=0,vertices=0,meshes=0;
  root.traverse(o=>{

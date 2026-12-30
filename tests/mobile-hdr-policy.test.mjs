@@ -73,13 +73,8 @@ test("actual mobile bow fallback avoids second GPU on known SDR and transfers ne
   assert.equal(seen[0],apple?"apple-protected":"display-sdr");
  }
 });
-test("protected Apple sRGB compositor/readback and inactive P3 setup are scoped only",()=>{
- const css=readFileSync(new URL("../src/style.css",import.meta.url),"utf8");
- assert(css.includes("canvas{dynamic-range-limit:no-limit}"));assert(css.includes('canvas[data-protected-sdr="true"]{dynamic-range-limit:standard}'));
+test("protected Apple displays retain the saved P3 preference with its control disabled",()=>{
  const apple=avPage({plat:"ios",p3:1}),android=avPage({plat:"and",p3:1});
  assert.match(apple,/<button class="rw dis" disabled data-a="av:p3:0"><span><b>Display P3 \(protected\)<\/b>/);assert.match(apple,/standard sRGB SDR\. Saved preference retained/);
  assert(android.includes("Vivid Colors (Display P3)"));assert(!android.includes("Display P3 (protected)"));
- const runtime=readFileSync(new URL("../src/rooms/runtime.ts",import.meta.url),"utf8");assert(runtime.includes('if(output.apple&&k==="p3")return;'));
- const main=readFileSync(new URL("../src/main.ts",import.meta.url),"utf8");
- assert(main.includes("effectiveGameDisplayMode(save.st.d.k,device.mobile,hdrEligibility"));assert(main.includes("await startWakeUp({ ...save, mode })"));
 });

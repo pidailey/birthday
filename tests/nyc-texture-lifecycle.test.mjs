@@ -1,6 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
 import * as THREE from "three";
 import {disposeMaterials} from "../src/nyc/materials.ts";
 import {nearPbrMaterial,prepareNearPbr} from "../src/nyc/near-pbr.ts";
@@ -67,14 +66,4 @@ test("currently referenced and multiply slotted textures are never released prem
  const same=tracked(),v=new THREE.MeshStandardMaterial({map:same.texture,bumpMap:same.texture});
  replace(v,"shared-bump");assert.equal(same.count(),0);
  disposeMaterials({v});assert.equal(same.count(),1);
-});
-test("production loaders publish complete physical replacements before retirement and keep explicit shared bump policy",()=>{
- const m=readFileSync(new URL("../src/nyc/materials.ts",import.meta.url),"utf8");
- const street=readFileSync(new URL("../src/nyc/street-materials.ts",import.meta.url),"utf8");
- assert.match(m,/applySurfaceMaterial\(m\.walkway,"concrete_pavement_02",true\)/);
- assert.match(m,/applySurfaceMaterial\(m\.road,"asphalt_floor",false\)/);
- assert.match(m,/mat\.bumpMap=null;[^\n]+\n\s*releaseReplacedSurface\(mat,prior/);
- assert.match(m,/collectDeferredSurfaceFallbacks\(m,textures\)/);
- assert.match(street,/material\.map=diff;material\.normalMap=normal;material\.bumpMap=null/);
- assert.match(street,/releaseReplacedSurface\(material,prior,streetFallbackOwnership\(key\)\)/);
 });

@@ -12,7 +12,7 @@ The warm fixed practicals are baked through the shared directional volume with a
 
 ## Verification
 
-- `node --experimental-strip-types --test tests/screening-pavilion.test.mjs`: footprint clearance, flush existing path, all three seat approaches/collision, power and reflection routing, local file and mobile upload limits.
+- `node --experimental-strip-types --test tests/screening-pavilion.archive.mjs`: footprint clearance, flush existing path, all three seat approaches/collision, power and reflection routing, local file and mobile upload limits.
 - `BIRTHDAY_SCREENING_CHART=/tmp/private-screening.png node scripts/check-screening-pavilion.mjs`: actual browser scene, native door/seat interactions, generated local test image (no third-party media), aspect/texture limits, lights/master separation, main auditorium media sentinel and leave cleanup. Use `--mobile` for compact path.
 
 The local video path still needs actual-browser codec/device verification; this check exercises the local still image and texture lifecycle. Real screenshots should be reviewed after the final light and reflection bake.

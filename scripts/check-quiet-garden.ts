@@ -1,3 +1,4 @@
+import {archivedReflection} from "./archived-reflection.ts";
 import * as THREE from "three";
 import {Batch} from "../src/rooms/auditorium/prop";
 import {buildKit,finishes,type Seating,type Block} from "../src/rooms/mansion/kit";
@@ -8,7 +9,6 @@ import {createCollisionGrid} from "../src/rooms/collision-grid.ts";
 import {within} from "../src/rooms/mansion/layout";
 import {housePower,breakerFeed,shareHousePower} from "../src/rooms/mansion/power";
 import {sampleRoomEnvironment} from "../src/rooms/mansion/environment-audio.ts";
-import {bakedReflection,whenBakedReflectionsReady,requestHighReflection} from "../src/rooms/mansion/baked-reflections.ts";
 import {chooseEstateProbe} from "../src/rooms/mansion/reflection-probes.ts";
 import {isMobileScreen} from "../src/video-render";
 
@@ -16,10 +16,8 @@ export async function checkQuietGarden(){
  const mobile=isMobileScreen(navigator),root=new THREE.Group(),batch=new Batch(),seats:Seating[]=[],blocks:Block[]=[];
  const controls:{mesh:THREE.Mesh;label:string;range:number;available:(p:THREE.Vector3)=>boolean;action:()=>void}[]=[];
  // Matching release must actually decode the room-specific compact row.
- const reflection=bakedReflection("quiet");
- await whenBakedReflectionsReady();
+ const reflection=await archivedReflection("quiet");
  if(reflection.userData.reflectionResolution!==128)throw Error("Quiet compact reflection did not decode");
- requestHighReflection("quiet");
  const faces=reflection.images as HTMLCanvasElement[];
  if(faces.length!==6||faces.some(face=>!face||face.width<1||face.height!==face.width)||reflection.userData.probe!=="quiet")throw Error("Quiet local fallback cube invalid");
  if(chooseEstateProbe("campus",1.65,QUIET.x,QUIET.z,"quiet",{x1:0,x2:36,z1:-10,z2:20},4.2)!=="quiet")throw Error("Quiet local probe not selected");

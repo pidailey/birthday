@@ -16,7 +16,7 @@ export async function checkRoomArrival(){
  window.dispatchEvent(new Event("phone:preferences"));
  assert(badge.hidden,"Initial loading surfaced location");
  window.dispatchEvent(new Event("mansion:entry-complete"));
- assert(!badge.hidden&&badge.textContent?.includes("Estate grounds"),"Legacy persistent preference not restored");
+ assert(!badge.hidden&&badge.textContent?.includes("Manhattan parcel"),"Legacy persistent preference not restored");
  roomLocationControls(document.querySelector<HTMLElement>("#controls")!);
  const select=document.querySelector<HTMLSelectElement>('select[aria-label="Room location display"]')!;
  select.value="arrival";select.dispatchEvent(new Event("change"));
@@ -27,13 +27,13 @@ export async function checkRoomArrival(){
  await wait(3000);assert(badge.hidden,"Title did not expire");
  zone="grounds";await delay();assert(!badge.hidden,"Second arrival missing");
  ph.classList.add("on");await wait(50);assert(badge.hidden,"Phone did not immediately suppress title");
- zone="library";await delay();ph.classList.remove("on");await delay();
+ zone="foyer";await delay();ph.classList.remove("on");await delay();
  assert(badge.hidden,"Lowering phone replayed hidden arrival");
  zone="gallery";await delay();assert(!badge.hidden,"New visible arrival missing");
  document.documentElement.classList.add("mansion-photo-active");await wait(50);assert(badge.hidden,"Photo mode did not suppress title");
  zone="grounds";await delay();document.documentElement.classList.remove("mansion-photo-active");await delay();assert(badge.hidden,"Photo close replayed title");
  document.documentElement.classList.add("gentle-motion");
- zone="library";await delay();
+ zone="foyer";await delay();
  assert(!badge.hidden&&getComputedStyle(badge.firstElementChild!).animationName==="none","Reduced motion did not disable animation");
  const dialog=document.createElement("dialog");document.body.append(dialog);dialog.showModal();window.dispatchEvent(new Event("room:modal-open"));
  assert(badge.hidden,"Dialog did not immediately suppress title");dialog.close();

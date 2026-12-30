@@ -5,10 +5,13 @@ export async function checkCompactRows(){
  const image=new Image();image.src=atlasUrl;await image.decode();
  const atlas=document.createElement("canvas");atlas.width=image.naturalWidth;atlas.height=image.naturalHeight;
  const context=atlas.getContext("2d")!;context.drawImage(image,0,0);
- for(const room of REFLECTION_ROOMS)bakedReflection(room);
+ // Keep row offsets from the complete offline atlas, including archived rows.
+ const live=new Set(["estate","upper","cinema","studio","electrical","lift-cabin"]);
+ for(const room of REFLECTION_ROOMS)if(live.has(room))bakedReflection(room);
  await whenBakedReflectionsReady();
  let compared=0;
  for(const [row,room] of REFLECTION_ROOMS.entries()){
+  if(!live.has(room))continue;
   const map=bakedReflection(room);
   if(map.userData.reflectionResolution!==128)throw Error("Missing compact row "+room);
   for(let face=0;face<6;face++){
@@ -18,5 +21,6 @@ export async function checkCompactRows(){
    compared+=a.length/4;
   }
  }
- return {rooms:REFLECTION_ROOMS.length,faces:REFLECTION_ROOMS.length*6,pixels:compared,exact:true};
+ if(compared!==live.size*6*128*128)throw Error("Incomplete indoor reflection coverage");
+ return {rooms:live.size,faces:live.size*6,pixels:compared,exact:true};
 }

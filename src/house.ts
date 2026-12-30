@@ -4,26 +4,11 @@ import {mountCityExterior} from "./nyc/estate-exterior.ts";
 import {onParcel,streetStep,streetFloor} from "./nyc/continuous-ground.ts";
 import {GATE_APPROACH} from "./nyc/approach.ts";
 import {MANSION_LOT} from "./nyc/site.ts";
-import {CHEF,CHEF_ENTRY,CHEF_ROOM} from "./rooms/mansion/chef-layout.ts";
-import {QUIET,QUIET_ENTRY,QUIET_ROOM} from "./rooms/mansion/quiet-garden-layout.ts";
 import {resolveSavedPosition} from "./rooms/resume-position.ts";
-import {ART,ART_ENTRY,ART_ROOM} from "./rooms/mansion/art-layout.ts";
-import {WORKSHOP,WORKSHOP_ENTRY,WORKSHOP_ROOM} from "./rooms/mansion/workshop-layout.ts";
-import {RECEPTION,RECEPTION_ENTRY,RECEPTION_ROOM} from "./rooms/mansion/reception-layout.ts";
-import {SPA,SPA_ROOM,SPA_ENTRY} from "./rooms/mansion/spa-layout.ts";
-import {CAMPUS_GROUNDS,CAMPUS_GATE,CAMPUS_ROOM} from "./rooms/mansion/campus-layout.ts";
-import {FITNESS,FITNESS_ENTRY,FITNESS_ROOM} from "./rooms/mansion/fitness-layout.ts";
-import {TERRACE,TERRACE_ENTRY,TERRACE_ROOM} from "./rooms/mansion/terrace-layout.ts";
-import {ARCADE,ARCADE_ENTRY,ARCADE_ROOM} from "./rooms/mansion/arcade-layout.ts";
-import {SCREENING,SCREENING_ENTRY,SCREENING_ROOM} from "./rooms/mansion/screening-layout.ts";
-import {MUSIC,MUSIC_ENTRY,MUSIC_ROOM} from "./rooms/mansion/music-layout.ts";
-import {GREENHOUSE,GREENHOUSE_ROOM,GREENHOUSE_ENTRY} from "./rooms/mansion/greenhouse-layout.ts";
 import {sweepGround,findStandingExit} from "./rooms/navigation-model.ts";
-import {CHESS,CHESS_ENTRY,CHESS_ROOM} from "./rooms/mansion/chess-layout.ts";
-import {KOI,KOI_ENTRY,KOI_ROOM} from "./rooms/mansion/koi-layout.ts";
 import * as THREE from "three";
 import {copyRoomProjection} from "./rooms/camera-projection.ts";
-import { SERVICE_ROOM, CONSERVATORY_ROOM, WELLNESS_ROOM, OBSERVATORY_ROOM, ATELIER_ROOM, COURT_ROOM, LIBRARY_ROOM, type RoomId } from "./rooms";
+import { SERVICE_ROOM, type RoomId } from "./rooms";
 import {
   AUDITORIUM, TIER_Y,
   auditoriumSteps as buildAuditorium, floorAt, isBlocked,
@@ -40,12 +25,6 @@ import { mansionSteps } from "./rooms/mansion";
 import { BASEMENT_Y, LIFT, LIFT_PORTAL, cinemaLocal, cinemaWorld, placeCinema } from "./rooms/mansion/basement";
 import { EYE, estateFloor, estateZone, SUITES, UPPER, within, type EstateZone, type Point } from "./rooms/mansion/layout";
 import type { Interact, Seating } from "./rooms/mansion/kit";
-import { CONSERVATORY, CONSERVATORY_ENTRY } from "./rooms/mansion/conservatory-layout.ts";
-import { OBSERVATORY,OBSERVATORY_ENTRY } from "./rooms/mansion/observatory-layout.ts";
-import { WELLNESS,WELLNESS_ENTRY } from "./rooms/mansion/wellness-layout.ts";
-import { ATELIER,ATELIER_ENTRY } from "./rooms/mansion/atelier-layout.ts";
-import { COURT,COURT_ENTRY } from "./rooms/mansion/court-layout.ts";
-import { LIBRARY,LIBRARY_ENTRY } from "./rooms/mansion/library-layout.ts";
 
 const MARGIN = .28;
 let activeFloor = 0;
@@ -285,28 +264,7 @@ export function* houseSteps({ root, interact, interactInside = interact, sit, mo
     get liftDestination() { return lift.destinationFloor; },
     get legacyReady() { return archive.ready; },
     bedroomLighting: archive.bedroomLighting,
-    inspectRoom(id: RoomId | typeof SERVICE_ROOM | typeof CONSERVATORY_ROOM | typeof WELLNESS_ROOM | typeof OBSERVATORY_ROOM | typeof ATELIER_ROOM | typeof COURT_ROOM | typeof LIBRARY_ROOM | typeof KOI_ROOM | typeof SPA_ROOM | typeof CAMPUS_ROOM | typeof GREENHOUSE_ROOM | typeof CHESS_ROOM | typeof MUSIC_ROOM | typeof SCREENING_ROOM | typeof ARCADE_ROOM | typeof FITNESS_ROOM | typeof RECEPTION_ROOM | typeof ART_ROOM | typeof WORKSHOP_ROOM | typeof TERRACE_ROOM | typeof QUIET_ROOM | typeof CHEF_ROOM) {
-      if(id===CHEF_ROOM)return {id,...CHEF,floor:0,entrance:{x:CHEF_ENTRY.x,y:0,z:CHEF_ENTRY.z}};
-      if(id===QUIET_ROOM)return {id,...QUIET,floor:0,entrance:{x:QUIET_ENTRY.x,y:0,z:QUIET_ENTRY.z}};
-      if(id===ART_ROOM)return {id,...ART,floor:0,entrance:{x:ART_ENTRY.x,y:0,z:ART_ENTRY.z}};
-      if(id===WORKSHOP_ROOM)return {id,...WORKSHOP,floor:0,entrance:{x:WORKSHOP_ENTRY.x,y:0,z:WORKSHOP_ENTRY.z}};
-      if(id===RECEPTION_ROOM)return {id,...RECEPTION,floor:0,entrance:{x:RECEPTION_ENTRY.x,y:0,z:RECEPTION_ENTRY.z}};
-      if(id===FITNESS_ROOM)return {id,...FITNESS,floor:0,entrance:{x:FITNESS_ENTRY.x,y:0,z:FITNESS_ENTRY.z}};
-      if(id===TERRACE_ROOM)return {id,...TERRACE,floor:0,entrance:{x:TERRACE_ENTRY.x,y:0,z:TERRACE_ENTRY.z}};
-      if(id===ARCADE_ROOM)return {id,...ARCADE,floor:0,entrance:{x:ARCADE_ENTRY.x,y:0,z:ARCADE_ENTRY.z}};
-      if(id===SCREENING_ROOM)return {id,...SCREENING,floor:0,entrance:{x:SCREENING_ENTRY.x,y:0,z:SCREENING_ENTRY.z}};
-      if(id===MUSIC_ROOM)return {id,...MUSIC,floor:0,entrance:{x:MUSIC_ENTRY.x,y:0,z:MUSIC_ENTRY.z}};
-      if(id===CHESS_ROOM)return {id,...CHESS,floor:0,entrance:{x:CHESS_ENTRY.x,y:0,z:CHESS_ENTRY.z}};
-      if(id===GREENHOUSE_ROOM)return {id,...GREENHOUSE,floor:0,entrance:{x:GREENHOUSE_ENTRY.x,y:0,z:GREENHOUSE_ENTRY.z}};
-      if(id===CAMPUS_ROOM)return {id,...CAMPUS_GROUNDS,floor:0,entrance:{x:CAMPUS_GATE.x,y:0,z:CAMPUS_GATE.z}};
-      if(id===SPA_ROOM)return {id,...SPA,floor:0,entrance:{x:SPA_ENTRY.x,y:0,z:SPA_ENTRY.z}};
-      if(id===KOI_ROOM)return {id,...KOI,floor:0,entrance:{x:KOI_ENTRY.x,y:0,z:KOI_ENTRY.z}};
-      if(id===LIBRARY_ROOM)return {id,...LIBRARY,floor:0,entrance:{x:LIBRARY_ENTRY.x,y:0,z:LIBRARY_ENTRY.z}};
-      if(id===COURT_ROOM)return {id,...COURT,floor:0,entrance:{x:COURT_ENTRY.x,y:0,z:COURT_ENTRY.z}};
-      if(id===ATELIER_ROOM)return {id,...ATELIER,floor:0,entrance:{x:ATELIER_ENTRY.x,y:0,z:ATELIER_ENTRY.z}};
-      if(id===OBSERVATORY_ROOM)return {id,...OBSERVATORY,floor:0,entrance:{x:OBSERVATORY_ENTRY.x,y:0,z:OBSERVATORY_ENTRY.z}};
-      if(id===WELLNESS_ROOM)return {id,...WELLNESS,floor:0,entrance:{x:WELLNESS_ENTRY.x,y:0,z:WELLNESS_ENTRY.z}};
-      if(id===CONSERVATORY_ROOM)return {id,...CONSERVATORY,floor:0,entrance:{x:CONSERVATORY_ENTRY.x,y:0,z:CONSERVATORY_ENTRY.z}};
+    inspectRoom(id: RoomId | typeof SERVICE_ROOM) {
       if(id===SERVICE_ROOM)return {id,entrance:cinemaWorld({x:access,y:0,z:AUDITORIUM.z1})};
       if (id === "L1") return { id, ...ORIGINAL_ROOM, floor: 0, balcony: ORIGINAL_BALCONY };
       const room = SUITES.find(s => s.id === id);

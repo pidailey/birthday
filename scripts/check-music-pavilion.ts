@@ -1,3 +1,4 @@
+import {archivedReflection} from "./archived-reflection.ts";
 import * as THREE from "three";
 import {Batch} from "../src/rooms/auditorium/prop";
 import {buildKit,finishes,type Block,type Seating} from "../src/rooms/mansion/kit";
@@ -8,7 +9,6 @@ import {housePower} from "../src/rooms/mansion/power";
 import {openRoomRenderer} from "../src/rooms/renderer";
 import {installFixtureLighting} from "../src/rooms/mansion/lighting";
 import {installLightProbes} from "../src/rooms/mansion/light-probes";
-import {bakedReflection,whenBakedReflectionsReady} from "../src/rooms/mansion/baked-reflections";
 import {createRoomReflections} from "../src/rooms/mansion/reflections";
 import {isMobileScreen} from "../src/video-render";
 
@@ -30,7 +30,7 @@ export async function checkMusicPavilion(nativeOnly=false){
   const m=o as THREE.Mesh;if(m.isMesh){meshes++;vertices+=m.geometry.getAttribute("position")?.count??0;}
  });
  if(fixtures!==MUSIC_LIGHTS.length)throw Error("Incorrect physical light fixture count");
- const cube=bakedReflection("music");await whenBakedReflectionsReady();if(cube.userData.reflectionResolution!==128)throw Error("No local music capture");
+ const cube=await archivedReflection("music");if(cube.userData.reflectionResolution!==128)throw Error("No local music capture");
  if(nativeOnly){
   const tone=Float32Array.from({length:1600},(_,i)=>.15*Math.sin(i*2*Math.PI*261.63/8000));
   const wav=encodeMusicWav([tone,tone],8000);

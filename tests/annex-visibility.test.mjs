@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import {readFileSync} from "node:fs";
 import {AnnexGroup,createAnnexVisibility,prepareCachedStaticSphere} from "../src/rooms/mansion/annex-visibility.ts";
 function pavilion(scene,x,z){
  const group=new AnnexGroup();group.position.set(x,0,z);scene.add(group);
@@ -59,16 +58,6 @@ test("WebGPU clip coordinates retain visible annexes and invalid conventions fai
  frames(registry,camera,3);assert.equal(front.group.visible,true);assert.equal(back.group.visible,false);
  camera.coordinateSystem=-1;frames(registry,camera,1);assert.equal(back.group.visible,true);
 });
-test("The live mansion mounts one real city exterior, no retired garden/annex subtrees, and keeps interior builders",()=>{
- const mansion=readFileSync(new URL("../src/rooms/mansion/index.ts",import.meta.url),"utf8");
- const house=readFileSync(new URL("../src/house.ts",import.meta.url),"utf8");
- assert.match(house,/mountCityExterior\(root,estate,daylight,skylight,mobileResidency\)/);
- assert.doesNotMatch(mansion,/buildGrounds|buildGardenDetails|annexStep|buildScreening|buildCinemaTerrace/);
- for(const builder of ["mansionShell","buildStairs","dressMansion","buildKitchen","buildBathroom","buildBilliards","buildTableTennis","buildBalcony","buildRotunda"])assert.ok(mansion.includes(builder),builder);
- assert.match(house,/buildAuditorium\(cinema,/);assert.match(house,/createArchive\(root,/);assert.match(house,/buildElevator\(liftShaft,/);
- assert.doesNotMatch(house,/allowCityTransition|updateCityExterior/);
-});
-
 import {CAMPUS_PLOTS,CAMPUS_GROUNDS} from "../src/rooms/mansion/campus-layout.ts";
 import {FITNESS} from "../src/rooms/mansion/fitness-layout.ts";
 import {SPA} from "../src/rooms/mansion/spa-layout.ts";

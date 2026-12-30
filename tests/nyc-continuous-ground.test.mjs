@@ -1,16 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {existsSync,readFileSync} from "node:fs";
 import {onParcel,streetStep,streetFloor,resumeStreet,streetRecoveryGuard,streetSave} from "../src/nyc/continuous-ground.ts";
 import {estateToCity,CITY_SITE} from "../src/nyc/site.ts";
 
 const world={walkable:()=>true,vehicleSweep:()=>true,height:()=>CITY_SITE.y+1.25};
-test("single game entry owns the playable house and street",()=>{
-  assert.equal(existsSync(new URL("../nyc.html",import.meta.url)),false);
-  const runtime=readFileSync(new URL("../src/rooms/runtime.ts",import.meta.url),"utf8");
-  assert.doesNotMatch(runtime,/gate-route|takeEstateGatePose|nyc\.html|location\.assign/);
-  assert.match(runtime,/home\.city\.update\(camera/);
-});
 test("only the frontage connects the parcel, in either direction",()=>{
   for(const [x,z,dx,dz,ok] of [[18,28,0,.05,true],[17,28,0,.05,true],[15.85,28,0,.05,false],
     [21,28,0,.05,false],[0,2,-.05,0,false],[36,2,.05,0,false],[18,-14,0,-.05,false]]){

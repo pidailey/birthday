@@ -71,11 +71,23 @@ git diff --check
 
 Vite splits dynamic imports. The build checks that the original splash does not import gameplay or phone interfaces before setup; load the phone shell before the phone OS. Mobile and desktop prepare shaders for the restored view on WebGPU and WebGL2. The loading screen covers the first frame with a bounded wait. A worker generates the original marble and masonry textures while the renderer starts, with the same generators available locally if workers are blocked. Room construction and street shadow updates yield between batches. Hidden tabs skip rendering; bounded GPU queues and recovery handle stalled/failing completion where supported.
 
+### Choosing checks
+
+| Change | Command |
+|---|---|
+| Everyday development and deployment | `npm test` |
+| Full façade planning across all 45,168 mapped parts | `HOUSE_FULL_CITY=1 node --experimental-strip-types --test tests/nyc-regenerated-facade.test.mjs` |
+| Archived outdoor rooms, games and props | `npm run test:archive` |
+
+The [verification guide](docs/verification.md#test-coverage) explains the sampling rules and the browser fixtures. These commands run outside the game.
+
 ### Code map
 
 | Area | Owner |
 |---|---|
 | Entry/setup and game navigation | [index.html](index.html), [setup](src/setup.ts), [house](src/house.ts), [room registry](src/rooms/index.ts), [runtime](src/rooms/runtime.ts) |
+| Startup and first frame | [Construction scheduler](src/rooms/build-steps.ts), [surface preparation](src/rooms/mansion/surface-preparation.ts), [texture worker](src/rooms/mansion/surface-worker.ts) |
+| Street rendering | [Triangle batches](src/nyc/triangle-batch.ts), [street lamps](src/nyc/street-lamp-lighting.ts), [weather](src/nyc/weather.ts), [shadow scheduling](src/nyc/city-sun-light.ts) |
 | Mansion, collisions and original L1 | [mansion entry](src/rooms/mansion/index.ts), [L1 layout](src/rooms/mansion/legacy-room/), [resume validation](src/rooms/resume-position.ts), [map layout](src/house-map-layout.ts) |
 | City, gate and data | [site transform](src/nyc/site.ts), [estate exterior](src/nyc/estate-exterior.ts), [street collision](src/nyc/continuous-ground.ts), [slope](src/nyc/approach.ts), [estate seam](src/nyc/estate-seam.ts), [streaming world](src/nyc/world.ts), [data](src/nyc/data.ts), [mesh](src/nyc/mesh.ts), [near façade](src/nyc/near-facade.ts), [roof validation](src/nyc/roof-patches.ts) |
 | Manhattan ownership | [Architecture modules](src/nyc/facade-architecture/), [street frontage](src/nyc/facade-architecture/frontage.ts), [distant overview](src/nyc/building-overview.ts), [historical source](src/nyc/historical-crown.ts), [landmarks](src/nyc/landmarks/) |
@@ -116,6 +128,6 @@ Use the [task-specific verification index](docs/verification-index.md) and [veri
 
 ### Historical estate work
 
-The previous outdoor landscape, court, garden, greenhouse, observatory, detached screening/music pavilions and leisure campus are retired from active gameplay. Their source, offline fixtures, capture records and development notes remain for regression/provenance and Git history. Do not load them as a second city mode or remove archived resources just because the live scene does not use them.
+The previous outdoor landscape, court, garden, greenhouse, observatory, detached screening/music pavilions and leisure campus are retired from active gameplay. The [room registry](src/rooms/index.ts) keeps their IDs for legacy map preferences. The live inspector exposes the five bedrooms and speaker gallery. Historical rooms have separate offline tests and [archived reflection loading](scripts/archived-reflection.ts).
 
 Historical references: [campus](docs/campus.md), [greenhouse](docs/greenhouse.md), [screening pavilion](docs/screening-pavilion.md), [spa](docs/spa.md), [fitness](docs/fitness-studio.md), [quiet/outdoor and reflection records](docs/reflections.md). The [development roadmap](docs/development-roadmap.md) is a backlog and record, not a current feature checklist.

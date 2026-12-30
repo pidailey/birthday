@@ -1,3 +1,5 @@
+import {archivedReflection} from "./archived-reflection.ts";
+import {whenBakedReflectionsReady} from "../src/rooms/mansion/baked-reflections";
 import * as THREE from "three";
 import {Batch} from "../src/rooms/auditorium/prop";
 import {buildKit,finishes,type Block} from "../src/rooms/mansion/kit";
@@ -9,7 +11,6 @@ import {housePower} from "../src/rooms/mansion/power";
 import {openRoomRenderer} from "../src/rooms/renderer";
 import {installFixtureLighting} from "../src/rooms/mansion/lighting";
 import {installLightProbes} from "../src/rooms/mansion/light-probes";
-import {bakedReflection,whenBakedReflectionsReady} from "../src/rooms/mansion/baked-reflections";
 import {createRoomReflections} from "../src/rooms/mansion/reflections";
 import {isMobileScreen} from "../src/video-render";
 
@@ -38,8 +39,7 @@ export async function checkCampus(){
 
  const files=import.meta.glob("../src/assets/mansion-reflections-campus-compact.png");
  if(!Object.keys(files).length)throw Error("Campus compact reflection must ship after bake");
- bakedReflection("campus");await whenBakedReflectionsReady();
- if(bakedReflection("campus").userData.reflectionResolution!==128)throw Error("Local campus reflection failed to decode");
+ await archivedReflection("campus");
  scene.background=new THREE.Color(0xa4bfd3);
  const sun=new THREE.DirectionalLight(0xffe9cb,2.25),ambient=new THREE.HemisphereLight(0xe9f3ff,0x9b8963,1.8);
  sun.position.set(4,12,39);scene.add(sun,ambient);

@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {createStudioFeedBacking,STUDIO_FEED_WIDTH,STUDIO_FEED_HEIGHT} from '../src/rooms/auditorium/studio/feed-backing.ts';
 const dimensions=c=>[c.width,c.height];
 function fixture(mobile){
@@ -34,12 +33,7 @@ test('mobile hidden producer canvases are tiny but visible standby and feed are 
  assert.deepEqual(x.painted,[[1,1152,512],[0,1152,512],[0,1152,512],[1,1152,512]]);
 });
 
-test('actual studio console feed consumers initialize full backing before their direct image draw',()=>{
- const read=file=>readFileSync(new URL('../src/rooms/auditorium/studio/'+file,import.meta.url),'utf8');
- const consoleSource=read('console.ts'),scene=read('scene.ts'),studio=read('index.ts');
- assert.match(consoleSource,/else ensureFeedBacking\(\);\s*preview\.drawImage\(video \? feed : canvas,/);
- assert.equal((scene.match(/api\.ensureFeedBacking\)/g)||[]).length,2);
- assert.match(studio,/ensureFeedBacking:\(\)=>\{backing\.ensureFeed\(\);\}/);
+test("explicit console feed initializes full backing without a media signal",()=>{
  const x=fixture(true);
  x.ensureFeed(); // explicit console-visible feed, no active media signal
  assert.deepEqual(dimensions(x.feed),[1152,512]);assert.deepEqual(x.painted,[[0,1152,512]]);

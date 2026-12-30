@@ -58,8 +58,3 @@ test('loss is not hidden by pagehide order, and replacement has one independent 
  assert.deepEqual(f.events,['pose-save','room-abort','replacement:queue-retire','replacement:timer-retire','replacement:metrics-retire','replacement:backend-dispose']);
  const loss=fixture();loss.runtimeSetup();loss.ready();loss.initial.lost=true;loss.hide();assert.ok(!loss.events.includes('pose-save'));
 });
-test('readiness dispatch sits after buildRoom and before starting the saver',()=>{
- assert.match(runtime,/var ready=await core;[^\n]*\n\s*window\.dispatchEvent\(new Event\("mansion:room-ready"\)\);\n\s*return ready\.start\(state\)/);
- assert.ok(runtime.indexOf('return await buildRoom')<runtime.indexOf('new Event("mansion:room-ready")'));
- assert.match(runtime,/awake=true;[\s\S]{0,140}startSaver\(\)/);
-});

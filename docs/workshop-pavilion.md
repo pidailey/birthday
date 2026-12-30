@@ -13,5 +13,5 @@ The exhibits are fictional browser animations, not physical machinery control, C
 Independent workshop power and Phone Home control, glazed rain-reactive architecture, native collision and seating, six fixed bake fixtures, local contact shadows, and enclosed room reflection capture. Barely active texture uploads: two 384×128 mobile or 768×256 desktop live display canvases without mipmaps, only refreshed on state/power change. Static geometry is batched and small hardware uses mobile-friendly segment counts. Rebuild fixed light probe fields and the compact/HD local reflection capture with the expanded campus.
 
 Verification:
-`node --test tests/workshop.test.mjs` tests all truth table inputs, state validation, gear visual timing, power pauses, and campus placement/capture.
+`node --test tests/workshop.archive.mjs` tests all truth table inputs, state validation, gear visual timing, power pauses, and campus placement/capture.
 `node scripts/check-workshop.mjs` tests native raycast interactions, shared snapshots, powered-off displays, seats and doorway collision in an isolated Chromium session. Set `BIRTHDAY_CHROME` to the local executable, optionally `BIRTHDAY_CHROME_NO_SANDBOX=1`, and use `--mobile` for mobile geometry/texture settings.

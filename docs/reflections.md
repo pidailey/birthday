@@ -1,5 +1,7 @@
 # Reflection captures and residency
 
+The [live loader](../src/rooms/mansion/baked-reflections.ts) serves compact rows for the estate, upper gallery, cinema, studio, electrical room and lift cabin. Desktop detail also covers the four suites and two ground wings. The table includes historical outdoor captures. [Offline fixtures](../scripts/archived-reflection.ts) load those PNGs separately.
+
 Native cubemap capture positions are shared by the offline renderer and runtime proxy in `src/rooms/mansion/reflection-capture-layout.ts`. The view is baked in world coordinates (metres, Three.js Y up). The cinema geometry is rotated +90° around Y and translated; its capture points and proxy corner bounds use the same `cinemaWorld` transform, not an unrotated local box. The table gives approximate verification positions, not extra camera presets.
 
 | Capture | World position X, Y, Z | High projection |
@@ -31,6 +33,9 @@ Desktop HD residency is capped at three cubemaps (4.5 MiB raw RGBA canvas faces,
 The hall, studio ceiling/strip branches, electrical powerRoom branch and lift independently modulate their existing reflected radiance. Estate reflection exposure retains its existing civil-clock and local breaker response. Static screen/media material routing remains independent.
 
 ## Verification commands
+
+- `node scripts/check-compact-rows.mjs` compares all 36 live compact faces with their original atlas positions.
+- `node scripts/check-baked-sky.mjs` checks both archived garden sky resolutions directly against the directional sky model.
 
 - `npm test`: numerical selection, bounds, LRU, stale decode, retry and energy checks.
 - `node scripts/check-reflection-retry.mjs`: actual browser compact/HD decode failure recovery.

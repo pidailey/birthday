@@ -25,7 +25,7 @@ cross-path. Tap the glazed north entrance to open it.
 - The roof, annex lighting, collision and reflection capture are registered with
   existing estate systems; the new capture needs a normal game bake.
 
-Focused tests: `node --experimental-strip-types --test tests/fitness.test.mjs`.
+Focused tests: `node --experimental-strip-types --test tests/fitness.archive.mjs`.
 The optional isolated native route/raycast and breaker check is
 `node scripts/check-fitness.mjs` (requires a locally available headless Chrome
 and Vite).

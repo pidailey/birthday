@@ -36,7 +36,11 @@ export function checkLibraryDraughts(){
  const move=legalDraughtsMoves(first)[0];receiveAction("north-library-draughts",move.from*64+move.to);
  const second=state.get();if(second.revision!==2||second.turn!==1)throw Error("Remote move did not apply");
  receiveAction("north-library-draughts-reset",0);
+ const reset=state.get();
+ if(reset.revision!==3||reset.board[17]!==1)throw Error("Remote reset did not restore the board");
+ // A host snapshot is authoritative even when a client predicted a later reset.
  state.set(second);
- if(state.get().revision!==3||state.get().board[17]!==1)throw Error("Stale snapshot overwrote reset");
+ if(state.get().revision!==2||state.get().board[17]!==second.board[17])throw Error("Host did not reconcile the board");
+ state.set(reset);
  return {piece,destination,localRevision:first.revision,remoteRevision:second.revision,resetRevision:state.get().revision,controls:controls.length};
 }

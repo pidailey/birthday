@@ -1,13 +1,17 @@
-import {bakedReflection,requestHighReflection,whenBakedReflectionsReady} from "../src/rooms/mansion/baked-reflections";
+// Archived garden captures are offline assets, outside the live indoor loader.
+import compactUrl from "../src/assets/mansion-reflections-garden-compact.png?url";
+import highUrl from "../src/assets/mansion-reflections-garden-hd.png?url";
 import {bakedSkyColor} from "../src/rooms/mansion/baked-sky";
 import {skyField} from "../src/rooms/mansion/sky-scattering";
 
 export async function checkBakedSky(){
- bakedReflection("garden");await whenBakedReflectionsReady();
  const field=skyField();
  const encode=(c:number)=>{const v=Math.max(0,Math.min(1,c));return Math.round(255*(v<=.0031308?12.92*v:1.055*v**(1/2.4)-.055));};
- function match(){
-  const map=bakedReflection("garden"),face=map.images[2] as HTMLCanvasElement,n=face.width;
+ async function match(url:string,n:number){
+  const image=new Image();image.src=url;await image.decode();
+  if(image.naturalWidth!==6*n||image.naturalHeight!==n)throw Error("Invalid garden capture dimensions");
+  const face=document.createElement("canvas");face.width=face.height=n;
+  face.getContext("2d")!.drawImage(image,-2*n,0);
   const pixels=face.getContext("2d")!.getImageData(0,0,n,n).data;
   let sum=0,max=0,count=0;
   // The unobstructed central part of the +Y garden face uses the static
@@ -23,12 +27,5 @@ export async function checkBakedSky(){
   if(sum/count>4||max>15)throw Error("Sky capture does not match shared directional field "+JSON.stringify({n,mean:sum/count,max}));
   return {resolution:n,samples:count,meanError:sum/count,maxError:max};
  }
- const compact=match();
- if(compact.resolution!==128)throw Error("Expected compact sky capture");
- requestHighReflection("garden");
- const expires=performance.now()+25000;
- while(bakedReflection("garden").userData.reflectionResolution!==256&&performance.now()<expires)await new Promise(r=>setTimeout(r,50));
- const high=match();
- if(high.resolution!==256)throw Error("Expected HD sky capture");
- return {compact,high};
+ return {compact:await match(compactUrl,128),high:await match(highUrl,256)};
 }

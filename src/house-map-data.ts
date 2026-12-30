@@ -7,7 +7,12 @@ type Game={rooms:Registry;camera:{position:{x:number;y:number;z:number};rotation
 function game(){return (window as unknown as {Room?:Game}).Room;}
 export function houseDirectory():MapRoom[]{
  const registry=game()?.rooms,ids=registry?.ids??mapKnownSuites.map(s=>s.id);
- return directory(ids,id=>registry?.inspect(id)??(mapKnownSuites.find(s=>s.id===id)?{...mapKnownSuites.find(s=>s.id===id),floor:4.2}:undefined),mapBaseRooms,id=>roomLocationLabel(id));
+ return directory(ids,id=>{
+   const inspected=registry?.inspect(id);
+   if(inspected)return inspected;
+   const suite=mapKnownSuites.find(s=>s.id===id);
+   return suite?{...suite,floor:4.2}:undefined;
+ },mapBaseRooms,id=>roomLocationLabel(id));
 }
 export function houseLocation():Location|null{
  const host=game();if(!host)return null;

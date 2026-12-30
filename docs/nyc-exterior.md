@@ -8,6 +8,10 @@ Sources, record counts, modifications and attribution: [NYC source inventory](..
 
 Build reproducibly from the documented NYC Open Data inputs in `scripts/build-nyc-data.py` (Python, Shapely, PyProj, SciPy, NumPy). The checked-in packs allow browsing without external data calls. Standard `npm test` verifies all tile ranges, map data counts and metric transform; `npm run build` bundles the single current game entry.
 
+## Runtime work
+
+The [exterior](../src/nyc/estate-exterior.ts) skips transforms for hidden city geometry and refreshes them on return. Visible updates share one coordinate conversion across streaming, street labels and lamp selection. Lamp scans read the current resident detail meshes on demand. [Rain](../src/nyc/weather.ts) reuses the streak orientation while updating particle length and position. The [fallback sun mask](../src/nyc/city-sun-light.ts) publishes only complete fields. See [city test coverage](verification.md#test-coverage) for geometry changes.
+
 ## Weather, light and near-street Detail
 
 Open Manhattan outdoors to change the sky or detail level. Weather presets, including local solar time, storms, post-rain and a 24-minute cycle, drive a shared sky, exposure, glazing and wet ground. Weather is illustrative. The rain switch updates the same profile.

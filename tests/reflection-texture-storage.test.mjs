@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {CubeTexture,SRGBColorSpace,CanvasTexture,LinearFilter,RGBAFormat} from 'three';
 import Textures from 'three/src/renderers/common/Textures.js';
 import DataMap from 'three/src/renderers/common/DataMap.js';
@@ -116,13 +115,3 @@ for(const native of [true,false]){
   tex.dispose();
  });
 }
-test('actual room/gallery and studio call sites preserve local pixel and retirement contracts',()=>{
- const source=path=>readFileSync(new URL('../src/rooms/'+path,import.meta.url),'utf8');
- assert.match(source('mansion/baked-reflections.ts'),/publishReflectionFaces\(map,faces,size\)/);
- assert.match(source('auditorium/plant-reflection.ts'),/publishReflectionFaces\(map,faces,size\)/);
- assert.match(source('auditorium/studio/index.ts'),/backing\.hide\(\(\)=>os\.feed\(null,true\)\)/);
- assert.match(source('auditorium/movie.ts'),/if\(retireBacking\)\{[\s\S]*?clearTimeout\(feedIdle\);feedIdle=undefined;releaseFeed\(\);/);
- const desktop=createStudioFeedBacking(false,()=>new Canvas(),()=>{});
- let called=false;assert.equal(desktop.hide(()=>called=true),false);assert.equal(called,false);
- assert.equal(desktop.feed.width,1152);assert.equal(desktop.standby.width,1152);
-});

@@ -1,3 +1,5 @@
+import {archivedReflection} from "./archived-reflection.ts";
+import {whenBakedReflectionsReady} from "../src/rooms/mansion/baked-reflections";
 import * as THREE from "three";
 import {Batch} from "../src/rooms/auditorium/prop";
 import {buildKit,finishes,type Block,type Seating} from "../src/rooms/mansion/kit";
@@ -7,7 +9,6 @@ import {housePower} from "../src/rooms/mansion/power";
 import {openRoomRenderer} from "../src/rooms/renderer";
 import {installFixtureLighting} from "../src/rooms/mansion/lighting";
 import {installLightProbes} from "../src/rooms/mansion/light-probes";
-import {bakedReflection,whenBakedReflectionsReady} from "../src/rooms/mansion/baked-reflections";
 import {createRoomReflections} from "../src/rooms/mansion/reflections";
 import {isMobileScreen} from "../src/video-render";
 
@@ -46,8 +47,7 @@ export async function checkGreenhouse(){
  // Verify actual generated reflection row used after the room bake.
  const files=import.meta.glob("../src/assets/mansion-reflections-greenhouse-compact.png");
  if(!Object.keys(files).length)throw Error("Greenhouse must ship its own baked compact row");
- bakedReflection("greenhouse");await whenBakedReflectionsReady();
- const map=bakedReflection("greenhouse");
+ const map=await archivedReflection("greenhouse");
  if(map.userData.reflectionResolution!==128)throw Error("Local greenhouse capture did not decode");
  let fixtures=0,vertices=0,meshes=0;
  root.traverse(o=>{

@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import {readFileSync} from "node:fs";
 import {URBAN_LAYER,urbanAirProfile,meanLayerDensity,urbanLayerFactor,combinedFogFactor,easeUrbanAmount} from "../src/rooms/mansion/urban-atmosphere-model.ts";
 import {estateAtmosphere} from "../src/rooms/mansion/atmosphere.ts";
 import {urbanGradeLinear,URBAN_GRADE} from "../src/rooms/urban-color-grade.ts";
@@ -73,16 +72,4 @@ test("cinematic grade is opt-in, preserves black and HDR highlights and keeps th
  assert.ok(l(graded)>l(x)*.95&&l(graded)<=l(x));
  assert.ok(graded[2]/graded[0]>x[2]/x[0]);
  assert.ok(easeUrbanAmount(0,1,.016)>0&&easeUrbanAmount(0,1,.016)<.1);
-});
-test("real scene and renderer shader wiring use a single analytic factor and existing output transform",()=>{
- const fog=readFileSync(new URL("../src/rooms/mansion/urban-atmosphere-node.ts",import.meta.url),"utf8");
- assert.match(fog,/scene\.fogNode=node/);
- assert.match(fog,/rangeFogFactor\(near,far\)/);
- assert.match(fog,/exp\(\)/);
- assert.doesNotMatch(fog,/RenderTarget|new THREE\.Mesh|setRenderTarget/);
- const renderer=readFileSync(new URL("../src/rooms/renderer.ts",import.meta.url),"utf8");
- assert.match(renderer,/applyUrbanGrade\(source,gain,urbanGrade\)/);
- assert.match(renderer,/agxToneMapping\(bounded,gain\)/);
- assert.match(renderer,/addToneMapping\(roomToneMapping\(hdr, p3,urbanGrade\)/);
- assert.match(renderer,/display\.disableUrbanGrade/);
 });

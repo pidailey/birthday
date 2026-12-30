@@ -1,21 +1,16 @@
 # Verification index
 
-This is a task-specific starting point, not a 500-item completion claim.
-Start with the exact candidate or main commit/tree and record the bake receipt status. A retained stale receipt is not evidence of a fresh bake. Follow
-only the row relevant to the task. Read the owning source, its focused tests,
-then run the applicable actual browser fixture and production build. The
-roadmap is a backlog; the number of tests is not the number of completed
-roadmap items.
+Start with the [test coverage guide](verification.md#test-coverage). Use the source and browser fixture for the affected feature. Record the candidate commit, renderer and bake receipt status with measured results.
 
 | Area | Native source / entry point | Key verification |
 |---|---|---|
 | Maximum-quality rendering | [Graphics](graphics-realism.md), [photo mode](photo-mode.md) | Focused estate, city, foliage, tracing and planar tests; `tests/webgpu-first.test.mjs`, `tests/photo-trace.test.mjs`, matched browser fixtures, native PC acceptance. |
-| Renderer startup and recovery | `src/rooms/runtime.ts`, `renderer-recovery.ts`, `canvas-mount.ts`, `annex-visibility.ts`, `interaction-warmup.ts` | `tests/renderer-lifecycle.test.mjs`, `canvas-mount.test.mjs`, `annex-visibility.test.mjs`, `tests/recovery-pose.test.mjs`; `scripts/check-world-regression.py` |
+| Renderer startup and recovery | `src/rooms/runtime.ts`, `renderer-recovery.ts`, `canvas-mount.ts`, [build scheduler](../src/rooms/build-steps.ts), `interaction-warmup.ts` | `tests/renderer-lifecycle.test.mjs`, `canvas-mount.test.mjs`, `annex-visibility.test.mjs`, `tests/recovery-pose.test.mjs`; `scripts/check-world-regression.py` |
 | Baked light and reflections | `scripts/bake-lighting.mjs`, `compile-light-probes.ts`, `bake-reflections.ts`, `src/rooms/mansion/light-probes.ts`, `reflection-probes.ts` | `node scripts/bake-receipt.mjs --verify`; `node scripts/check-campus-probes.mjs` (also `--mobile`); `docs/resumable-bake.md` |
 | Cinema, gallery and virtual AV | `src/rooms/auditorium`, `src/audio.ts`, `src/net.ts` | `scripts/check-gallery-material-view.mjs`, `check-plant-pbr.mjs`, `check-studio-light.mjs`; `docs/gallery-pbr.md` |
 | Phone, touch and privacy | `src/phone.ts`, `phoneos.ts`, `phone-input.ts`, `phone-snapshot.ts`, `src/rooms/pocket.ts` | `scripts/check-phone-edge-privacy.mjs`, `check-phone-haptics.mjs`, `check-phone-capture.mjs`; public mirror and epoch tests |
 | Multiplayer and media | `src/net.ts`, `party-state.ts`, `party-drive-recovery.ts`, `party-avatars.ts`, `avatar-motion.ts` | `node scripts/check-party-mesh.mjs` (also `--mobile`); `check-avatar-actor.mjs`, `check-terrace-shared.mjs` |
-| Historical campus fixture (retired gameplay; offline only) | `src/rooms/mansion/campus-layout.ts`, `index.ts`, native room builders and layout modules | `docs/campus.md`, `docs/chef-kitchen.md`; `scripts/check-{campus,fitness,spa,arcade,reception-room,art-gallery,workshop,cinema-terrace,quiet-garden,chef-kitchen}.mjs` |
+| Historical campus fixtures (`npm run test:archive`) | `src/rooms/mansion/campus-layout.ts`, `index.ts`, native room builders and layout modules | `docs/campus.md`, `docs/chef-kitchen.md`; `scripts/check-{campus,fitness,spa,arcade,reception-room,art-gallery,workshop,cinema-terrace,quiet-garden,chef-kitchen}.mjs` |
 | NYC street and streamed map | [Current exterior](nyc-exterior.md), `src/nyc/{estate-exterior,continuous-ground,approach,estate-seam,world}.ts` | tests/nyc-seamless-gate.test.mjs, tests/nyc-continuous-ground.test.mjs, tests/nyc-detail-sidecars.test.mjs and a browser round trip |
 | Complete building ownership/skyline | [Design profiles](nyc-generated-building-profiles.md), [historical owner transaction](nyc-regenerated-facade-ownership.md), [roof data](nyc-original-roof-design.md) | [Profile](../tests/nyc-city-building-profiles.test.mjs), [canonical owner and landmarks](../tests/nyc-regenerated-facade-owner.test.mjs), [storefront continuity](../tests/nyc-storefront-continuity.test.mjs), [resident cards](../tests/nyc-resident-storefronts.test.mjs), [roof](../tests/nyc-original-roof-runtime.test.mjs), [overview](../tests/nyc-building-overview.test.mjs), [atlas correspondence](../tests/nyc-building-overview-skin.test.mjs). |
 | Admitted landmark geometry | [Carnegie](nyc-carnegie-exterior.md), [Grace](nyc-grace-tower-relief.md), [Merchant](nyc-merchant-landmark.md) | [Carnegie parts](../tests/nyc-carnegie-model-parts.test.mjs), [actual runtime](../tests/nyc-carnegie-actual-runtime.test.mjs), [lifecycle](../tests/nyc-carnegie-lifecycle-regression.test.mjs), [Grace source](../tests/nyc-grace-source.test.mjs), [Grace detail](../tests/nyc-grace-tower-relief.test.mjs), [Merchant](../tests/nyc-merchant-landmark.test.mjs). |

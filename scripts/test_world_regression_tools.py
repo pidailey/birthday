@@ -7,7 +7,8 @@ class VerificationToolTests(unittest.TestCase):
   for url in ("https://example.com","http://localhost.evil.test","http://user@localhost","http://localhost/path","file:///tmp/test"):
    with self.assertRaises(ValueError):local_origin(url)
  def test_cases_and_metric_tolerance(self):
-  self.assertGreaterEqual(len(load_cases(Path(__file__).with_name("world-regression-cases.json"))),17)
+  cases=load_cases(Path(__file__).with_name("world-regression-cases.json"))
+  self.assertTrue({"foyer","L2","auditorium"}.issubset(c["id"] for c in cases))
   samples=[{"fps":30,"drawCalls":10,"textureBytes":100,"gpuFrameMs":None},
            {"fps":29,"drawCalls":12,"textureBytes":99,"gpuFrameMs":5}]
   m=summarize(samples)

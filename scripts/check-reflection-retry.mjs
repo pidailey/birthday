@@ -15,7 +15,7 @@ const server=await createServer({
    const file=request.url?.match(/\/(mansion-reflections(?:-[\w-]+)?\.png)(?:\?.*)?$/)?.[1];
    if(!file||request.headers["sec-fetch-dest"]!=="image")return next();
    const count=counts[file]=(counts[file]??0)+1;
-   const failCount=file==="mansion-reflections-estate-compact.png"?2:file==="mansion-reflections-suite-l2-hd.png"||file==="mansion-reflections-garden-compact.png"?1:0;
+   const failCount=file==="mansion-reflections-estate-compact.png"?2:file==="mansion-reflections-suite-l2-hd.png"||file==="mansion-reflections-electrical-compact.png"?1:0;
    if(count>failCount)return next();
    response.statusCode=503;response.setHeader("Cache-Control","no-store");response.end("simulated failed image");
   });
@@ -43,7 +43,7 @@ const server=await createServer({
      check(resolution("estate")===1,"Neutral fallback missing");
      requestHighReflection("estate");
      requestHighReflection("suite-l2");
-     resolution("garden");
+     resolution("electrical");
      const deadline=performance.now()+22000;
      while(resolution("estate")!==256&&performance.now()<deadline)await sleep(50);
      check(resolution("estate")===256,"An HD room should recover independently of a failed compact row");
@@ -52,22 +52,22 @@ const server=await createServer({
        check(resolution("estate")===256,"Compact retry downgraded a loaded HD map");
        requestHighReflection("estate");
        requestHighReflection("suite-l2");
-       if(resolution("suite-l2")===256&&resolution("upper")===128&&resolution("garden")===128)break;
+       if(resolution("suite-l2")===256&&resolution("upper")===128&&resolution("electrical")===128)break;
        await sleep(50);
      }
      check(resolution("suite-l2")===256,"Suite HD did not retry");
      check(resolution("upper")===128,"Compact parent did not load independently");
-     check(resolution("garden")===128,"Failed garden compact row did not retry");
+     check(resolution("electrical")===128,"Failed electrical compact row did not retry");
      check(resolution("estate")===256,"HD capture was overwritten");
      Object.defineProperty(navigator,"userAgent",{value:"Android Mobile",configurable:true});
-     for(let i=0;i<20;i++)requestHighReflection("wellness");
+     for(let i=0;i<20;i++)requestHighReflection("lift-cabin");
      const mobileEnd=performance.now()+10000;
-     while(resolution("wellness")!==128&&performance.now()<mobileEnd)await sleep(50);
-     check(resolution("wellness")===128,"Mobile compact row did not load");
+     while(resolution("lift-cabin")!==128&&performance.now()<mobileEnd)await sleep(50);
+     check(resolution("lift-cabin")===128,"Mobile compact row did not load");
      // Merely retaining placeholder handles must not request unvisited rooms.
      const cinema=bakedReflection("cinema",false),studio=bakedReflection("studio",false),library=bakedReflection("library",false);
      check(cinema.userData.reflectionResolution===1&&studio.userData.reflectionResolution===1&&library.userData.reflectionResolution===1,"Unvisited room was eagerly decoded");
-     result={estate:resolution("estate"),suite:resolution("suite-l2"),upper:resolution("upper"),garden:resolution("garden"),mobile:resolution("wellness"),unvisited:cinema.userData.reflectionResolution};
+     result={estate:resolution("estate"),suite:resolution("suite-l2"),upper:resolution("upper"),electrical:resolution("electrical"),mobile:resolution("lift-cabin"),unvisited:cinema.userData.reflectionResolution};
     }catch(error){result={error:error.stack||String(error)};}
     await fetch("/__reflection_check/result",{method:"POST",body:JSON.stringify(result)});
    </script>`);
@@ -85,7 +85,7 @@ try{
  timeout=setTimeout(()=>fail(new Error("Reflection check timed out")),60000);
  const result=await completed;
  const estateAttempts=counts["mansion-reflections-estate-compact.png"];
- const expected={"mansion-reflections-estate-compact.png":estateAttempts,"mansion-reflections-estate-hd.png":1,"mansion-reflections-suite-l2-hd.png":2,"mansion-reflections-upper-compact.png":1,"mansion-reflections-garden-compact.png":2,"mansion-reflections-wellness-compact.png":1};
+ const expected={"mansion-reflections-estate-compact.png":estateAttempts,"mansion-reflections-estate-hd.png":1,"mansion-reflections-suite-l2-hd.png":2,"mansion-reflections-upper-compact.png":1,"mansion-reflections-electrical-compact.png":2,"mansion-reflections-lift-cabin-compact.png":1};
  if(!(estateAttempts>=1&&estateAttempts<=2)||Object.keys(counts).length!==Object.keys(expected).length||Object.entries(expected).some(([key,n])=>counts[key]!==n))throw Error("Unexpected image requests: "+JSON.stringify(counts));
  console.log("Actual browser reflection recovery:",JSON.stringify({result,counts}));
 }finally{

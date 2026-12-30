@@ -1,3 +1,4 @@
+import {archivedReflection} from "./archived-reflection.ts";
 import * as THREE from "three";
 import {Batch} from "../src/rooms/auditorium/prop";
 import {buildKit,finishes,type Block,type Seating} from "../src/rooms/mansion/kit";
@@ -6,7 +7,6 @@ import {KOI,KOI_PONDS,KOI_ENTRY,KOI_CONTROL} from "../src/rooms/mansion/koi-layo
 import {housePower} from "../src/rooms/mansion/power";
 import {openRoomRenderer} from "../src/rooms/renderer";
 import {installFixtureLighting} from "../src/rooms/mansion/lighting";
-import {bakedReflection,whenBakedReflectionsReady} from "../src/rooms/mansion/baked-reflections";
 import {isMobileScreen} from "../src/video-render";
 
 export async function checkKoiGarden(){
@@ -46,7 +46,7 @@ export async function checkKoiGarden(){
  scene.add(sun,new THREE.HemisphereLight(0xd6e6f7,0x7d7560,1.9));
  const canvas=document.createElement("canvas");document.body.append(canvas);
  const W=640,H=400,{output}=await openRoomRenderer(canvas,{forceWebGL:true}),renderer=output.renderer;renderer.setSize(W,H,false);
- bakedReflection("garden");await whenBakedReflectionsReady();installFixtureLighting(root);
+ await archivedReflection("garden");installFixtureLighting(root);
  const camera=new THREE.PerspectiveCamera(58,W/H,.02,80);
  camera.position.set(-18.35,2.05,-9.8);camera.lookAt(KOI_PONDS[0].x,.34,KOI_PONDS[0].z);
  const gl=renderer.getContext() as WebGL2RenderingContext;

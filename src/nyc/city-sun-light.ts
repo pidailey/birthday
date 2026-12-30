@@ -74,6 +74,9 @@ export function citySunReceives(material:Material|Material[]|undefined){
 }
 type XYZ={x:number;y:number;z:number};
 type Sample={now:number;center:XYZ;ground:number|null;direction:XYZ;sunIntensity:number;realShadows:boolean;visible:boolean;tiles:Iterable<Tile>;tileRevision?:number};
+export function needsCityShadowField(visible:boolean,realShadows:boolean,sunIntensity:number,sunHeight:number){
+  return visible&&!realShadows&&sunIntensity>=.15&&sunHeight>=.10;
+}
 let generation=0;
 export class CitySunOcclusion{
   private generation=++generation;
@@ -100,7 +103,7 @@ export class CitySunOcclusion{
   update(s:Sample){
     if(this.generation!==generation)return;
     if(s.realShadows){this.deactivate("real map");return}
-    if(!s.visible||s.ground===null||!Number.isFinite(s.ground)||s.sunIntensity<.15||s.direction.y<.10){this.deactivate("no daylight/ground view");return}
+    if(!needsCityShadowField(s.visible,s.realShadows,s.sunIntensity,s.direction.y)||s.ground===null||!Number.isFinite(s.ground)){this.deactivate("no daylight/ground view");return}
     const tiles=Array.isArray(s.tiles)?s.tiles:[...s.tiles];if(!tiles.length){this.deactivate("no loaded street geometry");return}
     const w=cityShadowWindow(s.center.x,s.center.z,s.ground);
     const az=Math.atan2(s.direction.z,s.direction.x),alt=Math.asin(Math.max(-1,Math.min(1,s.direction.y)));

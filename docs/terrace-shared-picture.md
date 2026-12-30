@@ -9,7 +9,7 @@ Shared view **mirrors the native decoded picture only**. It is not an additional
 The mirror allocates no extra video decoder or network fetch. It draws the already-decoded frame into the current mobile 640×360 / 15 fps or desktop 1280×720 / 24 fps canvas budget. Black/letterboxed output and origin-clean canvas checks happen before GPU upload. Source/connection replacement, transmission stop/restart, stale authority, power loss, tab hiding, or leaving the terrace clears the texture. Returning does not auto-opt in. A changed source must be explicitly chosen again.
 
 Validation:
-- `node --test tests/terrace-shared-source.test.mjs tests/cinema-terrace.test.mjs tests/screening-pavilion.test.mjs`.
+- `node --test tests/terrace-shared-source.test.mjs tests/cinema-terrace.archive.mjs tests/screening-pavilion.archive.mjs`.
 - `node scripts/check-terrace-shared.mjs` and `--mobile` run a small native terrace fixture with a local generated silent color-video stream and local image. It checks private default, explicit opt-in/return, decoded moving picture, device texture budgets, source revocation/replacement, departure and power loss; it asserts **zero calls to the existing video’s play/pause/load/seek methods**. Use `BIRTHDAY_CHROME` when needed and `BIRTHDAY_CHROME_NO_SANDBOX=1` only for execution environments that require it. No external media or complete mansion bake is involved.
 
 ## Offline capture equivalence

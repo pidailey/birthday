@@ -23,6 +23,17 @@ node scripts/build-size-report.mjs --dist dist --baseline /path/to/approved-buil
 
 The default comparison allows 15% plus 16 KiB for aggregate compressed and largest-chunk metrics. Tune the threshold to the project's measured variance; this is a regression signal, not an arbitrary maximum chunk size.
 
+## Test coverage
+
+- `npm test` runs the default Node suite. The [deployment selector](../scripts/select-deploy-tests.mjs) can choose a smaller set for narrowly scoped pushes. Its full fallback uses the default suite.
+- The [façade test](../tests/nyc-regenerated-facade.test.mjs) reads all 334 tiles. It plans the first part in each populated tile, every estimated part and the two recorded complexity extremes. Before changing outlines, winding, façade planning or the source snapshot, run the full check below. The [far geometry check](../tests/nyc-building-overview.test.mjs) still validates every mapped part by default.
+- `npm run test:archive` runs the detached estate fixtures in `tests/*.archive.mjs`. Run these when editing those historical builders or reproducing old captures. They are outside the default deployment gate.
+- The [shared browser runner](../scripts/browser-check.mjs) serves individual TypeScript fixtures on loopback with a disposable Chromium profile. Keep each existing entry command, such as `node scripts/check-collision-grid.mjs` or `node scripts/check-phone-ui.mjs --mobile`. Set `BIRTHDAY_CHROME` for a custom executable. Emulated mobile input and software rendering cannot establish performance on a phone.
+
+```sh
+HOUSE_FULL_CITY=1 node --experimental-strip-types --test tests/nyc-regenerated-facade.test.mjs
+```
+
 ## Browser world regression
 
 Install Python Playwright and Pillow in a suitable development environment. Configure Chromium with `BIRTHDAY_CHROME=/absolute/path/to/chromium` or use Playwright's installed Chromium. Start Vite yourself on a loopback port, then run the test from another terminal:
@@ -32,7 +43,7 @@ npm run dev -- --host 127.0.0.1 --port 4296 --strictPort
 python scripts/check-world-regression.py --url http://127.0.0.1:4296 --profile android --backend webgl2 --quality low --output /tmp/world-android --screenshots
 ```
 
-The runner never targets a deployed page, uses a fresh disposable context and synthetic saved game for each case, and blocks external requests. The default smoke checks foyer, L2 and auditorium; pass `--all` for every fixture, or `--rooms L1,koi,speaker-gallery` for selected routes. `--mode cold` checks saved-position restoration; `--mode warm` starts on the opposite side of each entrance and then enters with the shipped keyboard movement, collision and shared-door controls. The gallery is always entered through its service door because the game intentionally does not save player locations there. Every current room registry entry has a fixture; adding a new registered room requires another route. Route fixtures are versioned in `scripts/world-regression-cases.json` and their bounds/headings have a pure test.
+The runner never targets a deployed page, uses a fresh disposable context and synthetic saved game for each case, and blocks external requests. The default smoke checks foyer, L2 and auditorium; pass `--all` for the ten active fixtures (grounds, foyer, upper gallery, L1–L5, auditorium and speaker gallery), or `--rooms L1,gallery,speaker-gallery` for selected routes. `--mode cold` checks saved-position restoration; `--mode warm` starts on the opposite side of each entrance and then enters with the shipped keyboard movement, collision and shared-door controls. The speaker gallery is always entered through its service door because the game intentionally does not save player locations there. Every current room registry entry has a fixture; adding a new registered room requires another route. Route fixtures are versioned in `scripts/world-regression-cases.json` and their bounds/headings have a pure test.
 
 Cold means a fresh browser context, not a physically cold GPU. Warm means an assembled world entered through the gameplay path, not a network-cache claim (Playwright interception disables HTTP caching). Software Chromium can run too slowly for the game's stalled-frame walking guard. For **functional** navigation checks only, `--simulated-walk-clock` advances movement timestamps by at most 100 ms per callback; it is disabled before stationary frame metrics. Do not use that option as evidence of movement responsiveness or real-hardware FPS.
 
