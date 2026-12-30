@@ -1,3 +1,5 @@
+import type {SurfaceMaps} from "./surface-preparation.ts";
+import {finishBuild} from "../build-steps.ts";
 import {buildKitchenControls} from "./rooms/kitchen-controls.ts";
 import {estateStandingClear} from "../resume-position.ts";
 import { buildKitchen } from "./rooms/kitchen";
@@ -21,12 +23,19 @@ import { buildEstateDetails } from "./detailing";
 import { buildRotunda } from "./rotunda";
 
 export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot: Seating) => void) {
+  return finishBuild(mansionSteps(root,interact,sit));
+}
+
+export function* mansionSteps(root:THREE.Group,interact:Interact,sit?: (spot: Seating)=>void,surfaces?:SurfaceMaps){
   const batch = new Batch();
   const blocks: Block[] = guestDeviceBounds().map(b => ({ ...b, bottom: UPPER, top: UPPER + 2.25 }));
-  const kit = buildKit(batch, finishes(), blocks);
+  const kit = buildKit(batch, finishes(surfaces), blocks);
+  surfaces=undefined;
   const { materials: m } = kit;
+  yield;
   mansionShell(kit);
   buildStairs(kit);
+  yield;
   // Dimensioned bronze fascia, entrance soffit and narrow pressure caps.
   // Keep every pane, door opening and column of the original shell.
   kit.box(6.32,.12,2.07,[18,3.83,21.04],m.iron);
@@ -46,12 +55,16 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
   const furniture = new Batch();
   const interiors = buildKit(furniture, m, blocks);
   const { animate } = dressMansion(root, interiors, interact, sit);
+  yield;
   buildKitchen(interiors);
   const kitchenControls=buildKitchenControls(root,interact);
   buildBathroom(root, interiors, interact);
+  yield;
   const billiards = buildBilliards(root, interiors, interact);
   const tableTennis = buildTableTennis(root, interiors, interact);
+  yield;
   furniture.flush(root, "Mansion furniture", 14);
+  yield;
   const doors = [
     buildBalcony(root, kit, interact),
     slidingGlassDoor(root, kit, interact, FRONT.x, FRONT.z, FRONT.width, "Grand entrance"),
@@ -69,8 +82,10 @@ export function buildMansion(root: THREE.Group, interact: Interact, sit?: (spot:
         (x<18?"West ":"East ")+(i===2?"lounge doors":"games doors"),x<18?1:-1)])),
   ];
   buildRotunda(kit);
+  yield;
   const curtains = SUITES.map(suite => suiteCurtains(root, m, interact, suite));
   buildEstateDetails(kit, root);
+  yield;
   batch.flush(root, "Mansion architecture", 14);
   const collision=createCollisionGrid(blocks);
 

@@ -74,7 +74,8 @@ export class Batch {
     this.place(cylG(r, r, 1, seg), mat, new THREE.Matrix4().compose(_p.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), _q, _s.set(1, len, 1)));
   }
   place(g: THREE.BufferGeometry, mat: THREE.Material, m: THREE.Matrix4) {
-    const c = g.clone();
+    // Copy the finished attributes without rebuilding the primitive in its constructor.
+    const c = new THREE.BufferGeometry().copy(g);
     const transform=this.base.clone().multiply(m);
     c.applyMatrix4(transform);
     if(mat.userData.masonryTile)scaleMasonryUV(c,transform,mat.userData.masonryTile);

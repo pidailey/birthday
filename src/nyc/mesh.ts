@@ -1,3 +1,4 @@
+import {finishTriangles} from "./triangle-batch.ts";
 import {drainSteps,disposeUnpublished,type StreamSteps} from "./stream-budget.ts";
 import {buildCharlesFacade} from "./landmarks/charles-facade.ts";
 import {buildGraceDetailMeshes} from "./landmarks/grace-tower-relief.ts";
@@ -43,7 +44,7 @@ class Batch {
     g.setAttribute("position",new THREE.Float32BufferAttribute(this.positions,3));
     g.setAttribute("uv",new THREE.Float32BufferAttribute(this.uv,2));
     g.setAttribute("color",new THREE.Float32BufferAttribute(this.colors,3));
-    g.computeVertexNormals();g.computeBoundingSphere();
+    finishTriangles(g);
     const mesh=new THREE.Mesh(g,material);mesh.name=label;return mesh;
   }
 }

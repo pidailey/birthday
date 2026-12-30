@@ -69,7 +69,7 @@ npm run build -- --base=./
 git diff --check
 ```
 
-Vite splits dynamic imports. The build checks that the original splash does not import gameplay or phone interfaces before setup; load the phone shell before the phone OS. WebGPU prepares the starting view, while WebGL compiles on demand. Hidden tabs skip rendering; bounded GPU queues and recovery handle stalled/failing completion where supported.
+Vite splits dynamic imports. The build checks that the original splash does not import gameplay or phone interfaces before setup; load the phone shell before the phone OS. Mobile and desktop prepare shaders for the restored view on WebGPU and WebGL2. The loading screen covers the first frame with a bounded wait. A worker generates the original marble and masonry textures while the renderer starts, with the same generators available locally if workers are blocked. Room construction and street shadow updates yield between batches. Hidden tabs skip rendering; bounded GPU queues and recovery handle stalled/failing completion where supported.
 
 ### Code map
 

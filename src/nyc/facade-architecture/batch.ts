@@ -1,3 +1,4 @@
+import {finishTriangles} from "../triangle-batch.ts";
 import * as THREE from "three";
 import type {Frontage} from "./frontage.ts";
 import {openingUV,type OpeningKind} from "../facade-glazing.ts";
@@ -27,7 +28,7 @@ export class Batch{
     g.setAttribute("uv",new THREE.Float32BufferAttribute(this.uv,2));
     g.setAttribute("color",new THREE.Float32BufferAttribute(this.colors,3));
     if(this.room.length)g.setAttribute("roomLayout",new THREE.Float32BufferAttribute(this.room,4));
-    g.computeVertexNormals();g.computeBoundingSphere();const m=new THREE.Mesh(g,material);m.name=name;return m;
+    finishTriangles(g);const m=new THREE.Mesh(g,material);m.name=name;return m;
   }
 }
 export function box(b:Batch,e:Edge,u:number,y:number,w:number,h:number,depth:number,back:number,tint=white){

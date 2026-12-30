@@ -1,3 +1,4 @@
+import {finishBuild} from "../build-steps.ts";
 import { screenDrape } from "./drape";
 import { shouldPreloadGallery,GalleryLoadGate } from "./gallery-preload.ts";
 import * as THREE from "three";
@@ -38,7 +39,11 @@ type Controls = {
 
 import { access } from "./service-route";
 import { buildSlider as serviceSlider } from "./door";
-export function buildAuditorium(parent: THREE.Group, { interact, serviceInteract, sit, inRoom }: Controls, stone: THREE.MeshStandardMaterial, glass: THREE.Material) {
+export function buildAuditorium(parent:THREE.Group,controls:Controls,stone:THREE.MeshStandardMaterial,glass:THREE.Material){
+  return finishBuild(auditoriumSteps(parent,controls,stone,glass));
+}
+
+export function* auditoriumSteps(parent: THREE.Group, { interact, serviceInteract, sit, inRoom }: Controls, stone: THREE.MeshStandardMaterial, glass: THREE.Material) {
   const kit = createKit(parent, stone);
   const { box, slab, mats: m } = kit;
   const a = AUDITORIUM, door = AUDITORIUM_DOOR, H = a.height;
@@ -93,6 +98,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, serviceInteract
   wall(lo, hi, door.height, H);
 
   buildUnder(kit);
+  yield;
   const play = installPiano(parent);
   interact([3.45, 1.4, 1.55], { x: PIANO.x + .35, y: .73, z: PIANO.z },
     "Play grand piano", 3.5, p => inRoom(p) && p.y < 2.5, play);
@@ -100,10 +106,13 @@ export function buildAuditorium(parent: THREE.Group, { interact, serviceInteract
   buildDecor(kit);
   buildArchitecturalLight(kit);
   floorDetails(kit);
+  yield;
   const cinema = buildScreen(kit);
   const drape=screenDrape(kit);
   drape();
+  yield;
   buildSeats(kit, { interact, sit, inRoom });
+  yield;
   buildLevels(kit);
   const galleryDoor=buildCovers(kit, glass);
   const tapDoor = (label: string, door: { toggle(): void }, x: number, z: number) =>
@@ -135,6 +144,7 @@ export function buildAuditorium(parent: THREE.Group, { interact, serviceInteract
     parent.remove(mesh);
   }
   architecture.flush(parent, "Cinema architecture", 8);
+  yield;
 
   const contents = new THREE.Group();
   contents.name = "AUD contents";

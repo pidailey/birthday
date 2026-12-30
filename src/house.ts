@@ -1,3 +1,5 @@
+import type {SurfaceMaps} from "./rooms/mansion/surface-preparation.ts";
+import {finishBuild} from "./rooms/build-steps.ts";
 import {mountCityExterior} from "./nyc/estate-exterior.ts";
 import {onParcel,streetStep,streetFloor} from "./nyc/continuous-ground.ts";
 import {GATE_APPROACH} from "./nyc/approach.ts";
@@ -24,7 +26,7 @@ import {copyRoomProjection} from "./rooms/camera-projection.ts";
 import { SERVICE_ROOM, CONSERVATORY_ROOM, WELLNESS_ROOM, OBSERVATORY_ROOM, ATELIER_ROOM, COURT_ROOM, LIBRARY_ROOM, type RoomId } from "./rooms";
 import {
   AUDITORIUM, TIER_Y,
-  buildAuditorium, floorAt, isBlocked,
+  auditoriumSteps as buildAuditorium, floorAt, isBlocked,
 } from "./rooms/auditorium";
 import { access, serviceFloor, serviceWalk } from "./rooms/auditorium/service-route";
 import { GALLERY, GALLERY_Z } from "./rooms/auditorium/layout";
@@ -34,7 +36,7 @@ import { buildElevator, liftLanding } from "./rooms/mansion/elevator";
 import { legacyView, shareHousePower } from "./rooms/mansion/power";
 import { EstateSun, EstateSkyLight, setLeafDaylight, interiorSunTransmission } from "./rooms/mansion/lighting";
 import { createEstateSunShadows, ESTATE_SUN_DISTANCE } from "./rooms/mansion/sun-shadows";
-import { buildMansion } from "./rooms/mansion";
+import { mansionSteps } from "./rooms/mansion";
 import { BASEMENT_Y, LIFT, LIFT_PORTAL, cinemaLocal, cinemaWorld, placeCinema } from "./rooms/mansion/basement";
 import { EYE, estateFloor, estateZone, SUITES, UPPER, within, type EstateZone, type Point } from "./rooms/mansion/layout";
 import type { Interact, Seating } from "./rooms/mansion/kit";
@@ -98,7 +100,9 @@ class FloorGroup extends THREE.Group {
 
 type Controls = { root: THREE.Scene; interact: Interact; interactInside?: Interact; sit?: (spot: Seating) => void; mobileResidency?:boolean };
 
-export function createHouse({ root, interact, interactInside = interact, sit, mobileResidency=false }: Controls) {
+export function createHouse(controls:Controls){return finishBuild(houseSteps(controls))}
+
+export function* houseSteps({ root, interact, interactInside = interact, sit, mobileResidency=false }: Controls,surfaces?:SurfaceMaps) {
   shareHousePower();
   const estate = new FloorGroup(), cinema = new FloorGroup();
   estate.name = "Glass mansion";
@@ -107,11 +111,14 @@ export function createHouse({ root, interact, interactInside = interact, sit, mo
   const liftShaft = new THREE.Group();
   liftShaft.name = "Rear salon lift";
   root.add(estate, cinema, liftShaft);
-  const mansion = buildMansion(estate, interact, sit);
+  const mansion = yield* mansionSteps(estate, interact, sit,surfaces);
+  surfaces=undefined;
+  yield;
   const lift = buildElevator(liftShaft, mansion.materials, interact);
   const archive = createArchive(root, interact, lift, mansion.materials, interactInside, sit);
   liftFloor = lift.height;
-  const aud = buildAuditorium(cinema, {
+  yield;
+  const aud = yield* buildAuditorium(cinema, {
     interact: (size, p, label, range, allowed, action) => {
       return interact([size[2], size[1], size[0]], cinemaWorld(p), label, range,
         player => (visitingService ? label === "Speaker gallery door" : cinemaSurface(player.x, player.z, player.y - EYE)) && allowed(cinemaLocal(player)), action);
@@ -126,13 +133,15 @@ export function createHouse({ root, interact, interactInside = interact, sit, mo
     }),
     inRoom: p => p.y > 0 && p.y < AUDITORIUM.height && within(AUDITORIUM, p.x, p.z, -.12),
   }, mansion.materials.stone, mansion.materials.visionGlass);
+  yield;
   aud.populate();
+  yield;
   const localCamera = new THREE.PerspectiveCamera();
   const rotation = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2);
   const daylight = new EstateSun(0xffdec2, 0);
   const skylight = new EstateSkyLight(0xc9ddff,0);
   outsideFloor=null;
-  const city=mountCityExterior(root,estate,daylight,skylight,mobileResidency);
+  const city=yield* mountCityExterior(root,estate,daylight,skylight,mobileResidency);
   // Center the sun's projection over the estate while keeping its direction
   // aligned with the sky shader. The target is part of the scene.
   daylight.target.position.set(18,0,2);

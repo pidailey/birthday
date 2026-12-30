@@ -7,7 +7,7 @@ import { isMobileScreen } from "../../video-render";
 export function paint(w: number, h: number, draw: (c: CanvasRenderingContext2D, w: number, h: number) => void, srgb = true) {
   const cv = document.createElement("canvas");
   cv.width = w; cv.height = h;
-  draw(cv.getContext("2d")!, w, h);
+  draw(cv.getContext("2d",{willReadFrequently:true})!, w, h);
   const t = new THREE.CanvasTexture(cv);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;

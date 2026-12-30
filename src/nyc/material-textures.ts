@@ -7,7 +7,9 @@ import {bakeFacadePbr,coarseDressing,PBR_MASONRY_RESOLUTION,PBR_GLASS_RESOLUTION
 type Painter=(ctx:CanvasRenderingContext2D,w:number,h:number)=>void;
 function texture(w:number,h:number,paint:Painter,repeat=true){
   const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
-  const ctx=canvas.getContext("2d");if(!ctx)throw Error("Canvas texture unavailable.");
+  // PBR baking and overview mips read these pixels back. A GPU canvas
+  // can otherwise block on unrelated draws queued by the room renderer.
+  const ctx=canvas.getContext("2d",{willReadFrequently:true});if(!ctx)throw Error("Canvas texture unavailable.");
   paint(ctx,w,h);
   const t=new THREE.CanvasTexture(canvas);t.userData.traceSafeProcedural=true;t.colorSpace=THREE.SRGBColorSpace;
   if(repeat){t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.RepeatWrapping}

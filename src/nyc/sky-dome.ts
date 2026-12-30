@@ -79,7 +79,7 @@ function readCapture(capture:SkyCapture,width:number,height:number):(x:number,y:
   }
   if(typeof document==="undefined")throw Error("Sky photo pixels unavailable");
   const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
-  const context=canvas.getContext("2d");if(!context)throw Error("Sky photo canvas unavailable");
+  const context=canvas.getContext("2d",{willReadFrequently:true});if(!context)throw Error("Sky photo canvas unavailable");
   context.drawImage(capture.texture.image as CanvasImageSource,0,0,width,height);
   const pixels=context.getImageData(0,0,width,height).data;
   return (x,y)=>{const i=(y*width+x)*4;return [srgb(pixels[i]/255),srgb(pixels[i+1]/255),srgb(pixels[i+2]/255)]};

@@ -20,10 +20,10 @@ function toCube(source:HTMLImageElement|HTMLCanvasElement){
   // follows Three's cube-face directions and is the robust WebGL2 fallback
   // without half-float equirectangular PMREM copying on software/mobile GPUs.
   const canvas=document.createElement("canvas");canvas.width=512;canvas.height=256;
-  const c=canvas.getContext("2d")!;c.drawImage(source,0,0,512,256);const input=c.getImageData(0,0,512,256).data;
+  const c=canvas.getContext("2d",{willReadFrequently:true})!;c.drawImage(source,0,0,512,256);const input=c.getImageData(0,0,512,256).data;
   const faces:HTMLCanvasElement[]=[],size=128;
   for(let face=0;face<6;face++){
-    const f=document.createElement("canvas");f.width=f.height=size;const ctx=f.getContext("2d")!,image=ctx.createImageData(size,size);
+    const f=document.createElement("canvas");f.width=f.height=size;const ctx=f.getContext("2d",{willReadFrequently:true})!,image=ctx.createImageData(size,size);
     for(let j=0;j<size;j++)for(let i=0;i<size;i++){
       const u=(i+.5)/size*2-1,v=(j+.5)/size*2-1;
       const [a,b]=skyCubeSourceUV(face,u,v);
@@ -35,7 +35,7 @@ function toCube(source:HTMLImageElement|HTMLCanvasElement){
   const t=new THREE.CubeTexture(faces);t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t;
 }
 function fallback(key:Key){
-  const c=document.createElement("canvas");c.width=256;c.height=128;const x=c.getContext("2d")!;
+  const c=document.createElement("canvas");c.width=256;c.height=128;const x=c.getContext("2d",{willReadFrequently:true})!;
   const gradient=x.createLinearGradient(0,0,0,c.height);
   const colors=key==="night"?["#101d34","#43546b","#252c38"]:key==="rain"?["#788695","#b7c4cb","#7f8990"]:key==="cloudy"?["#8ca7bd","#d4dde1","#7e919a"]:["#5b9bd8","#d6e7ee","#8c9da6"];
   gradient.addColorStop(0,colors[0]);gradient.addColorStop(.5,colors[1]);gradient.addColorStop(1,colors[2]);x.fillStyle=gradient;x.fillRect(0,0,256,128);

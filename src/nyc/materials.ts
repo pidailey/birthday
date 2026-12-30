@@ -1,3 +1,4 @@
+import {finishBuild} from "../rooms/build-steps.ts";
 import {collectDeferredSurfaceFallbacks,releaseReplacedSurface,surfaceFallback} from "./texture-lifecycle.ts";
 import {turfMaterial} from "./park-grass.ts";
 import {activateBrickRelief,brickWalls} from "./brick-relief.ts";
@@ -54,7 +55,11 @@ async function applyFacadeMaterial(mat:ReturnType<typeof buildingSkin>,asset:str
     releaseReplacedSurface(mat,prior,"exclusive");
   }catch{/* Authored local procedural fallback remains. */}
 }
-export function createCityMaterials(){
+export function createCityMaterials(){return finishBuild(cityMaterialSteps())}
+
+// Prepare the same material inventory in order, yielding between independent
+// canvas batches. No partial material set is exposed to CityWorld.
+export function* cityMaterialSteps(){
   const pavement=paving(),weather=createFacadeWeather();
   const standard=(map:THREE.Texture,color=0xffffff,roughness=.83,metalness=0,vertexColors=false)=>new THREE.MeshStandardMaterial({map,color,roughness,metalness,vertexColors,side:THREE.DoubleSide});
   const facadeMaterial=(kind:"brick"|"stone"|"glass",variant:number)=>{
@@ -75,24 +80,49 @@ export function createCityMaterials(){
   const makeBrick=brickWalls();
   const nearBrick=(id:Parameters<typeof makeBrick>[0],color:string,seed:number)=>makeBrick(id,{map:masonry(color,seed),color:0xffffff,roughness:.86,metalness:0,vertexColors:true,side:THREE.DoubleSide});
   const streetLamp=createOctagonalSurfaceMaterials();
-  const m={
+  yield;
+  const lampsAndTrees={
     streetLampGalvanized:streetLamp.galvanized,streetLampHousing:streetLamp.housing,streetLampOptic:streetLamp.optic,
     ...createTreeDetailMaterials(),
+  };
+  yield;
+  const brickSet={
     closeFactory:nearBrick("factory_brick","#a2644d",417),closeBuff:nearBrick("brick_wall_10","#b5987b",419),
     closeBrick:nearBrick("red_brick","#9a6652",422),closeBrick2:nearBrick("brown_brick_02","#9b7661",423),closeStone:wetSolid("#b6aea0",424),
+  };
+  yield;
+  const trimSet={
     closeTrim:solid("#c7bfb0",425),closeMetal:alloyMaterial("rolled"),
     closePlaster:solid("#bcb6a9",430),closeShutter:solid("#8d9292",431),
     closeGlass:glazing(false,weather),closeLit:glazing(true,weather),
     closeRecess:closeStandard(0x383532,.95),closeWood:solid("#70513d",429),
+  };
+  yield;
+  const brickFronts={
     brick:facadeMaterial("brick",0),brick2:facadeMaterial("brick",1),
+  };
+  yield;
+  const stoneFronts={
     stone:facadeMaterial("stone",0),stone2:facadeMaterial("stone",1),
+  };
+  yield;
+  const glassFronts={
     glass:facadeMaterial("glass",0),glass2:facadeMaterial("glass",1),
+  };
+  yield;
+  const roofSet={
     roof:new MeshStandardNodeMaterial({map:surface("#73746e",42),color:0xffffff,roughness:.88,metalness:0,vertexColors:true,side:THREE.DoubleSide}) as unknown as THREE.MeshStandardMaterial & MeshStandardNodeMaterial,
     ground:standard(surface("#a5a39b",135),0xffffff,.95),
     park:standard(surface("#527c42",29),0xffffff,.95),
+  };
+  yield;
+  const pavementSet={
     road:pavement(surface("#3b4146",83),true),
     walkway:pavement(surface("#b5b3a7",239,true)),
     driveway:pavement(surface("#a4a69b",245,true)),
+  };
+  yield;
+  const furniture={
     contact:new THREE.MeshBasicMaterial({color:0x41382e,transparent:true,opacity:.72,vertexColors:true,depthWrite:false,side:THREE.DoubleSide}),
     stripe:new THREE.MeshStandardMaterial({color:0xece6ce,roughness:.9,side:THREE.DoubleSide}),
     streetLampGlow:new THREE.MeshBasicMaterial({color:0xffd8a2,visible:false}),
@@ -109,6 +139,8 @@ export function createCityMaterials(){
     far:new THREE.MeshStandardMaterial({color:0xffffff,roughness:.94,vertexColors:false}),
     water:riverSurface(waterTexture()),
   };
+  yield;
+  const m={...lampsAndTrees,...brickSet,...trimSet,...brickFronts,...stoneFronts,...glassFronts,...roofSet,...pavementSet,...furniture};
   m.closeBrick.bumpMap=surfaceRelief(422);m.closeBrick.bumpScale=.04;
   m.closeBrick2.bumpMap=surfaceRelief(423);m.closeBrick2.bumpScale=.04;
   m.closeStone.bumpMap=surfaceRelief(424);m.closeStone.bumpScale=.028;
@@ -116,6 +148,7 @@ export function createCityMaterials(){
   m.closeLit.emissive.setHex(0xffd3a0);m.closeLit.emissiveIntensity=0;
   for(const land of [m.ground,m.park,m.road,m.walkway,m.driveway,m.bridge])land.userData.planarLand=true;
   m.water.map!.repeat.set(120,120);
+  yield;
   m.road.bumpMap=surfaceRelief(83);m.road.bumpScale=.032;
   m.walkway.bumpMap=surfaceRelief(239,true);m.walkway.bumpScale=.018;
   m.driveway.bumpMap=m.walkway.bumpMap;m.driveway.bumpScale=.018;

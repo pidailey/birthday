@@ -1,7 +1,7 @@
 import {DataTexture,LinearFilter,Vector2,Vector3,type Material} from "three";
 import type {Node} from "three/webgpu";
 import {Fn,If,float,mix,normalWorld,positionWorld,renderGroup,smoothstep,texture,uniform,vec3} from "three/tsl";
-import {CITY_SHADOW_SIZE,CITY_SHADOW_SPAN,cityShadowWindow,rasterCityShadows,type ShadowWindow} from "./city-shadow-field.ts";
+import {CITY_SHADOW_SIZE,CITY_SHADOW_SPAN,cityShadowWindow,cityShadowSteps,type ShadowWindow} from "./city-shadow-field.ts";
 import type {SkyDiffuse} from "./sky-dome.ts";
 import type {Tile} from "./model.ts";
 
@@ -78,6 +78,7 @@ let generation=0;
 export class CitySunOcclusion{
   private generation=++generation;
   private key="";
+  private pending?:{key:string;window:ShadowWindow;steps:ReturnType<typeof cityShadowSteps>;cpu:number};
   private tileRevision:number|undefined;
   private tileIdentity="";
   private last=-Infinity;
@@ -92,6 +93,7 @@ export class CitySunOcclusion{
   private readonly mobile:boolean;
   constructor(mobile:boolean){this.mobile=mobile;enabled.value=0}
   private deactivate(reason:string){
+    this.pending=undefined;
     this.reason=reason;this.active=false;
     if(this.generation===generation)enabled.value=0;
   }
@@ -108,15 +110,33 @@ export class CitySunOcclusion{
       this.tileIdentity=tiles.map(t=>t.id).sort().join(";");this.tileRevision=s.tileRevision;
     }
     const k=[w.x1,w.z1,w.ground,Math.round(az/.042),Math.round(alt/.025),this.tileIdentity].join("|");
-    if(this.key!==k&&s.now-this.last>=(this.mobile?650:400)){
-      const start=performance.now(),r=rasterCityShadows(tiles,s.direction,w);
-      pixels.set(r.pixels);mask.needsUpdate=true;origin.value.set(w.x1,w.z1);ground.value=w.ground;
-      this.key=k;this.window=w;this.last=s.now;this.buildings=r.buildings;this.vertices=r.vertices;this.omitted=r.omitted;
-      this.builds++;this.cpuMs=performance.now()-start;
+    // Freeze the sun with each job. Never upload a partially filled field.
+    // A new tile revision is picked up on the next refresh, so a stream of
+    // arriving neighbors cannot continually restart the current raster.
+    if(this.pending&&(this.key===k||Math.abs(this.pending.window.x1-w.x1)>32||
+      Math.abs(this.pending.window.z1-w.z1)>32))this.pending=undefined;
+    if(!this.pending&&this.key!==k&&s.now-this.last>=(this.mobile?650:400)){
+      const {x,y,z}=s.direction;
+      this.pending={key:k,window:w,steps:cityShadowSteps(tiles,{x,y,z},w),cpu:0};
+    }
+    const job=this.pending;
+    if(job){
+      const start=performance.now(),budget=this.mobile?1:1.5;
+      do{
+        const result=job.steps.next();
+        if(!result.done)continue;
+        const r=result.value,area=job.window;
+        pixels.set(r.pixels);mask.needsUpdate=true;origin.value.set(area.x1,area.z1);ground.value=area.ground;
+        this.key=job.key;this.window=area;this.last=s.now;this.buildings=r.buildings;this.vertices=r.vertices;this.omitted=r.omitted;
+        this.builds++;this.pending=undefined;
+        break;
+      }while(performance.now()-start<budget);
+      job.cpu+=performance.now()-start;
+      if(!this.pending)this.cpuMs=job.cpu;
     }
     if(!this.window||s.center.x<this.window.x1+10||s.center.x>this.window.x2-10||
       s.center.z<this.window.z1+10||s.center.z>this.window.z2-10){
-      this.deactivate("waiting for bounded field");return;
+      this.reason="waiting for bounded field";this.active=false;enabled.value=0;return;
     }
     this.active=this.buildings>0;enabled.value=this.active?1:0;
     this.reason=this.active?"surveyed massing projection":"no projected massing";

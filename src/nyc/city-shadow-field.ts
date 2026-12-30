@@ -2,6 +2,7 @@
 // footprint + measured massing height, never photograph/noise/screen space.
 // Four horizontal receiver elevations approximate near-canyon penumbra; the
 // full directional shadow map remains authoritative whenever enabled.
+import {drainSteps,type StreamSteps} from "./stream-budget.ts";
 import {CITY_SITE,cityToEstate} from "./site.ts";
 import {tileOrigin,type Tile} from "./model.ts";
 
@@ -23,10 +24,12 @@ const rect=(points:Point[]):Rect=>{
   return b;
 };
 const overlap=(a:Rect,b:Rect)=>a.x1<b.x2&&a.x2>b.x1&&a.z1<b.z2&&a.z2>b.z1;
-function buildingShapes(tile:Tile){
+function* buildingShapes(tile:Tile):StreamSteps<Shape[]>{
   const cached=shapeCache.get(tile);if(cached)return cached;
   const origin=tileOrigin(tile.id),shapes:Shape[]=[];
+  let batch=0;
   for(const [height,base,,,,poly] of tile.b){
+    if(++batch%32===0)yield;
     if(!finite(height,base)||height<=0||!poly.length)continue;
     const rings:Point[][]=[];let vertices=0,valid=true;
     for(const ring of poly){
@@ -71,7 +74,7 @@ function shiftedBounds(b:Rect,a:Point,c:Point):Rect{
  * stay transmissive unless a ray actually crosses a wall of the footprint.
  * The output is a union mask, so shared/clipped footprints do not stack. */
 function scanFill(rings:Point[][],target:Uint8Array,win:ShadowWindow){
-  const b=rect(rings.flat());if(!overlap(b,win))return;
+  const b=rect(rings.length===1?rings[0]:rings.flat());if(!overlap(b,win))return;
   const sx=win.size/(win.x2-win.x1),sz=win.size/(win.z2-win.z1);
   const z0=clamp(Math.ceil((b.z1-win.z1)*sz-.5),0,win.size),z1=clamp(Math.floor((b.z2-win.z1)*sz-.5)+1,0,win.size);
   const hits:number[]=[];
@@ -91,12 +94,17 @@ function scanFill(rings:Point[][],target:Uint8Array,win:ShadowWindow){
 }
 export type ShadowRaster={pixels:Uint8Array;buildings:number;vertices:number;omitted:number};
 export function rasterCityShadows(tiles:Iterable<Tile>,direction:Direction,win:ShadowWindow):ShadowRaster{
+  return drainSteps(cityShadowSteps(tiles,direction,win));
+}
+export function* cityShadowSteps(tiles:Iterable<Tile>,direction:Direction,win:ShadowWindow):StreamSteps<ShadowRaster>{
   const pixels=new Uint8Array(win.size*win.size*4);
   const buffers=CITY_SHADOW_LEVELS.map(()=>new Uint8Array(win.size*win.size));
   const nearest:{shape:Shape;distance:number}[]=[];
   if(!finite(direction.x,direction.y,direction.z,win.x1,win.z1,win.ground)||direction.y<=.08)
     return {pixels,buildings:0,vertices:0,omitted:0};
-  for(const tile of tiles)for(const shape of buildingShapes(tile)){
+  let batch=0;
+  for(const tile of tiles)for(const shape of yield* buildingShapes(tile)){
+    if(++batch%64===0)yield;
     const high=projectedShadowOffset(direction,shape.top,win.ground);
     if(!high)continue;
     const low=projectedShadowOffset(direction,shape.base,win.ground)??{x:0,z:0};
@@ -108,6 +116,7 @@ export function rasterCityShadows(tiles:Iterable<Tile>,direction:Direction,win:S
   let buildings=0,vertices=0,omitted=0;
   for(const {shape} of nearest){
     if(buildings>=CITY_SHADOW_CAP.buildings||vertices+shape.vertices>CITY_SHADOW_CAP.vertices){omitted++;continue}
+    if(buildings)yield;
     buildings++;vertices+=shape.vertices;
     for(let channel=0;channel<CITY_SHADOW_LEVELS.length;channel++){
       const plane=win.ground+CITY_SHADOW_LEVELS[channel],top=projectedShadowOffset(direction,shape.top,plane);
@@ -117,6 +126,7 @@ export function rasterCityShadows(tiles:Iterable<Tile>,direction:Direction,win:S
       const p=shape.rings.map(r=>r.map(v=>shift(v,base))),q=shape.rings.map(r=>r.map(v=>shift(v,top)));
       const out=buffers[channel];scanFill(p,out,win);scanFill(q,out,win);
       for(let r=0;r<p.length;r++)for(let i=0;i<p[r].length;i++){
+        if(i&&i%32===0)yield;
         const j=(i+1)%p[r].length;
         scanFill([[p[r][i],p[r][j],q[r][j],q[r][i]]],out,win);
       }

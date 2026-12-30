@@ -10,9 +10,9 @@ export function warmCityVisible(_mobile:boolean,onStreet:boolean,zone:string|nul
 }
 
 // Three still updates matrices below invisible Groups. A sealed indoor
-// mobile view needs neither those transforms nor any change to visible
+// view needs neither those transforms nor any change to visible
 // geometry. Force one full refresh when the exterior becomes visible again.
-export class MobileExteriorFrame extends THREE.Group{
+export class ExteriorFrame extends THREE.Group{
   private skipped=false;
   override updateMatrixWorld(force?:boolean){
     if(!this.visible){this.skipped=true;return}

@@ -1,4 +1,4 @@
-import { Matrix4, Mesh, Object3D, type Material } from "three";
+import { BufferGeometry, Matrix4, Mesh, Object3D, type Material } from "three";
 import { mergeGeometries } from "./auditorium/prop";
 import { staticMaterialKey } from "./static-material-key.ts";
 
@@ -40,7 +40,7 @@ function mergeByMaterial(objects: StaticMesh[], parent: Object3D) {
     if (meshes.length < 2) continue;
     const first=meshes[0],material=first.material;
     const geometries = meshes.map(mesh =>
-      mesh.geometry.clone().applyMatrix4(transform.multiplyMatrices(inverse, mesh.matrixWorld)),
+      new BufferGeometry().copy(mesh.geometry).applyMatrix4(transform.multiplyMatrices(inverse, mesh.matrixWorld)),
     );
     const merged = new Mesh(mergeGeometries(geometries), material);
     merged.matrixAutoUpdate = false;

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
 import {FrameWorkQueue} from '../src/nyc/stream-budget.ts';
-import {MobileExteriorFrame,cityVisibleFromHouse,warmCityVisible} from '../src/nyc/mobile-visibility.ts';
+import {ExteriorFrame,cityVisibleFromHouse,warmCityVisible} from '../src/nyc/mobile-visibility.ts';
 import {resumeStreet,streetStep} from '../src/nyc/continuous-ground.ts';
 import {CITY_SITE,estateToCity} from '../src/nyc/site.ts';
 
@@ -22,7 +22,7 @@ test('desktop and mobile skip sealed views during prewarm and preserve all windo
  }
 });
 test('real invisible Three exterior skips descendants and forces exact transforms on first restored visible draw',()=>{
- const scene=new THREE.Scene(),mobile=new MobileExteriorFrame(),desktop=new THREE.Group(),a=new THREE.Group(),b=new THREE.Group();
+ const scene=new THREE.Scene(),mobile=new ExteriorFrame(),desktop=new THREE.Group(),a=new THREE.Group(),b=new THREE.Group();
  let mobileVisits=0,desktopVisits=0;
  for(const [node,fn] of [[a,()=>mobileVisits++],[b,()=>desktopVisits++]]){
    const original=node.updateMatrixWorld;node.updateMatrixWorld=function(force){fn();return original.call(this,force)}
@@ -54,9 +54,9 @@ test('live entry suppresses initial guessed camera city work but permits verifie
  assert.match(runtime,/let mobileCityBootReady=false/);
  assert.match(runtime,/if\(!mobileVideoBudget\|\|mobileCityBootReady\)home\.city\.update\(camera,now,rawDt/);
  assert.match(runtime,/if\(!await resumeRoom\(state\?\.resume\|\|\{\}\)\)return;\s*mobileCityBootReady=true/);
- assert.match(exterior,/if\(mobileResidency\)world\.setRenderActive\(true\);\s*await begin\(\)/);
+ assert.match(exterior,/world\.setRenderActive\(true\);\s*await begin\(\)/);
  assert.match(exterior,/if\(!mobileResidency\|\|visible\)begin\(\)/);
- assert.match(exterior,/mobileResidency\?new MobileExteriorFrame\(\):new THREE.Group\(\)/);
+ assert.match(exterior,/const frame=new ExteriorFrame\(\)/);
  const toggle=world.slice(world.indexOf('  setRenderActive('),world.indexOf('  update(x:number,z:number'));
  assert.match(toggle,/buildingOverview\?\.setActive\(active\)/);
  assert.doesNotMatch(toggle,/this\.remove\(|this\.space\.|dispose\(/);

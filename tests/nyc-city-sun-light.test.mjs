@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import {WebGPURenderer,MeshBasicNodeMaterial} from "three/webgpu";
 import {vec3} from "three/tsl";
-import {cityShadowWindow,projectedShadowOffset,rasterCityShadows,sampleCityShadow,CITY_SHADOW_CAP,CITY_SHADOW_SIZE} from "../src/nyc/city-shadow-field.ts";
+import {cityShadowWindow,projectedShadowOffset,rasterCityShadows,cityShadowSteps,sampleCityShadow,CITY_SHADOW_CAP,CITY_SHADOW_SIZE} from "../src/nyc/city-shadow-field.ts";
 import {CitySunOcclusion,citySunTransmission,citySkyTint,bindCitySunReceivers,citySunReceives,markCitySunReceiver} from "../src/nyc/city-sun-light.ts";
 import {estateToCity,CITY_SITE} from "../src/nyc/site.ts";
 import {tileID,tileOrigin} from "../src/nyc/model.ts";
@@ -142,4 +142,14 @@ test("immutable residency revision avoids redundant tile identity reads, rebuild
  assert.equal(field.status().builds,1);
  field.update({...sample,now:5000,tileRevision:2});assert(reads>initial,"new residency revision revalidates actual tile IDs");assert.equal(field.status().builds,1,"same canonical IDs need no raster rebuild");
  field.dispose();
+});
+
+test("dense city shadow work can stop between buildings and produces the same complete four-channel field",()=>{
+ const source=tile(Array.from({length:96},(_,i)=>({outer:ring(i%12*5-30,Math.floor(i/12)*6-23,i%12*5-26,Math.floor(i/12)*6-19)})));
+ const window=cityShadowWindow(0,0,0),steps=cityShadowSteps([source],sun,window);
+ let count=0,next=steps.next();
+ while(!next.done){count++;next=steps.next()}
+ assert.ok(count>=95);
+ assert.deepEqual(next.value,rasterCityShadows([source],sun,window));
+ assert.equal(next.value.buildings,96);
 });

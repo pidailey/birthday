@@ -30,7 +30,9 @@ import { AU } from "../audio";
 import { mountRoomHaptics } from "../haptics";
 import { watchView, typing } from "./view-input";
 import { WORLD_ROOMS } from "./index";
-import { createHouse, floorHeight, houseZone } from "../house";
+import {prepareSurfaces} from "./mansion/surface-preparation.ts";
+import {runBuild,yieldBuild,waitForFirstFrame} from "./build-steps.ts";
+import { houseSteps, floorHeight, houseZone } from "../house";
 import { housePower } from "./mansion/power";
 import { mountDeviceRooms } from "./mansion/device-rooms";
 import { createRoomReflections } from "./mansion/reflections";
@@ -74,12 +76,13 @@ export let startWakeUp;
 
 ;var $=function(s){return document.querySelector(s)},core=null;window.AU=AU;startWakeUp=async function(state){
   var stage=$("#stage"),glEl=ensureRoomCanvas(stage,()=>document.createElement("canvas")), mobile=isMobileScreen(navigator);
+  const surfaces=core?undefined:prepareSurfaces(mobile,state.signal);
   const street=streetSave(state.resume);
   if(street&&!core)void warmStreetBytes(estateToCity(street.x,street.z),state.signal).catch(()=>{}); // Normal restore retries.
   core ||= openRoomRenderer(glEl,{mode:state.mode,p3:!!window.AV?.p3})
     .then(async ({output,canvas})=>{
       mountRoomCanvas($("#stage"),glEl,canvas);
-      try {state.signal?.throwIfAborted();state.progress?.("geometry");return await buildRoom(output,canvas,mobile,state.mode,state.signal,state.progress); }
+      try {state.signal?.throwIfAborted();state.progress?.("geometry");return await buildRoom(output,canvas,mobile,state.mode,state.signal,state.progress,surfaces); }
       catch(error) { runtimeSession?.abort(); await output.retire(); throw error; }
     })
     .catch(error=>{
@@ -98,7 +101,7 @@ export let startWakeUp;
   return ready.start(state);
 };
 var runtimeSession;
-async function buildRoom(output,glEl,mobileVideoBudget,displayMode,startupSignal,progress){
+async function buildRoom(output,glEl,mobileVideoBudget,displayMode,startupSignal,progress,surfaces){
   runtimeSession?.abort();
   runtimeSession=new AbortController();
   const {signal:runtimeSignal}=runtimeSession;
@@ -131,7 +134,7 @@ async function buildRoom(output,glEl,mobileVideoBudget,displayMode,startupSignal
   function poseReady(){return visiblePose.live&&!output.lost&&!output.backlog.failed&&!output.checkLoss?.();}
   const resolution=createResolution(G,mobileVideoBudget);
   window.addEventListener("reflection:detail-ready",()=>resolution.beginUpload(performance.now()),{signal:runtimeSignal});
-  const viewportTransaction=createViewportTransaction(),warmStartingView=createShaderWarmup(),transparentCoverage=createTransparentCoverage();
+  const viewportTransaction=createViewportTransaction(),warmStartingView=createShaderWarmup(8000),transparentCoverage=createTransparentCoverage();
   var compatibilityEffects=false,attachmentBytes=0,photoMode=null,photoRequested=0;
   function postEffectsEnabled(){
     return !compatibilityEffects&&wantsRoomPostFX(G.q,G.reflections,mobileVideoBudget,output.apple,G.postfx);
@@ -212,7 +215,7 @@ function roomTarget(size,pos,label,range,available,action,parent,targets){
 }
 installPartyCountdown();installHousePuzzle();
 let mobileCityBootReady=false;
-var home = createHouse({
+var construction=houseSteps({
   root:scene,
   mobileResidency:mobileVideoBudget,
   sit:function(s){sit(s)},
@@ -220,7 +223,10 @@ var home = createHouse({
   interactInside:function(size,pos,label,range,available,action){
     roomTarget(size,pos,label,range,available,action,legacyHits,legacyTargets).updateMatrixWorld();
   }
-});
+},await surfaces);
+surfaces=undefined;
+var home=await runBuild(construction,runtimeSignal);
+await yieldBuild(runtimeSignal);
 var hubWeather = null;
 var spkHalo,chairSpot={k:"chair",n:"desk chair",x:-1,y:1.2,z:2.66,yaw:Math.PI,pitch:-.28,out:{x:-1,z:2.05,yaw:Math.PI}};
 var dk=new THREE.Group;
@@ -951,7 +957,11 @@ if(videoBudget)resolution.clearSamples();
 var gpuAge=output.backlog.oldestAge(now);
 if(roomSubmission)frameMeter.observeQueue(gpuAge);
 if(roomSubmission&&G.drs&&!videoBudget)resolution.observeQueue(gpuAge,output.backlog.pending,now,limit);
-var drawRoom=roomSubmission&&!output.lost&&output.backlog.ready&&roomDrawDue(now,limit);
+// Do not fill the queue with duplicates while the first expensive frame
+// is still in flight. The initial pose stays frozen until its fence resolves.
+// Fall back to the normal bounded queue after the splash deadline so the
+// existing full-queue watchdog can recover a genuinely stuck first fence.
+var drawRoom=roomSubmission&&!output.lost&&output.backlog.ready&&(visiblePose.live||!output.backlog.pending||gpuAge>=8000)&&roomDrawDue(now,limit);
 if(drawRoom){
 frameStage="scene-preparation";
 try{
@@ -1071,6 +1081,7 @@ function tvStep(now) {
 }
 window.TVC = tv;
 var black=$("#black"),hint=$("#hint");resize(true);
+await yieldBuild(runtimeSignal);
 batchRoomGeometry(scene, [...home.groups, PHN.root, ...deviceRooms.roots], [dk, tg, bd]);
 // Merged meshes own their new buffers. Retain no one-shot primitive
 // references from the initial static build; live meshes keep their own.
@@ -1290,8 +1301,9 @@ return {
     else if(!output.lost)home.city.update(camera,performance.now(),0,warmCityVisible(mobileVideoBudget,home.onStreet,houseZone(camera.position.x,camera.position.z)),false,G,0,false,output.backlog.ready);
     // Start the restored room’s compact reflection request during warm-up, not after the first view.
     if(!output.lost)roomReflections?.update(camera.position.y,camera.position.x,camera.position.z,houseZone(camera.position.x,camera.position.z),home.city.weather.day.strength,home.liftDestination);
-    // WebGL compiles on first draw. Never force hidden rooms into the render list.
-    if(output.native&&!mobileVideoBudget&&!output.lost){
+    // Compile only the restored view. WebGL can submit links in parallel
+    // on supporting drivers, avoiding synchronous waits during first input.
+    if(!output.lost&&!document.hidden){
       home.view(camera,houseZone(camera.position.x,camera.position.z),home.city.weather.day);
       updateFixtures();
       const target=renderer;
@@ -1314,6 +1326,9 @@ return {
     lastPh=Math.floor(headBob/Math.PI);
     startSaver();
     try{refresh()}catch(e){}
+    // Keep the splash up through initial uploads, shadow and compositor
+    // passes. Leave a lost device to recovery and never block a hidden tab.
+    await waitForFirstFrame(()=>visiblePose.live||output.lost||document.hidden,runtimeSignal);
     if(!output.lost){
       hint.textContent=mlOk?"WASD or arrows to move. Click to look. Esc frees the cursor for the TV.":"Drag to turn or walk. Tap to interact.";
       hint.style.opacity=1;

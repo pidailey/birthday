@@ -12,7 +12,7 @@ function fixture(mobile){
   const pending=new Promise(r=>resolve=r);
   const hint={textContent:"",style:{}};
   const setup=new Function("events","pending","hint","mobileVideoBudget",`
-    const runtimeSignal={aborted:false},output={lost:false,native:true,backlog:{ready:true},renderer:{}},renderer=output.renderer;
+    const waitForFirstFrame=async()=>events.push("first-frame"),runtimeSignal={aborted:false},output={lost:false,native:true,backlog:{ready:true},renderer:{}},renderer=output.renderer;
     let awake=true,mobileCityBootReady=false,sitting=null,tw=null,lastPh=0,compatibilityEffects=false;
     let effects,planarReflections,roomReflections={update(){events.push("probe")},setMode(){},dispose(){}};
     const AU={init(){},amb(){}},camera={position:{x:0,y:2,z:0}},
@@ -53,7 +53,8 @@ test("ordinary startup still starts room reflections and prepares the healthy re
     assert.equal(f.awake(),true);
     assert.ok(events.includes("probe"));
     assert.ok(events.includes("city"));
-    assert.equal(events.includes("compile"),!mobile);
+    assert.ok(events.includes("compile"));
+    assert.ok(events.indexOf("first-frame")>events.indexOf("compile"));
     assert.ok(events.includes("saver"));
   }
 });

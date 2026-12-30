@@ -397,7 +397,7 @@ export function mountTV(frame: HTMLIFrameElement) {
       try {
         const cv = doc.createElement("canvas");
         cv.width = cv.height = 8;
-        const x = cv.getContext("2d")!;
+        const x = cv.getContext("2d", {willReadFrequently:true})!;
         x.drawImage(img, 0, 0, 8, 8);
         const px = x.getImageData(0, 0, 8, 8).data;
         const avg = (x0: number, x1: number, y0: number, y1: number) => {

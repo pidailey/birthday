@@ -38,7 +38,7 @@ import { TILE,tileHeight,insideMansionShell,tileID,tileOrigin,type Manifest,type
 type Entry=ResidentCollision&{tile:Tile;projected:Tile;mesh:THREE.Group;storefronts?:ReturnType<typeof buildResidentStorefronts>;storefrontRevision?:number;storefrontRetryAt?:number;detail?:THREE.Group;coarseShadows?:boolean;detailKey?:string;detailLight?:boolean;detailSpatialRevision?:number;detailRetryAt?:number;focus?:{x:number;z:number};sidecar?:TileDetail;retryDetailAt?:number;sidecarState?:"pending"|"ready"|"failed"};
 export class CityWorld {
   readonly root=new THREE.Group();
-  readonly materials=createCityMaterials();
+  readonly materials:ReturnType<typeof createCityMaterials>;
   manifest:Manifest|null=null;
   readonly entries=new Map<string,Entry>();
   readonly tiles=new Map<string,Tile>();
@@ -79,7 +79,7 @@ export class CityWorld {
   private readonly debug?:ConflictView;
   private readonly space=new StreetSpace();
   private readonly merchantLandmark=new MerchantLandmark();
-  private readonly carnegieLandmark=new CarnegieLandmark(this.materials);
+  private readonly carnegieLandmark:CarnegieLandmark;
   private carnegieGPU?:CarnegieGPUContext;
   private readonly people:Pedestrians;
   private view:View={x:0,z:-1,scale:1};
@@ -88,7 +88,9 @@ export class CityWorld {
   private readonly timesSquare:TimesSquareDisplays;
   private water:THREE.Mesh|null=null;
   error="";
-  constructor(parent:THREE.Object3D,readonly mobile:boolean){
+  constructor(parent:THREE.Object3D,readonly mobile:boolean,materials=createCityMaterials()){
+    this.materials=materials;
+    this.carnegieLandmark=new CarnegieLandmark(materials);
     this.streamWork=new FrameWorkQueue(mobile);markCityExterior(this.root);
     parent.add(this.root);this.vehicles=new VehicleFleet(this.root,this.mobile);this.root.name="Manhattan geographic scene";
     if(import.meta.env?.DEV&&new URLSearchParams(location.search).has("cityClearance"))this.debug=new ConflictView(this.root);

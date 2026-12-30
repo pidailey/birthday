@@ -1,3 +1,4 @@
+import type {SurfaceMaps} from "./surface-preparation.ts";
 import { housePower, type Circuit } from "./power";
 import { bakedReflection } from "./baked-reflections";
 import { silverSteel } from "../auditorium/silver";
@@ -14,9 +15,9 @@ import type { Bounds, Point } from "./layout";
 export type Interact = (size: V3, point: Point, label: string, range: number, available: (p: Point) => boolean, action: () => void) => void;
 export type Seating = { k: string; n: string; x: number; y: number; z: number; yaw: number; pitch: number; out: { x: number; z: number; yaw: number } };
 
-export function finishes() {
+export function finishes(prepared?:SurfaceMaps) {
   function marbleTextures(size: number, slabs: number) {
-    const maps=generateMarbleMaps(size,slabs);
+    const maps=prepared?.[slabs===2?"tile":"stone"]??generateMarbleMaps(size,slabs);
     const texture=(data: Uint8ClampedArray,srgb: boolean) => paint(size,size,(c,w,h)=>{
       const image=c.createImageData(w,h);
       image.data.set(data);
@@ -87,7 +88,7 @@ export function finishes() {
   // Color, pore depth and microfacet roughness are correlated. Shared
   // metric UVs keep a large wall and a short doorway at the same scale.
   function masonry(kind:MasonryKind){
-    const size=masonryMapSize(isMobileScreen(navigator)),maps=generateMasonryMaps(size,kind);
+    const size=masonryMapSize(isMobileScreen(navigator)),maps=prepared?.[kind]??generateMasonryMaps(size,kind);
     const texture=(data:Uint8ClampedArray,srgb:boolean)=>{
       const map=paint(size,size,(c,w,h)=>{
         const image=c.createImageData(w,h);image.data.set(data);c.putImageData(image,0,0);

@@ -30,7 +30,7 @@ function splitRow(image:HTMLImageElement,size:number,row=0){
   return Array.from({ length: 6 }, (_, i) => {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = size;
-    canvas.getContext("2d")!.drawImage(image, i * size, row * size, size, size, 0, 0, size, size);
+    canvas.getContext("2d",{willReadFrequently:true})!.drawImage(image, i * size, row * size, size, size, 0, 0, size, size);
     return canvas;
   });
 }
