@@ -1,3 +1,4 @@
+import {clearLiftThreshold,LIFT} from "../src/rooms/mansion/basement.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {sweepGround,findStandingExit,easedFloor} from "../src/rooms/navigation-model.ts";
@@ -51,4 +52,18 @@ test("longer curtain tracks share constant physical average travel speed with sm
   const travel=createMotion(0,curtainDuration(2));
   let last=0;for(let i=0;i<150;i++){const next=travel(1,1/60);assert.ok(next>=last&&next<=1);last=next;}
   assert.equal(last,1);
+});
+
+test("closing lift leaves push a straddling player clear on the original side of either door",()=>{
+  for(const front of [true,false]){
+    const portal=front?LIFT.z2:LIFT.z1,sign=front?1:-1;
+    for(const distance of [-.5,-.05,0,.05,.5]){
+      const start=portal+sign*distance;
+      const z=clearLiftThreshold(start,portal,.28,front,front ? .101 : 0);
+      const separation=sign*(z-portal);
+      if(distance<=0)assert.ok(separation<=-.28+1e-10);
+      else assert.ok(separation>=(front ? .381 : .28)-1e-10);
+      if(Math.abs(distance)>.4)assert.equal(z,start);
+    }
+  }
 });

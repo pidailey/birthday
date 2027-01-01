@@ -39,8 +39,8 @@ try:
         localStorage.setItem('birthday-save1',JSON.stringify({v:1,avConfigured:true,st:{a:{k:'stereo'},d:{k:'sdr'}},room:TEST_ROOM}));
         localStorage.setItem('birthday-gfx5',JSON.stringify({q:'low',res:'0.75',an:'4',md:0,drs:0,reflections:'baked',fps:'0'}));
         """.replace("PORT",str(port)).replace("TEST_ROOM", "{version:5,x:18,z:-4.3,floor:0,yaw:Math.PI}" if via_lift else "{version:5,x:9.3,z:.35,floor:-14,yaw:Math.PI/2}"))
-        # SwiftShader in CI can take more than a second per frame; the game's
-        # stalled-frame safety intentionally suppresses walking in that case.
+        # SwiftShader in CI can take more than a second per frame. The game
+        # limits the movement step to 120 milliseconds on slow frames.
         # Offer simulated 100 ms frame increments for navigation only, not
         # renderer or resource loading, so collision and floor transitions
         # still execute through the shipping movement handler.
@@ -70,9 +70,11 @@ try:
         page.wait_for_function("document.querySelector('#black')?.style.opacity==='0'",timeout=180000)
         if via_lift:
             print("G cabin",json.dumps(page.evaluate(snap)),flush=True)
+            page.evaluate("SyncShared.lift.set({stop:0,rearOpen:true})")
+            page.wait_for_function("Room.scene.getObjectByName('Original L1 lift landing')?.visible&&Room.scene.getObjectByName('Glass mansion')?.visible",timeout=60000)
             page.evaluate("SyncShared.lift.set({stop:-14,rearOpen:false})")
-            page.wait_for_function("Math.abs(Room.camera.position.y+12.4)<.04&&Room.scene.getObjectByName('Underground auditorium')?.visible",timeout=90000)
-            page.wait_for_timeout(2000)
+            page.wait_for_function("Math.abs(Room.camera.position.y+12.4)<.04&&Room.scene.getObjectByName('Underground auditorium')?.visible",timeout=240000)
+            page.wait_for_function("Room.scene.getObjectByName('Lift door cabin left')?.visible===false",timeout=90000)
             print("B cabin",json.dumps(page.evaluate(snap)),flush=True)
             page.evaluate("window.__walkClock=true")
             page.keyboard.down("w")
@@ -82,7 +84,13 @@ try:
         initial=page.evaluate(snap);print("B actual room",json.dumps(initial),flush=True);capture("basement")
         assert initial["hall"] and not initial["estate"] and initial["camera"][1]<-10,initial
         if via_lift:
-            print("B lift exit",json.dumps(initial),"errors",json.dumps(errors),flush=True)
+            # Cross the entire flight and return to the cabin using player controls.
+            for key,target in [("w","Room.camera.position.z>4 && Room.rooms.floor()>-10.7"),
+                               ("s","Room.rooms.current()==='elevator' && Room.camera.position.z<-2.85")]:
+                page.keyboard.down(key)
+                try:page.wait_for_function(target,timeout=180000)
+                finally:page.keyboard.up(key)
+            print("B lift round trip",json.dumps(page.evaluate(snap)),"errors",json.dumps(errors),flush=True)
             assert not errors,errors
             browser.close()
         else:

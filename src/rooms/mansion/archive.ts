@@ -288,7 +288,7 @@ export function createArchive(root: THREE.Scene, interact: Interact, lift: Lift,
       } else if (!keypadTap.hidden) {
         keypadTap.hidden = true;
       }
-      landing.visible = inLanding || inRoom || (inCabin && lift.rearFraction > 0);
+      landing.visible = inLanding || inRoom || lift.rearFraction > 0;
     },
     walkable(px: number, pz: number, margin: number) {
       if (Math.abs(pz - z) < margin && Math.abs(px - x) < width / 2) {

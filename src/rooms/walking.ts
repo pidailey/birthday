@@ -1,3 +1,9 @@
+// Long visible frames still accept a bounded movement step. Hidden tabs
+// release the controls and reset the runtime clock before resuming.
+export function walkingDelta(seconds:number,hidden:boolean){
+  return hidden||!Number.isFinite(seconds)||seconds<=0?0:Math.min(seconds,.12);
+}
+
 // Preserve analog travel near centre and cap combined keyboard/drag input.
 export function travelScale(forward: number, sideways: number) {
   return 2 / Math.max(1, Math.hypot(forward, sideways));

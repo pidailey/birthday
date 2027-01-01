@@ -11,7 +11,14 @@ export function buildCovers(kit:Kit, glass: THREE.Material) {
   for (const [x1, z1, x2, z2] of COVERS) {
     const alongX = Math.abs(x2 - x1) >= Math.abs(z2 - z1), len = alongX ? Math.abs(x2 - x1) : Math.abs(z2 - z1);
     const cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
-    box(alongX ? len : thick, height, alongX ? thick : len, cx, base + height / 2, cz, glass);
+    // Solid walnut cheeks follow the same two runs as the stair collision.
+    // The gap in the north run remains the operable piano gallery entrance.
+    if(alongX){
+      box(len,H-.24,.10,cx,(H-.24)/2,cz,m.wood);
+      box(len,.12,.115,cx,.06,cz,m.base);
+    }else{
+      box(thick,height,len,cx,base+height/2,cz,glass);
+    }
     for (const y of [base - .02, base + height + .02]) rbox(alongX ? len : .07, .05, alongX ? .07 : len, cx, y, cz, m.brass, .012);
     const n = Math.max(1, Math.round(len / 2.2));
     for (let i = 0; i <= n; i++) {

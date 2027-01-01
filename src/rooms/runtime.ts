@@ -14,7 +14,7 @@ import { pocketControls } from "./pocket";
 import {phoneModelDetail} from "../phone-model-profile.ts";
 import {batchPhoneParts} from "../phone-model";
 import { sharedSwitch } from "../party-state";
-import { travelScale, stick, walkingFov, walkingContact, pointerTurnLean } from "./walking";
+import { travelScale, stick, walkingDelta, walkingFov, walkingContact, pointerTurnLean } from "./walking";
 import {easedFloor} from "./navigation-model.ts";
 import {movementOptions,updateMovementKey} from "../movement-preferences.ts";
 import {soundCaption} from "../game-feedback.ts";
@@ -877,7 +877,7 @@ if(traceOwned&&!photoMode?.active)releaseMovement();
 if(poseReady()&&(!traceOwned||photoMode?.active)){
 window.updatePartyAvatars?.(dt);
 var drag=gesture.drag();
-document.pointerLockElement===stage&&(!(awake||sitting)||echoOpen||window.PhoneIntro&&PhoneIntro.active&&PhoneIntro.active())&&document.exitPointerLock();if(photoMode?.active){photoMode.step(dt);mdx=mdy=0;}else if(tw)twStep(visiblePose.time(now));else if(awake){var walkDt=rawDt<.25?Math.min(rawDt,.12):0;var f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),yr=0;if(drag){var dx=(drag.x-drag.x0)/(.22*innerWidth)*movement.lookSensitivity,dy=(drag.y-drag.y0)/(.18*LVH())*movement.walkSensitivity;dx=stick(dx)
+document.pointerLockElement===stage&&(!(awake||sitting)||echoOpen||window.PhoneIntro&&PhoneIntro.active&&PhoneIntro.active())&&document.exitPointerLock();if(photoMode?.active){photoMode.step(dt);mdx=mdy=0;}else if(tw)twStep(visiblePose.time(now));else if(awake){var walkDt=walkingDelta(rawDt,document.hidden);var f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),yr=0;if(drag){var dx=(drag.x-drag.x0)/(.22*innerWidth)*movement.lookSensitivity,dy=(drag.y-drag.y0)/(.18*LVH())*movement.walkSensitivity;dx=stick(dx)
 ;dy=stick(dy);yr=1.6*-dx;yaw+=yr*walkDt;f-=dy}if(mdx||mdy){yaw-=.0022*mdx;pitch=Math.max(-1.35,Math.min(1.35,pitch-.0022*mdy));yr=pointerTurnLean(mdx,walkDt);mdx=mdy=0}f=Math.max(-1,Math.min(1,f));var sin=Math.sin(yaw),cos=Math.cos(yaw);
 var pace=travelScale(f,s);
 var stride=0,steps=Math.max(1,Math.ceil(walkDt/.025)),stepDt=walkDt/steps;
@@ -968,7 +968,7 @@ try{
 PHN.projected=undefined;
 syncPhone(now);
 flushViewport(now);
-const streetVisible=(!mobileVideoBudget||mobileCityBootReady)&&cityVisibleFromHouse(home.onStreet,zone);
+const streetVisible=(!mobileVideoBudget||mobileCityBootReady)&&(cityVisibleFromHouse(home.onStreet,zone)||home.frontSightline(zone));
 const landmarkRenderer=renderer,landmarkOutput=output;
 home.city.world.setCarnegieGPU(streetVisible&&!output.lost?createCarnegieGPUContext(landmarkRenderer,scene,camera,output.maxTextureDimension,
   ()=>renderer===landmarkRenderer&&output===landmarkOutput&&!landmarkOutput.lost&&!runtimeSignal.aborted,()=>landmarkOutput.backlog.ready):undefined);

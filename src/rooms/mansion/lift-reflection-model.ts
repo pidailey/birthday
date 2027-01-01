@@ -2,7 +2,7 @@ import {LIFT} from "./basement.ts";
 
 type V3=[number,number,number];
 export const LIFT_CABIN_HEIGHT=2.85;
-export const LIFT_LEAF={half:LIFT.opening/2,overlap:.035,seam:.003};
+export const LIFT_LEAF={half:LIFT.opening/2,overlap:.035,seam:0};
 export const LIFT_CABIN_CAPTURE:V3=[LIFT.center,1.55,(LIFT.z1+LIFT.z2)/2];
 const min:V3=[LIFT.x1-.025,-.08,LIFT.z1-.025];
 const max:V3=[LIFT.x2+.025,LIFT_CABIN_HEIGHT+.08,LIFT.z2+.025];

@@ -45,15 +45,19 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
     shaft.add(new THREE.PlaneGeometry(width, height), m.glass, [x, y, z], [0, yaw, 0]);
   }
   for (const x of [x1, x2]) {
-    glass(x, (top + BASEMENT_Y) / 2, CENTRE_Z, DEPTH, top - BASEMENT_Y, Math.PI / 2);
+    glass(x,top/2,CENTRE_Z,DEPTH,top,Math.PI/2);
+    piece(shaft,.12,-BASEMENT_Y,DEPTH+.32,x,BASEMENT_Y/2,CENTRE_Z,m.iron);
     for (const z of [z1, z2]) piece(shaft, .072, top - BASEMENT_Y, .072, x, (top + BASEMENT_Y) / 2, z, steel);
     piece(body, .09, HEIGHT, DEPTH - .12, x - Math.sign(x - center) * .07, HEIGHT / 2, CENTRE_Z, steel);
     body.rod([x - Math.sign(x - center) * .19, 1.02, z1 + .28], [x - Math.sign(x - center) * .19, 1.02, z2 - .28], .025, m.touchSteel);
     piece(body, .048, .025, DEPTH - .44, x - Math.sign(x - center) * .19, HEIGHT - .1, CENTRE_Z, cabinLamp);
   }
-  for (const [bottom, end] of [[BASEMENT_Y, 0], [HEIGHT, top]]) {
-    glass(center, (end + bottom) / 2, z1 - .1, WIDTH, end - bottom);
-  }
+  // Concrete pit and rear liner below G. There is no outdoor view below
+  // the ground slab. Leave the original L1 portal clear at ground level.
+  piece(shaft,WIDTH+.12,-BASEMENT_Y,.16,center,BASEMENT_Y/2,z1-.1,m.iron);
+  piece(shaft,WIDTH+.12,.20,DEPTH+.32,center,BASEMENT_Y-.28,CENTRE_Z,m.iron);
+  piece(shaft,WIDTH,.20,.20,center,HEIGHT-.075,z1-.1,m.limestone);
+  glass(center,(top+HEIGHT)/2,z1-.1,WIDTH,top-HEIGHT);
   for (const side of [-1, 1]) {
     piece(shaft, (WIDTH - opening) / 2, HEIGHT, .20, center + side * (WIDTH + opening) / 4, HEIGHT / 2, z1 - .1, m.limestone);
   }
@@ -175,10 +179,10 @@ export function buildElevator(root: THREE.Group, m: Finish, interact: Interact) 
   doors(z1 + .06, "archive", cab, 0);
   doors(z1 - .055, "archive", root, 0);
   for (const side of [-1, 1]) piece(body, (WIDTH - opening) / 2, HEIGHT, .08, center + side * (WIDTH + opening) / 4, HEIGHT / 2, z1 + .06, steel);
-  piece(body, WIDTH, .15, .10, center, HEIGHT - .06, z1 + .06, steel);
+  piece(body, WIDTH, .19, .10, center, HEIGHT - .075, z1 + .06, steel);
   // Close the front beside and above the doors, so passing floors stay hidden while moving.
   for (const side of [-1, 1]) piece(body, (WIDTH - opening) / 2, HEIGHT, .08, center + side * (WIDTH + opening) / 4, HEIGHT / 2, z2 - .06, steel);
-  piece(body, WIDTH, .15, .10, center, HEIGHT - .06, z2 - .06, steel);
+  piece(body, WIDTH, .19, .10, center, HEIGHT - .075, z2 - .06, steel);
 
   const panelX = center + (WIDTH + opening) / 4;
   const callY = 1.16, callZ = z2 + .165;

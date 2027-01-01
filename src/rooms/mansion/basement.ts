@@ -5,6 +5,15 @@ import type { Point } from "./layout.ts";
 export const BASEMENT_Y = -14;
 export const LIFT = { x1: 16.35, x2: 19.65, z1: -6.15, z2: -2.5, center: 18, opening: 2.1 };
 export const LIFT_PORTAL = LIFT.z2;
+// A closing leaf can leave a standing capsule overlapping its threshold.
+// Keep the centre on its original side, clear of both tracks. The front
+// basement wall is centred on the portal and projects half a wall inward.
+export function clearLiftThreshold(z:number,portal:number,margin:number,front:boolean,wall=0){
+  const distance=(z-portal)*(front?1:-1);
+  const safe=distance<=0?Math.min(distance,-margin):Math.max(distance,margin+wall);
+  return safe===distance?z:portal+(front?1:-1)*safe;
+}
+
 const offset = { x: LIFT.center - AUDITORIUM_DOOR.z, z: LIFT_PORTAL + AUDITORIUM_DOOR.x };
 
 export function cinemaLocal(p: Point): Point {

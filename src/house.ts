@@ -14,7 +14,7 @@ import {
   auditoriumSteps as buildAuditorium, floorAt, isBlocked,
 } from "./rooms/auditorium";
 import { access, serviceFloor, serviceWalk } from "./rooms/auditorium/service-route";
-import { GALLERY, GALLERY_Z } from "./rooms/auditorium/layout";
+import { GALLERY, GALLERY_Z, WALL } from "./rooms/auditorium/layout";
 import { createArchive } from "./rooms/mansion/archive";
 import { archiveSurface, inLegacyRoom, ORIGINAL_BALCONY, ORIGINAL_ROOM } from "./rooms/mansion/legacy-room/layout";
 import { buildElevator, liftLanding } from "./rooms/mansion/elevator";
@@ -22,7 +22,7 @@ import { legacyView, shareHousePower } from "./rooms/mansion/power";
 import { EstateSun, EstateSkyLight, setLeafDaylight, interiorSunTransmission } from "./rooms/mansion/lighting";
 import { createEstateSunShadows, ESTATE_SUN_DISTANCE } from "./rooms/mansion/sun-shadows";
 import { mansionSteps } from "./rooms/mansion";
-import { BASEMENT_Y, LIFT, LIFT_PORTAL, cinemaLocal, cinemaWorld, placeCinema } from "./rooms/mansion/basement";
+import { BASEMENT_Y, LIFT, LIFT_PORTAL, clearLiftThreshold, cinemaLocal, cinemaWorld, placeCinema } from "./rooms/mansion/basement";
 import { EYE, estateFloor, estateZone, SUITES, UPPER, within, type EstateZone, type Point } from "./rooms/mansion/layout";
 import type { Interact, Seating } from "./rooms/mansion/kit";
 
@@ -126,15 +126,22 @@ export function* houseSteps({ root, interact, interactInside = interact, sit, mo
   daylight.target.position.set(18,0,2);
   const sunShadows = createEstateSunShadows(daylight,estate);
   root.add(daylight,skylight,daylight.target);
+  function frontSightline(zone:HouseZone){
+    return lift.frontFraction>0 && (lift.visibleFloor===0||lift.visibleFloor===UPPER) &&
+      (zone==="elevator"||((zone==="archive"||zone==="L1")&&lift.rearFraction>0));
+  }
   function view(camera: THREE.Camera, zone: HouseZone, day?: { sun: THREE.Color; sky?: THREE.Color; strength: number; angle: number }) {
     const atB = zone === "elevator" && lift.height === BASEMENT_Y;
     aud.cinema.remote.atLanding = atB;
     const inCinema = zone === "auditorium" || visitingService || atB, inArchive = zone === "archive", inOriginal = zone === "L1";
+    const throughFront=frontSightline(zone);
     const rearView = zone === "elevator" && lift.rearFraction > 0;
     legacyView.value = Number(inOriginal || inArchive || rearView);
     cinema.visible = inCinema || (zone === "elevator" && lift.visibleFloor === BASEMENT_Y);
-    estate.visible = !inCinema && !legacyView.value && (zone !== "elevator" ||
-      lift.visibleFloor === 0 || lift.visibleFloor === UPPER);
+    // Both doors can be open at G. Looking forward from the rear landing
+    // must still show the salon, even while the L1 lighting is active.
+    estate.visible = throughFront || (!inCinema && !legacyView.value && (zone !== "elevator" ||
+      lift.visibleFloor === 0 || lift.visibleFloor === UPPER));
     archive.view(camera, inArchive, inOriginal, zone === "elevator");
     // Cull the furnished house only when well out of view. Manhattan is
     // a sibling of the house, so streaming continues outside its bounds.
@@ -209,7 +216,7 @@ export function* houseSteps({ root, interact, interactInside = interact, sit, mo
   }
 
   return {
-    groups: [cinema, estate, liftShaft, archive.landing], estate, cinema, liftShaft, view,
+    groups: [cinema, estate, liftShaft, archive.landing], estate, cinema, liftShaft, view, frontSightline,
     city,
     get onStreet(){return outsideFloor!==null},
     setSunShadows(enabled:boolean,refresh=false) {
@@ -309,6 +316,14 @@ export function* houseSteps({ root, interact, interactInside = interact, sit, mo
     step(p: Point, dt: number) {
       lift.step(dt);
       liftFloor = lift.height;
+      if(!visitingService&&outsideFloor===null&&Math.abs(p.x-LIFT.center)<LIFT.opening/2){
+        const stop=liftLanding(activeFloor);
+        const riding=within(LIFT,p.x,p.z);
+        if((riding||stop!==undefined)&&!lift.clearPortal(stop??liftFloor,p.x,MARGIN)){
+          p.z=clearLiftThreshold(p.z,LIFT_PORTAL,MARGIN,true,stop===BASEMENT_Y?WALL/2+.001:.001);
+        }
+        if((riding||wingAccess)&&!lift.rearClear)p.z=clearLiftThreshold(p.z,LIFT.z1,MARGIN,false);
+      }
       if (!visitingService && within(LIFT, p.x, p.z)) {activeFloor=liftFloor;p.y=liftFloor+EYE;}
       archive.step(p, dt, wingAccess);
       aud.door.update(cinemaLocal(p), dt,houseZone(p.x,p.z)??"");
